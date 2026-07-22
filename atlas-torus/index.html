@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#070908">
+    <meta name="description" content="Travel inside a torus tiled with 310 generated artworks and inspect the exact prompt behind each image.">
+    <title>Learning Atlas · Inside the Torus</title>
+    <link rel="stylesheet" href="torus.css">
+</head>
+<body>
+    <main id="viewport" aria-label="Travel inside a torus tiled with 310 generated artworks">
+        <canvas id="torus-canvas" tabindex="0" aria-label="Interactive torus gallery"></canvas>
+        <div class="loading" id="loading" role="status">
+            <span class="loading-mark">◌</span>
+            <span id="loading-text">curving the image field</span>
+        </div>
+    </main>
+
+    <header class="topbar chrome" aria-label="Gallery navigation">
+        <a class="icon-link" href="../" aria-label="Back to home">∴</a>
+        <div class="identity">
+            <h1>Inside the Torus</h1>
+            <p><span id="artwork-count">310</span> artworks · a closed image world</p>
+        </div>
+        <div class="mode-actions">
+            <a class="mode-link curate-link" href="../atlas/?curate=1">curate</a>
+            <a class="mode-link" href="../atlas/">flat map</a>
+        </div>
+    </header>
+
+    <div class="orientation chrome" aria-label="Torus position">
+        <div class="dial-block">
+            <span class="dial-label">ring</span>
+            <span class="dial" aria-hidden="true"><i id="ring-marker"></i></span>
+        </div>
+        <div class="dial-block">
+            <span class="dial-label">tube</span>
+            <span class="dial" aria-hidden="true"><i id="tube-marker"></i></span>
+        </div>
+        <span class="position-readout" id="position-readout">01 / 31 · 06 / 10 · 120°</span>
+    </div>
+
+    <div class="zoom-controls chrome" aria-label="View controls">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="reset-view" aria-label="Reset torus position and zoom" title="Reset view">⌾</button>
+    </div>
+
+    <p class="gesture-hint chrome" id="gesture-hint">
+        <span class="desktop-hint"><strong>click: prompt</strong> · drag ↔: travel · drag ↕: rotate tube · shift + drag ↕: look · wheel: zoom</span>
+        <span class="touch-hint"><strong>tap: prompt</strong> · drag ↔: travel · drag ↕: rotate tube · pinch: zoom</span>
+    </p>
+
+    <div class="hover-card chrome" id="hover-card" aria-hidden="true">
+        <span id="hover-number"></span>
+        <strong id="hover-title"></strong>
+        <small id="hover-collection"></small>
+    </div>
+
+    <aside class="details" id="details" aria-hidden="true" aria-labelledby="detail-title">
+        <button class="detail-close" id="detail-close" type="button" aria-label="Close prompt">×</button>
+        <div class="detail-scroll">
+            <figure class="detail-figure">
+                <img id="detail-image" alt="">
+            </figure>
+            <div class="detail-meta">
+                <span id="detail-number"></span>
+                <span id="detail-collection"></span>
+            </div>
+            <p id="detail-source"></p>
+            <h2 id="detail-title"></h2>
+            <div class="prompt-heading">
+                <h3>Exact generation prompt</h3>
+                <button type="button" id="copy-prompt">copy</button>
+            </div>
+            <pre id="detail-prompt"></pre>
+        </div>
+    </aside>
+
+    <noscript>This view requires JavaScript and WebGL. The <a href="../atlas/">flat image field</a> remains available.</noscript>
+    <script src="torus.js"></script>
+</body>
+</html>
