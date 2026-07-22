@@ -49,6 +49,21 @@ A collection of self-contained interactive constructs. Patterns that observe the
    - Leveled match-the-target game with progressive removal of scaffolding
    - Full provenance not applicable here — pure geometric playground
 
+7. **Learning Atlas Image Field**
+   - Seamless pan-and-zoom plane of 310 curated artworks across four collections
+   - Mouse, touch, pinch, wheel, and keyboard navigation
+   - Per-image source thread and exact generation prompt
+   - Persistent click-to-select curation mode with copyable removal lists
+   - Optimized WebP assets with shareable image hashes
+
+8. **Inside the Torus**
+   - WebGL view from the centerline of a torus tiled with all 310 artworks
+   - Starts looking inward; horizontal drag travels the major ring and vertical drag rotates the tiled tube
+   - Shift + vertical drag turns the gaze independently around the tube
+   - Perspective-plane zoom, analytic surface picking, and the same exact prompt drawer
+   - Adaptive 3840 px, 5120 px, and 7680 px texture atlases with no external dependencies
+   - Ten continuous 31-image bands close the surface with every artwork appearing exactly once
+
 ## ∴
 
 The constructs are self-contained. HTML5, CSS3, JavaScript. No external dependencies beyond the listed visualizations.
@@ -65,6 +80,8 @@ scottwviteri.github.io/
 ├── neural-network.html       # Neural network builder and trainer
 ├── optimization.html         # 3D optimization landscape viewer
 ├── algorithmic-art.html      # Generative art laboratory
+├── atlas/                    # Pan-and-zoom Learning Atlas image field
+├── atlas-torus/              # Inside-the-torus WebGL image field
 ├── CNAME                     # Custom domain configuration
 └── README.md                 # Project documentation
 ```
@@ -79,17 +96,23 @@ git clone https://github.com/scottviteri/scottwviteri.github.io.git
 cd scottwviteri.github.io
 ```
 
-2. Start a local server (Python):
+2. Start a local server from the repository root (the atlas and torus are sibling folders):
 ```bash
 python -m http.server 8000
-# or for Python 2
-python -m SimpleHTTPServer 8000
 ```
 
-3. Open your browser and navigate to:
+If your shell is currently inside `atlas-torus/`, use:
+
+```bash
+python -m http.server 8000 --directory ..
 ```
-http://localhost:8000
+
+3. Open the torus directly at:
 ```
+http://localhost:8000/atlas-torus/
+```
+
+Serving `atlas-torus/` as the document root will not work because its manifest and prompt images live in the sibling `atlas/` directory. If `localhost:8000` previously served a different folder, hard-refresh the direct URL above to discard the cached page.
 
 ### Deployment
 

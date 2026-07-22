@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090b0a">
+    <meta name="description" content="A pan-and-zoom field of image studies generated from the Learning Atlas.">
+    <title>Learning Atlas · Image Field</title>
+    <link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+    <main id="viewport" tabindex="0" aria-label="Pan and zoom through the generated image field">
+        <div id="world" aria-live="polite">
+            <div id="tiles" role="list"></div>
+        </div>
+
+        <div class="loading" id="loading" role="status">
+            <span class="loading-mark">∴</span>
+            <span id="loading-text">assembling the field</span>
+        </div>
+    </main>
+
+    <header class="topbar chrome" aria-label="Gallery navigation">
+        <a class="home-link" href="../" aria-label="Back to home">∴</a>
+        <div class="identity">
+            <h1>Learning Atlas</h1>
+            <p id="atlas-instructions"><span id="study-count">310</span> artworks · click an image for its prompt · drag to travel</p>
+        </div>
+        <div class="mode-actions">
+            <button class="mode-link" id="curation-toggle" type="button" aria-pressed="false">curate</button>
+            <a class="mode-link" href="../atlas-torus/">torus</a>
+        </div>
+    </header>
+
+    <div class="zoom-controls chrome" aria-label="Map controls">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="fit-world" aria-label="Fit all images in view" title="Fit all images">⌗</button>
+    </div>
+
+    <p class="gesture-hint chrome" id="gesture-hint">
+        <span class="desktop-hint"><strong>click: view prompt</strong> · drag: travel · wheel: zoom</span>
+        <span class="touch-hint"><strong>tap: view prompt</strong> · drag: travel · pinch: zoom</span>
+    </p>
+
+    <section class="curation-panel chrome" id="curation-panel" aria-hidden="true" aria-label="Curation controls">
+        <div class="curation-summary">
+            <strong id="curation-count">0 marked for removal</strong>
+            <span>Click images to mark or unmark them. Your choices stay in this browser.</span>
+        </div>
+        <div class="curation-actions">
+            <button type="button" id="curation-prompt" disabled>view last prompt</button>
+            <button type="button" id="copy-removal-list" disabled>copy removal list</button>
+            <button type="button" id="clear-removals" disabled>clear</button>
+        </div>
+        <p id="curation-status" aria-live="polite">When you are done, copy the list and paste it into our chat.</p>
+    </section>
+
+    <aside class="details" id="details" aria-hidden="true" aria-labelledby="detail-title">
+        <button class="detail-close" id="detail-close" type="button" aria-label="Close prompt">×</button>
+        <div class="detail-scroll">
+            <figure class="detail-figure">
+                <img id="detail-image" alt="">
+            </figure>
+            <div class="detail-meta">
+                <span id="detail-number"></span>
+                <span id="detail-collection"></span>
+            </div>
+            <p id="detail-source"></p>
+            <h2 id="detail-title"></h2>
+            <div class="prompt-heading">
+                <h3>Exact generation prompt</h3>
+                <button type="button" id="copy-prompt">copy</button>
+            </div>
+            <pre id="detail-prompt"></pre>
+        </div>
+    </aside>
+
+    <script src="atlas.js"></script>
+</body>
+</html>

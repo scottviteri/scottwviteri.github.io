@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "count": 310,
+  "surface": {
+    "columns": 31,
+    "rows": 10,
+    "rowColumns": [
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31,
+      31
+    ],
+    "tileCount": 310,
+    "repeatCount": 0,
+    "majorRadius": 4.65,
+    "minorRadius": 1.0
+  },
+  "atlas": {
+    "columns": 20,
+    "rows": 16
+  },
+  "textures": [
+    {
+      "filename": "texture-3840.webp",
+      "cellWidth": 192,
+      "cellHeight": 128,
+      "width": 3840,
+      "height": 2048
+    },
+    {
+      "filename": "texture-5120.webp",
+      "cellWidth": 256,
+      "cellHeight": 171,
+      "width": 5120,
+      "height": 2736
+    },
+    {
+      "filename": "texture-7680.webp",
+      "cellWidth": 384,
+      "cellHeight": 256,
+      "width": 7680,
+      "height": 4096
+    }
+  ]
+}
