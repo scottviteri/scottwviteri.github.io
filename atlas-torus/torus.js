@@ -385,8 +385,8 @@
         const radial = [cosU, 0, sinU];
         const eye = [majorRadius * cosU, 0, majorRadius * sinU];
         const forward = [-cosV * cosU, sinV, -cosV * sinU];
-        const right = [sinU, 0, -cosU];
-        const up = [sinV * cosU, cosV, sinV * sinU];
+        const right = [-sinU, 0, cosU];
+        const up = [-sinV * cosU, -cosV, -sinV * sinU];
         return { eye, forward, right, up, radial };
     }
 
