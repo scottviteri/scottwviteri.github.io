@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050911">
+  <meta name="description" content="Stand inside a dodecahedral universe. Flash a single sun and watch its light reach you along 120 different paths.">
+  <title>A Single Sun</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="firmament.webp">
+  <link rel="stylesheet" href="observatory.css">
+  <script defer src="geometry.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="chart.js"></script>
+  <script defer src="chamber.js"></script>
+  <script defer src="room.js"></script>
+  <script defer src="observatory.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="glyphs" aria-hidden="true" focusable="false">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+    <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15.8 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 9l5.5 6m0-6-5.5 6"/></symbol>
+    <symbol id="center" viewBox="0 0 24 24"><path d="M4 4v5h5M4 9a8.5 8.5 0 1 1 1 8"/></symbol>
+    <symbol id="cell" viewBox="0 0 24 24"><path d="M12 1.8l6.1 2.1 4.1 5.7v6.3l-4.1 5.6H5.9l-4.1-5.6V9.6l4.1-5.7zM12 6.6 5.9 11l2.4 7h7.4l2.4-7zM12 1.8v4.8M1.8 9.6 5.9 11m12.2 0 4.1-1.4M8.3 18l-2.4 3.5m9.8-3.5 2.4 3.5"/></symbol>
+    <symbol id="atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5" transform="rotate(34 12 12)"/><path d="M4.1 6.7C6 12 12 16 19.9 17.3"/><path d="M4 17C9 14 15 9 20 7"/></symbol>
+    <symbol id="notes" viewBox="0 0 24 24"><path d="M12 6C8 4 5 4 2 4v15c3 0 6 0 10 2 4-2 7-2 10-2V4c-3 0-6 0-10 2Zm0 0v15"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 1Q11.5 11.5 1 12q10.5.5 11 11 .5-10.5 11-11Q12.5 11.5 12 1Z" fill="currentColor"/><path d="m5 5 2.2 2.2M19 5l-2.2 2.2M5 19l2.2-2.2M19 19l-2.2-2.2"/></symbol>
+    <symbol id="reverse" viewBox="0 0 24 24"><path d="M13 16c-5 0-11-1.6-11-5s5.5-5 10-5 10 1.6 10 5c0 1.7-1.3 2.9-3.3 3.7M9 12l4 4-4 4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5h14v14H5Z"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  </svg>
+  <main id="observatory">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <canvas id="glass" tabindex="0" role="application" aria-label="View of the folded sky"
+      aria-describedby="directions"></canvas>
+    <nav aria-label="Sky tools">
+      <a class="back" href="../#orrery"><svg aria-hidden="true"><use href="#arrow"/></svg> Elsewhere</a>
+      <div class="tools">
+        <button id="home" class="icon" title="Reset the view (Home)" aria-label="Reset the view">
+          <svg aria-hidden="true"><use href="#center"/></svg>
+        </button>
+        <button id="sound" class="icon" title="Enable sound (M)" aria-label="Enable sound" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#sound-off"/></svg>
+        </button>
+        <button id="room" title="Trace a ray through one room (G)" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#cell"/></svg><span>Room</span><small aria-hidden="true">Room</small>
+        </button>
+        <button id="chart" title="Sky chart (C)" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#atlas"/></svg><span>Sky chart</span><small aria-hidden="true">Chart</small>
+        </button>
+        <button id="read" title="Field notes (?)" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#notes"/></svg><span>Field notes</span><small aria-hidden="true">Notes</small>
+        </button>
+      </div>
+    </nav>
+    <header>
+      <h1>A <em>Single</em> Sun</h1>
+      <p>One star reaches you along 120 paths.</p>
+    </header>
+    <section id="roomIntro" aria-label="One light path" hidden>
+      <h2>One <em>room</em></h2>
+      <p>Follow the light from the ringed sun to the observer at the center. Each number marks the two sides of a crossing.</p>
+      <div class="selectPath">
+        <button id="shorter" title="Previous path ([)" aria-label="Previous path"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <output id="journey" aria-live="off">5.70 s · 6 crossings</output>
+        <button id="longer" title="Next path (])" aria-label="Next path"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </section>
+    <section id="deck" aria-label="Observatory controls">
+      <p id="clue">Drag the sky. Choose a sun to trace its light.</p>
+      <div class="controls">
+        <button id="flash" title="Flash the sun (Space)">
+          <svg aria-hidden="true"><use href="#spark"/></svg><span>Flash the sun</span>
+        </button>
+        <div class="rail">
+          <button id="travel" aria-label="Travel along the orbit" title="Travel along the orbit (P)">
+            <svg aria-hidden="true"><use href="#play"/></svg>
+          </button>
+          <div id="scale">
+            <canvas id="ticks" aria-hidden="true"></canvas>
+            <input id="position" aria-label="Position along a closed orbit" min="0" max="180" value="0" step="0.1" type="range">
+            <div class="ruler"><span id="mode">Orbit</span><output for="position" id="measure" aria-live="off">0.0°</output></div>
+          </div>
+        </div>
+        <button id="opposite" title="Turn around (R)">
+          <svg aria-hidden="true"><use href="#reverse"/></svg><span>Turn around</span>
+        </button>
+      </div>
+    </section>
+    <p id="directions" class="sr">Use arrow keys to look around. Use square brackets to select a light path and R to see its opposite. Press Space to flash the sun. Use G to see the room, C for the sky chart and the question mark key for field notes.</p>
+    <p id="announce" class="sr" aria-live="polite"></p>
+  </main>
+  <dialog id="notebook" aria-labelledby="notesTitle">
+    <div class="notesInner">
+      <div class="noteline"><span>Field notes</span><button id="close" aria-label="Close field notes"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+      <h2 id="notesTitle">How many suns<br>did you count?</h2>
+      <p>Imagine a room with twelve pentagonal walls. Pass through a wall and you enter through the opposite one, turned by 36°. Light makes the same journey.</p>
+      <p>Give the room the right curvature and it can hold an entire world. In this one, there is a single sun. Longer paths carry older views of it.</p>
+      <h3>Try a small experiment</h3>
+      <p>Choose a sun, then turn around. Its image in the opposite direction has a second travel time. Add them. Move along the orbit and try again.</p>
+      <figure>
+        <svg viewBox="0 0 320 155" class="orbitSketch" role="img" aria-label="Light travels from a star to an observer around two sides of a closed path.">
+          <ellipse cx="160" cy="77" rx="140" ry="55" stroke-dasharray="2 4" opacity=".42"/>
+          <ellipse id="longArc" cx="160" cy="77" rx="140" ry="55" stroke-width="1.3"/>
+          <path id="shortArc" stroke-width="1.7"/>
+          <g transform="translate(160 132)">
+            <circle r="7" fill="#12202c"/><circle r="3" fill="currentColor"/>
+          </g>
+          <g id="tinySun">
+            <circle r="9" fill="#20212a"/><circle r="13" stroke-opacity=".65" stroke-dasharray="1 2"/>
+          </g>
+          <text id="shortTime" x="76" y="82" text-anchor="middle">0.30 s</text>
+          <text id="longTime" x="244" y="82" text-anchor="middle">5.70 s</text>
+          <text x="160" y="82" text-anchor="middle">6.00 s</text>
+        </svg>
+        <figcaption>The small dot is the observer. Both arcs of the loop connect you to the ringed sun. The angle around the ellipse measures the travel time.</figcaption>
+      </figure>
+      <p>Open the room. A ringed star and a dot at the center mark the two ends of your ray. Each number appears twice, where light leaves one wall and comes in through another. Select a number to see those two faces.</p>
+      <p>Flash the sun and open the sky chart. The short paths glow first. Pause and drag the clock to trace one moment through the sky. Turn on sound to hear the arrivals. Opposite rays sound an octave apart.</p>
+      <p>On the chart, opposite directions occupy matching positions in the two circles. Gold marks young light. Blue marks older light. The flecks behind the sun are a painted dust field to help you stay oriented.</p>
+      <details>
+        <summary>Why do the times add to six?</summary>
+        <p>The room is a fundamental domain of <em>Poincaré dodecahedral space</em>. Imagine unwrapping it into the unit three-sphere S³. You get 120 copies of the room, with one image of the star in each.</p>
+        <p>Write points of S³ as unit quaternions. Take the star at the identity. Its images are the 120 elements <em>g</em> of the binary icosahedral group I<sup>∗</sup>, acting by left multiplication. If you stand at <em>q</em>, the distance to one image is</p>
+        <p class="formula">d(g) = arccos ⟨q, g⟩.</p>
+        <p>The inner product is the ordinary one in four dimensions. Look the other way and you see the image at −g. Its distance is π − d(g). Both rays run along the same great circle. Opposite points of the sphere represent the same place here, so half a great circle closes the loop.</p>
+        <p>For this model, light crosses π units of distance in six seconds. The room view uses a gnomonic projection, which draws each segment of the light path as a straight line. The chart tracks the first circuit of a flash from the star’s center. It counts each path even if a nearer image hides it. Colors, dust, ring brightness and the musical scale are artistic choices.</p>
+        <p class="reference">For the geometry, see R. Aurich, S. Lustig and F. Steiner, <cite>CMB Anisotropy of the Poincaré Dodecahedron</cite> (2005), arXiv astro-ph/0412569.</p>
+      </details>
+      <details>
+        <summary>Controls and shortcuts</summary>
+        <dl>
+          <dt>Drag or use arrow keys</dt><dd>Turn the sky</dd>
+          <dt>Scroll or pinch</dt><dd>Change the magnification</dd>
+          <dt>Select a sun or use [ ]</dt><dd>Follow a light path</dd>
+          <dt>R</dt><dd>Face the opposite path</dd>
+          <dt>Space</dt><dd>Start or end a flash</dd>
+          <dt>P</dt><dd>Play or pause the orbit or flash</dd>
+          <dt>W and S</dt><dd>Move along the ruler</dd>
+          <dt>G</dt><dd>Trace one ray inside the room</dd>
+          <dt>1 through 8</dt><dd>Highlight matching walls in the room</dd>
+          <dt>C</dt><dd>Open the sky chart</dd>
+          <dt>M</dt><dd>Toggle sound</dd>
+          <dt>Home</dt><dd>Return to the starting view</dd>
+          <dt>Esc</dt><dd>Release the selected sun or close the chart</dd>
+        </dl>
+      </details>
+      <button id="resume">Back to the sky</button>
+    </div>
+  </dialog>
+  <noscript>This sky needs JavaScript to follow each ray.</noscript>
+</body>
+</html>

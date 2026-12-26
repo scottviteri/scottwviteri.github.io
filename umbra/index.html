@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Three Shadows</title>
+  <meta name="description" content="Draw three silhouettes and sculpt a three-dimensional object that casts them. See how much of it can disappear before any shadow changes.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="design.css">
+  <script defer src="geometry.js"></script><script defer src="studio.js"></script><script defer src="light.js"></script>
+</head>
+<body>
+  <header>
+    <a id="home" href="../#umbra" aria-label="Return to Elsewhere"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Elsewhere</a>
+    <div class="identity"><img src="mark.svg" width="35" height="35" alt=""><h1>Three Shadows</h1></div>
+    <div class="tools">
+      <button type="button" id="info" aria-label="How it works" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.4"/></svg><span>How it works</span></button>
+      <button type="button" id="save" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3v13m5-8-5-5-5 5M3 14v6h18v-6"/></svg>Export</button>
+    </div>
+  </header>
+  <main>
+    <section class="display" aria-label="Sculpture viewer">
+      <div class="placard">
+        <div class="edition">
+          <small id="edition">Study 01</small>
+          <div id="subject"></div>
+        </div>
+        <div id="subjects">
+          <button id="prev" aria-label="Previous sculpture"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button>
+          <button id="next" aria-label="Next sculpture"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="model" tabindex="0" aria-label="Sculpture. Drag or use the arrow keys to rotate. Press F, R or T for an exact projection."></canvas>
+        <div id="empty" hidden>There are no blocks left.<br>Try adding to a shadow.</div>
+      </div>
+      <div id="camera">
+        <button id="spin" aria-label="Auto rotate" title="Auto rotate" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M20 8a9 9 0 1 0 .6 7M20 3v6h-6"/></svg><span>Spin</span>
+        </button>
+        <button id="free" title="Reset view" aria-label="Angled view" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg></button>
+        <button class="aim" id="front" aria-pressed="false">Front</button>
+        <button class="aim" id="right" aria-pressed="false">Right</button>
+        <button class="aim" id="top" aria-pressed="false">Top</button>
+      </div>
+      <div class="bottom">
+        <div class="paint" aria-label="Sculpture color">
+          <button data-color="0.115 0.25 0.91" style="--c:#2642da" title="Ultramarine" aria-label="Ultramarine" aria-pressed="true"></button>
+          <button data-color="0.965 0.29 0.095" style="--c:#e64b23" title="Vermilion" aria-label="Vermilion" aria-pressed="false"></button>
+          <button data-color="0.18 0.20 0.23" style="--c:#242627" title="Graphite" aria-label="Graphite" aria-pressed="false"></button>
+          <button data-color="0.853 0.805 0.68" style="--c:#e2d4b2" title="Sandstone" aria-label="Sandstone" aria-pressed="false"></button>
+        </div>
+        <span class="rotate"><svg viewBox="0 0 26 20"><path d="M19 6c7 1 7 6 0 8-4 1-10 1-14-1M8 6C1 7 0 10 5 13m0 0 .4-4m-.4 4-4 1M13 2v9"/></svg> Drag to rotate</span>
+        <output id="blocks"></output>
+      </div>
+    </section>
+    <section class="workshop" aria-label="Shadow drawing studio">
+      <div class="bench">
+        <h2>Draw the shadows</h2>
+        <p class="lede">Choose a view. Paint or erase on the grid to change the sculpture.</p>
+        <div class="directions">
+          <button type="button" data-side="0" aria-pressed="true"><canvas width="152" height="152"></canvas>Front</button>
+          <button type="button" data-side="1" aria-pressed="false"><canvas width="152" height="152"></canvas>Right</button>
+          <button type="button" data-side="2" aria-pressed="false"><canvas width="152" height="152"></canvas>Top</button>
+        </div>
+        <div class="pad">
+          <canvas id="grid" tabindex="0" role="application" aria-label="Front shadow editor, 19 by 19. Move with arrows, toggle with Space."></canvas>
+          <div id="drawing">
+            <button type="button" id="draw" aria-pressed="true" aria-label="Draw" title="Draw (D)">
+              <svg viewBox="0 0 24 24"><path d="m4 15 12-12q1-1 2 0l3 3q1 1 0 2L9 20l-6 1 1-6Zm10-10 5 5M4 15l5 5"/></svg>
+            </button>
+            <button type="button" id="erase" aria-pressed="false" aria-label="Erase" title="Erase (E)">
+              <svg viewBox="0 0 24 24"><path d="M7 20 2 15 14 3l8 8-9 9H7Zm0-10 8 8m-2 2h9"/></svg>
+            </button>
+            <button type="button" id="fill" aria-label="Fill this shadow" title="Fill this shadow">
+              <svg viewBox="0 0 24 24"><path d="m3 13 10-10 8 8-10 10-8-8Zm3-10 6 6M4 13h14M20 16v4"/></svg>
+            </button>
+            <div class="spacer"></div>
+            <button type="button" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">
+              <svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 7v3"/></svg>
+            </button>
+            <button type="button" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+              <svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m6-6H10q-7 0-7 7v3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="report" role="status">
+          <div class="match"><span id="match"></span></div>
+          <div id="fix" hidden>
+            <p>Orange squares have no clear path through the other two shadows.</p>
+            <button type="button" id="extend">Support them</button>
+            <button type="button" id="trim">Trim them</button>
+          </div>
+        </div>
+        <div class="carving">
+          <div class="between"><label for="amount">Hollow it out</label><output id="removed" for="amount"></output></div>
+          <input id="amount" type="range" min="0" max="100" value="0" step="1">
+          <p id="insight">How much can disappear before a shadow changes?</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="explain">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <img src="mark.svg" width="38" height="38" alt="">
+    <h2>What can three views hide?</h2>
+    <p>Turn the sculpture until you see the heart. Turn it a quarter turn and the hole in the ring goes right through it. Try <b>Front</b>, <b>Right</b> and <b>Top</b> to line up the light.</p>
+    <p>Each dark square asks for at least one block along a straight ray. A blank square rules out every block on that ray. Imagine a cube 19 blocks across. Carve out all the forbidden rays from the three drawings. Everything left can coexist.</p>
+    <p>If a requested shadow is still missing, no arrangement of these blocks can make it. <b>Support them</b> adds squares in the other views. <b>Trim them</b> keeps only the possible squares.</p>
+    <p>Slide <b>Hollow it out</b> to remove blocks one at a time, keeping at least one on every occupied ray. At the far end every remaining block matters. Another order might leave even fewer.</p>
+    <p class="keys">Arrow keys rotate the focused sculpture. F, R and T align it. In the grid, use arrows and Space. D draws, E erases. Use Ctrl or ⌘ with Z to undo.</p>
+  </dialog>
+  <dialog id="export">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2>Take the sculpture</h2>
+    <p>The link carries all three drawings and the hollowing setting. The OBJ exports the exposed faces of the blocks. Blocks may float or touch at corners.</p>
+    <input id="url" type="text" readonly aria-label="Link to this sculpture">
+    <div class="actions"><button id="copy">Copy link</button><button id="object">Save OBJ</button></div>
+    <output id="saved" role="status"></output>
+  </dialog>
+</body>
+</html>

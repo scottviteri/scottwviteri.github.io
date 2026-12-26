@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-light="deep">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061521">
+  <meta name="description" content="A game of first contact. Read the lights of a colony beneath the ice, then teach it to read your handwriting.">
+  <link rel="icon" href="crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>A Grammar of Tides</title>
+</head>
+<body data-scene="welcome">
+<canvas id="sea" aria-hidden="true"></canvas>
+<svg width="0" height="0" aria-hidden="true" focusable="false" class="defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="arrow" viewBox="0 0 32 16"><path d="M1 8H30M22 1L30 8L22 15"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path class="wave" d="M16 8Q20 12 16 16M19 5Q25 12 19 19"/><path class="mute" d="M16 9L22 15M16 15L22 9"/></symbol>
+    <symbol id="journal" viewBox="0 0 24 24"><path d="M2 4.5Q7 2 12 5.5Q17 2 22 4.5V19Q17 17 12 20Q7 17 2 19ZM12 6V19M5 8Q7 7.5 9 8.5M5 11.5Q7 11 9 12M15 9Q17 7.5 19 8M15 12.5Q17 11 19 11.5"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><path d="M12 1V4M12 20V23M1 12H4M20 12H23M4.2 4.2L6.3 6.3M17.7 17.7L19.8 19.8M4.2 19.8L6.3 17.7M17.7 6.3L19.8 4.2"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 15.5A9.5 9.5 0 0 1 8.6 3.1A9.5 9.5 0 1 0 20.9 15.5Z"/><path d="M16.8 2V8M13.8 5H19.8"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M4 4L20 20M20 4L4 20"/></symbol>
+    <symbol id="cw" viewBox="0 0 24 24"><path d="M19 8A8 8 0 1 0 20 14M19 2V8H13"/></symbol>
+    <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M7 10H13M10 7V13"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2V16M6 10L12 16L18 10M3 17V21H21V17"/></symbol>
+    <symbol id="aboveline" viewBox="0 0 64 35">
+      <path d="M1 26H63M8 30H56M22 34H42M20 26A12 12 0 0 1 44 26M32 1V10M23 5L26 12M15 11L20 16M10 18L16 21M41 5L38 12M49 11L44 16M54 18L48 21"/>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <a class="back" href="../#estuary"><svg class="arrow"><use href="#arrow"/></svg>Elsewhere</a>
+  <div class="folio" aria-hidden="true"><i></i><svg><use href="#aboveline"/></svg><i></i></div>
+  <nav aria-label="Game">
+    <button id="light" title="Switch to a daylight plate"><svg aria-hidden="true"><use href="#sun"/></svg><span>Daylight</span></button>
+    <button id="sound" aria-pressed="false"><svg aria-hidden="true"><use href="#speaker"/></svg><span>Sound off</span></button>
+    <button id="openNotes" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#journal"/></svg>Field notes</button>
+  </nav>
+</header>
+<main>
+  <div id="story">
+    <div id="chapter">
+      <p class="kicker">A game of first contact</p>
+      <h1 tabindex="-1">A Grammar<br><em>of Tides</em></h1>
+    </div>
+    <div id="verse">
+      <p>Beneath the ice of Lyr, a colony of bells lights up before each tide. This morning it waited for a reply.</p>
+      <noscript>The living plate needs JavaScript. Turn it on to begin.</noscript>
+    </div>
+    <div id="work"></div>
+    <div id="actions"><button id="advance" class="primary" disabled>Observe the first tide<svg class="arrow"><use href="#arrow"/></svg></button></div>
+  </div>
+  <figure id="plate">
+    <div id="water">
+      <canvas id="sky" width="1000" height="1000" aria-hidden="true"></canvas>
+      <div id="animal" role="img" aria-label="An engraved jellyfish colony with amber lights, ribbed blue-green bells and a wreath of curling, feathered arms."></div>
+      <canvas id="shine" width="1000" height="1000" aria-hidden="true"></canvas>
+      <div class="anatomy" aria-hidden="true">
+        <svg viewBox="0 0 1000 1000"><path d="M73 164H242L337 211M952 882H785L685 682"/><circle cx="337" cy="211" r="4"/><circle cx="685" cy="682" r="4"/></svg>
+        <span class="a">light organs</span><span class="b">feeding arms</span>
+      </div>
+      <div id="message" hidden></div>
+      <div id="gates" role="group" aria-label="Where will the pearl arrive?" hidden>
+        <button data-bell="0" aria-label="Bell I">I</button>
+        <button data-bell="1" aria-label="Bell II">II</button>
+        <button data-bell="2" aria-label="Bell III">III</button>
+      </div>
+      <canvas id="lens" width="550" height="550" hidden aria-hidden="true"></canvas>
+    </div>
+    <figcaption id="legend"></figcaption>
+  </figure>
+</main>
+<div id="announce" role="status" class="sr"></div>
+<dialog id="notes" aria-labelledby="bookTitle">
+  <div class="book-head"><h2 id="bookTitle">Field notes</h2><button id="closeNotes" aria-label="Close field notes"><svg><use href="#x"/></svg></button></div>
+  <div id="pages"></div>
+</dialog>
+<script src="engraving.js"></script>
+<script src="ocean.js"></script>
+<script src="tides.js"></script>
+<script src="estuary.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6efdc">
+  <title>Undertow · A spiral instrument</title>
+  <meta name="description" content="An instrument hidden inside a nautilus. Strum eighteen strings, hear three interlocking tides, and pass a melody to a friend.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tideline.css">
+  <script defer src="engraving.js"></script>
+  <script defer src="strings.js"></script>
+  <script defer src="score.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="glyphs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.8 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.2 5 7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+    <symbol id="escape" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-8-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-2-1-7-1-10 1v14"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 11v9h16v-9M12 15V2m-5 5 5-5 5 5"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Zm13-1q3 4 0 8m3-11q5 7 0 14"/></symbol>
+    <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Zm13 0 6 6m-6 0 6-6"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></symbol>
+    <symbol id="delete" viewBox="0 0 24 24"><path d="m14 18 7-7-8-8L2 14l5 5h13M7 9l8 8"/></symbol>
+    <symbol id="wave" viewBox="0 0 42 18"><path d="M1 5.5Q6-1 11 5.5t10 0t10 0t10 0M1 12Q6 5.5 11 12t10 0t10 0t10 0"/></symbol>
+  </svg>
+  <div class="paper">
+    <canvas id="water" aria-hidden="true"></canvas>
+    <header>
+      <a href="../#undertow" id="home"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>Elsewhere</a>
+      <nav aria-label="Instrument tools">
+        <button id="sound" class="iconbtn" aria-label="Mute" title="Mute">
+          <svg class="icon" aria-hidden="true"><use href="#speaker"/></svg>
+        </button>
+        <button id="help"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Guide</button>
+        <button id="share"><svg class="icon" aria-hidden="true"><use href="#save"/></svg>Save score</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="intro" aria-labelledby="title">
+        <div class="edition"><svg class="icon" aria-hidden="true"><use href="#wave"/></svg>A spiral instrument</div>
+        <h1 id="title">Undertow</h1>
+        <p>Strum the shell for three voices. Tap the pearl for a fourth.</p>
+      </section>
+
+      <section id="harp" aria-label="Nautilus harp">
+        <div id="instrument">
+          <canvas id="print" aria-hidden="true"></canvas>
+          <canvas id="shell" tabindex="0" aria-label="Play the shell. Use the left and right arrows to select a string and Enter to pluck it. See Guide for all keyboard shortcuts." role="application"></canvas>
+          <button id="pearl" type="button" aria-pressed="false" aria-label="Listen for shared harmonics" title="Listen for shared harmonics (O)">
+            <span aria-hidden="true"></span>
+          </button>
+          <output id="harmony" aria-live="off" hidden><span id="frequency"></span><span id="pair"></span></output>
+          <span id="selection" role="status"></span>
+          <output id="pitch" aria-live="off" hidden></output>
+        </div>
+      </section>
+
+      <section id="controls" aria-label="Playback and score">
+        <div id="transport">
+          <button id="transport-button" aria-label="Play" title="Play (P)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="play" d="M7 3q-1-.58-1 .7v16.6q0 1.28 1 .7L22 12.7q1.15-.7 0-1.4Z"/>
+              <path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+            </svg>
+          </button>
+          <div id="composition" aria-live="polite">
+            <span id="number">Study I</span>
+            <span id="track">First light</span>
+          </div>
+          <div id="choices">
+            <button class="iconbtn" id="prev" aria-label="Previous study" title="Previous study"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+            <button class="iconbtn" id="next" aria-label="Next study" title="Next study"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+          </div>
+        </div>
+        <div id="currents" role="group" aria-label="Currents. Tap a dot to add or remove a note. Drag it vertically to change its pitch."></div>
+        <div id="actions">
+          <button id="undo-button" disabled title="Undo last change (Ctrl+Z)"><svg class="icon" aria-hidden="true"><use href="#undo"/></svg>Undo</button>
+          <button id="reset" title="Clear all three currents"><svg class="icon" aria-hidden="true"><use href="#delete"/></svg><span>Clear</span></button>
+          <div class="tempo">
+            <button id="slower" aria-label="Slower" title="Slower">−</button>
+            <label><input id="tempo" type="number" min="44" max="120" step="1" value="74" inputmode="numeric" aria-label="Tempo in beats per minute"><span>BPM</span></label>
+            <button id="faster" aria-label="Faster" title="Faster">+</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="grain" aria-hidden="true"></div>
+  </div>
+  <output id="slot-preview" aria-live="off" hidden></output>
+  <output id="notice" role="status" aria-live="polite"></output>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="leaf">
+      <button class="iconbtn close" aria-label="Close guide" autofocus><svg class="icon" aria-hidden="true"><use href="#escape"/></svg></button>
+      <div class="edition"><svg class="icon" aria-hidden="true"><use href="#wave"/></svg>Playing guide</div>
+      <h2 id="guide-title">The fourth melody</h2>
+      <p>Tap the pearl. It sings a note two strings almost share. Listen for the third harmonic of D meeting the second harmonic of the A above it.</p>
+      <p>Start at the wide end for low notes. Pluck near the rim or hold Shift for a brighter sound.</p>
+      <div id="keymap">
+        <div><strong>11</strong><kbd>Z X C V B N</kbd><span>Low</span></div>
+        <div><strong>7</strong><kbd>A S D F G H</kbd><span>Middle</span></div>
+        <div><strong>5</strong><kbd>Q W E R T Y</kbd><span>High</span></div>
+      </div>
+      <p>Each dot remembers the last note you played in its slot. Tap to silence or restore it. Drag up or down to change its pitch.</p>
+      <p>The currents repeat every 11, 7 and 5 eighth notes. All three meet every 385 pulses. They’ll meet again in <span id="alignment"></span> of playing time.</p>
+      <details>
+        <summary>Controls and tuning</summary>
+        <p><kbd>P</kbd> plays or pauses. <kbd>O</kbd> toggles the pearl. Focus the shell and use the arrows to choose a string, then Enter to pluck. On a row of dots, left and right select a slot. Up and down retune it.</p>
+        <p><b>Clear</b> starts an empty score. <b>Undo</b> takes back one gesture. Try the arrows beside the study title for a new tuning. Each study remembers your changes until you leave. <b>Save score</b> lets you keep them.</p>
+        <p>The pearl searches the first twelve harmonics of each ringing note. When two come within 16 cents, it sings their geometric mean. The numbers under the spiral show the pair it chose.</p>
+      </details>
+      <button class="wide" data-close>Back to the shell</button>
+    </div>
+  </dialog>
+  <dialog id="save-sheet" aria-labelledby="save-title">
+    <div class="leaf">
+      <button class="iconbtn close" aria-label="Close save options" autofocus><svg class="icon" aria-hidden="true"><use href="#escape"/></svg></button>
+      <div class="edition"><svg class="icon" aria-hidden="true"><use href="#wave"/></svg>Save score</div>
+      <h2 id="save-title">First light</h2>
+      <p id="link-description">Keep the playable score. The link holds the tuning, notes and tempo. It opens in silence at the first beat.</p>
+      <input id="link" aria-label="Score link" readonly>
+      <button class="wide" id="copy">Copy link</button>
+      <hr>
+      <p>Save a stereo recording from the first beat. The low and middle voices meet again after 77 pulses. All three reunite after 385.</p>
+      <fieldset id="length">
+        <legend>Recording length</legend>
+        <label><input type="radio" name="pulses" value="77" checked>77 pulses <small id="excerpt"></small></label>
+        <label><input type="radio" name="pulses" value="385">Full cycle <small id="complete"></small></label>
+      </fieldset>
+      <button class="wide outline" id="export">Save recording</button>
+      <output id="save-result" role="status"></output>
+    </div>
+  </dialog>
+  <noscript>The instrument needs JavaScript to draw the shell and play its strings.</noscript>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# Working on Elsewhere
+
+Each top-level site is a static directory. It has its own index, styles, fonts, assets and scripts. You can preview a site without the others or move the directory to another server. The only link back is a relative link to `../#folder-name`. The portal has its own assets under `portal/`.
+
+## Add a destination
+
+1. Create a sibling directory such as `parallax/`. Put the first page in `parallax/index.html` and keep any scripts, fonts and styles it needs inside that directory.
+2. Put a landscape illustration at `portal/plates/parallax.webp`. A quiet left side leaves room for the title. On phones the frame favors the right side of the image.
+3. In the root `index.html`, add an article to the end of `<main id="worlds">`.
+
+```html
+<article id="parallax" data-kind="Photography" data-accent="#ffcc99" data-tone="146.832">
+  <img class="plate" src="portal/plates/parallax.webp" fetchpriority="low"
+       alt="Two views of a house reflected in the same window.">
+  <div class="copy">
+    <h2><em>Parallax</em></h2>
+    <p>Stand between two photographs taken a century apart.</p>
+    <a class="enter" href="parallax/">Enter world</a>
+  </div>
+</article>
+```
+
+The preview bar, numbers, keyboard navigation and Index read the articles. Only the first article has the `active` class. Each ID must be unique. The optional accent and frequency in hertz control the ink and ambient chord. A new destination uses a circular icon by default. To draw another icon, add its SVG paths to `icons` in `portal/elsewhere.js` using a 48 by 48 view box.
+
+The URL `/#parallax` previews the illustration. The URL `/parallax/` enters the site directly. Give the new site a return link such as `<a href="../#parallax">Elsewhere</a>`.
+
+## Preview
+
+From the root of the repository run the following command, then open [localhost](http://127.0.0.1:8779/).
+
+```sh
+python3 -m http.server 8779 --bind 127.0.0.1
+```
+
+No build or package installation is required to serve the site. GitHub Pages publishes the root of `main` at [scottwviteri.com](https://scottwviteri.com/). Keep `CNAME` and the earlier project paths intact. The old homepage is available at [experiments.html](../experiments.html).
+
+## Verify the models
+
+Run these commands from the repository root with a current version of Node.js.
+
+```sh
+node _studio/orrery-geometry.cjs
+node _studio/undertow-math.cjs
+node --test _studio/estuary.test.cjs
+node _studio/shadows.cjs
+node _studio/aftergrowth.cjs
+node _studio/hotel.cjs
+node _studio/murmur.cjs
+```
+
+The browser checks also need the Playwright package and Chromium. With the local server running, run the following commands from a second terminal. Set `CHROMIUM_PATH` and `CHROMIUM_BIN` if you use a system copy of Chromium. Omit them to use Playwright’s installed browser.
+
+```sh
+node _studio/browser.cjs
+ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs
+node _studio/undertow-browser.cjs --full
+```
+
+To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, and `hotel` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
+
+## Materials
+
+- [Illustrations](plates.md) records the final prompts and published paths for the seven portal plates and the four fictional hotel scenes.
+- [Texture generator](orrery-pigments.cpp) paints the star surface and sky used by A Single Sun.
+- [Instrument notes](undertow.md) explain Undertow’s controls, string synthesis and WAV exports.
+- The font licenses live next to the fonts in each site. The scripts in this directory are for testing and making assets. Visitors do not load them.

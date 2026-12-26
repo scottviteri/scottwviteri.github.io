@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Whistle a flock of 347 birds between two browser windows, one in daylight and one in moonlight.">
+  <meta name="theme-color" content="#a7cbd0">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="coast.css">
+  <title>Murmur · One flock, two skies</title>
+  <script defer src="flight.js"></script>
+  <script defer src="silk.js"></script>
+  <script defer src="sky.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../#murmur" class="back"><svg viewBox="0 0 32 22" width="24"><path d="M30 11H2m10-9-10 9 10 9"/></svg> Elsewhere</a>
+    <div class="tools">
+      <button id="sound" aria-pressed="false" aria-label="Sound off" title="Sound">
+        <svg viewBox="0 0 24 20" width="25"><path d="M2 9v2M7 5v10M12 2v16M17 5v10M22 9v2"/><path class="slash" d="M2 1l20 18"/></svg><span>Sound off</span>
+      </button>
+      <button id="freeze" title="Pause flight" aria-label="Pause flight">
+        <svg width="18" viewBox="0 0 20 20"><path d="M6 3v14M14 3v14"/></svg>
+      </button>
+      <button id="guide" aria-haspopup="dialog">Field guide</button>
+    </div>
+  </header>
+  <main id="skies">
+    <section id="day" aria-label="Daylight">
+      <canvas class="land" aria-hidden="true"></canvas><canvas class="sky" aria-hidden="true"></canvas>
+      <div class="name">
+        <h1>Murmur</h1>
+        <p><b id="sunCount">347</b> <span>birds in daylight</span></p>
+      </div>
+      <footer>
+        <div class="opening">
+          <p>Touch the sky to call the flock.</p>
+          <div class="options">
+            <button id="open" class="primary">
+              Open a second window
+              <svg viewBox="0 0 24 24" width="20"><path d="M12 3H3v18h18v-9M9 15 21 3M13 3h8v8"/></svg>
+            </button>
+            <button id="split">Split this sky <svg viewBox="0 0 24 24" width="20"><path d="M2 4h20v16H2zM12 4v16"/></svg></button>
+          </div>
+        </div>
+        <div class="paired">
+          <button id="toDay" class="primary">Call to daylight</button>
+          <button id="join">One sky</button>
+        </div>
+      </footer>
+    </section>
+    <section id="night" aria-label="Moonlight">
+      <canvas class="land" aria-hidden="true"></canvas><canvas class="sky" aria-hidden="true"></canvas>
+      <div class="name">
+        <div class="title">Murmur</div>
+        <p><b id="moonCount">0</b> <span>birds in moonlight</span></p>
+      </div>
+      <footer>
+        <div class="paired">
+          <button id="toNight" class="primary">Call to moonlight</button>
+          <button id="return">Return to day</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <div class="message" role="status" id="notice" hidden></div>
+  <dialog id="notes" aria-labelledby="noteTitle">
+    <button id="close" aria-label="Close field guide"><svg width="21" viewBox="0 0 24 24"><path d="M2 2l20 20M2 22 22 2"/></svg></button>
+    <h2 id="noteTitle">Field guide</h2>
+    <p>Hold and move your finger or mouse through the sky. The birds gather at your call, circle for a few seconds, then drift back into formation.</p>
+    <p>On a computer, open a second window and place the two side by side. Call the birds into moonlight. Move that window to the opposite side of daylight and call them back. Watch which edge they cross.</p>
+    <p>On one screen, choose <strong>Split this sky</strong>. The same flock flies between the two halves. Close the night window or choose <strong>One sky</strong> to bring everyone home.</p>
+    <p>Each bird has its own position, velocity and wingbeat. It aligns with nearby birds and avoids crowding. One simulation keeps track of all 347, even when the skies are in different windows.</p>
+    <p class="keys">D calls to daylight. N calls to moonlight when it’s open. Space pauses the flight. Sound is optional and generated here.</p>
+  </dialog>
+  <noscript>This flock needs JavaScript to fly. <a href="../#murmur">Back to Elsewhere</a></noscript>
+</body>
+</html>

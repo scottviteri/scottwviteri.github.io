@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A garden of cellular automata. Grow a creature on a hexagonal lattice, select its descendants and see which cells changed.">
+<meta name="theme-color" content="#090e0d">
+<title>Aftergrowth</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="glass.css">
+<script defer src="life.js"></script><script defer src="pigment.js"></script><script defer src="garden.js"></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="arr" viewBox="0 0 24 24"><path d="M22 12H2m9-8-9 8 9 8"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><path d="M2 6h4c6 0 6 12 12 12h4m-4-4 4 4-4 4M2 18h4c2 0 3-1.5 4-3m4-6c1-1.5 2-3 4-3h4m-4-4 4 4-4 4"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M2 5h4m4 0h12M2 12h12m4 0h4M2 19h4m4 0h12"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></symbol>
+    <symbol id="circle" viewBox="0 0 24 24"><path d="M21 9a9 9 0 1 0 0 6M21 3v6h-6"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M2 10h12q7 0 7 7v2M8 4l-6 6 6 6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><circle cx="9" cy="12" r="7"/><circle cx="15" cy="12" r="7"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q5-1 10 2 5-3 10-2v14q-5-1-10 2-5-3-10-2ZM12 6v14"/></symbol>
+  </defs>
+</svg>
+<header>
+  <h1><img src="mark.svg" width="33" height="33" alt="">Aftergrowth</h1>
+  <a href="../#aftergrowth" id="back" aria-label="Return to Elsewhere"><svg><use href="#arr"/></svg>Elsewhere</a>
+  <button id="guide" aria-label="Field guide" aria-haspopup="dialog"><svg><use href="#book"/></svg>Field guide</button>
+  <button id="save" aria-haspopup="dialog"><svg><use href="#file"/></svg>Save</button>
+</header>
+<main>
+  <section class="specimen">
+    <div class="generation"><i></i> Generation <span id="generation">00</span></div>
+    <h2 id="name">Velvet<br>Signal</h2>
+    <div id="metrics"><output id="cells"></output> cells <span>/</span> <output id="seeds"></output></div>
+    <p id="brief">Tap the glass to plant a seed. Pick an offspring to grow the next generation.</p>
+    <div class="actions">
+      <button id="new" class="solid"><svg><use href="#dice"/></svg>New strain</button>
+      <button id="edit" aria-haspopup="dialog"><svg><use href="#sliders"/></svg>Edit rule</button>
+      <button id="undoBtn" aria-label="Undo" title="Undo last change" disabled><svg><use href="#undo"/></svg></button>
+    </div>
+  </section>
+  <div class="scope">
+    <div id="glass">
+      <canvas id="reticle" aria-hidden="true"></canvas>
+      <canvas id="bloom" tabindex="0" role="application" aria-label="Growing dish. Click to add a new seed. With the keyboard, move using arrow keys and press Enter to sow."></canvas>
+      <div id="measure"></div>
+      <div id="target" hidden></div>
+      <output id="hint" hidden></output>
+    </div>
+    <div class="transport">
+      <button id="run" aria-label="Replay growth"><svg><use href="#circle"/></svg></button>
+      <input type="range" id="time" min="0" max="162" value="162" aria-label="Growth step">
+      <label for="time">Step <output id="step">162</output></label>
+    </div>
+  </div>
+  <section class="nursery">
+    <h3>Offspring <button id="reshuffle" title="New offspring" aria-label="Show other offspring"><svg><use href="#circle"/></svg></button></h3>
+    <div id="children">
+      <button data-child="0" aria-label="Grow offspring 1"><canvas width="252" height="252"></canvas><span>01</span></button>
+      <button data-child="1" aria-label="Grow offspring 2"><canvas width="252" height="252"></canvas><span>02</span></button>
+      <button data-child="2" aria-label="Grow offspring 3"><canvas width="252" height="252"></canvas><span>03</span></button>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="dyes" aria-label="Stain color">
+    <button aria-label="Chlorophyll" style="--dye:#c7ff6a" aria-pressed="true"></button>
+    <button aria-label="Orchid" style="--dye:#e3a3f4" aria-pressed="false"></button>
+    <button aria-label="Amber" style="--dye:#ff7c40" aria-pressed="false"></button>
+    <button aria-label="Glacier" style="--dye:#65e4f8" aria-pressed="false"></button>
+  </div>
+  <button id="compare" hidden aria-pressed="false"><svg><use href="#split"/></svg>Compare changes</button>
+  <div id="key" hidden><span>Gained</span> <span>Lost</span></div>
+  <span id="sig" aria-label="Growth instructions"></span>
+</footer>
+<div class="sr" id="status" role="status"></div>
+<dialog id="notes" aria-labelledby="guideTitle">
+  <form method="dialog"><button aria-label="Close"><svg><use href="#cross"/></svg></button></form>
+  <h3>Field guide</h3>
+  <h2 id="guideTitle">A garden of rules</h2>
+  <p>One spot on a hexagonal grid wakes up. On the next beat it has six neighbours. A few beats later, something like a spine appears. There is no drawing of the adult hidden in the seed.</p>
+  <p>Drag the time slider back. Find the first fork. With <b>Edit rule</b>, switch a single branch on or off. <b>Compare</b> reveals what that switch did to the fully grown colony. Lime cells appeared and pink cells disappeared.</p>
+  <p><b>Plant</b> more seeds by tapping the glass. They all start at the same instant. Where two growing fronts meet, the cells see different neighbours. Tap near an added seed to remove it.</p>
+  <p>Each <b>offspring</b> is a variation of the current rule, grown from the same seed positions. The three portraits are simulations. Choose one and the next three grow from it. You supply the selection.</p>
+  <details><summary>How a step works</summary>
+    <p>An empty cell needs at least one neighbour born on the last step. It reads the pattern around it, then checks one bit in a repeating twelve-beat score. Each column holds eight possible responses.</p>
+    <p>A seed starts with 162 units of energy. A straight stem passes its remaining energy along, less one. A turn passes on a fraction before paying that unit. Four switches four beats ahead also encode this fraction, between 42% and 100%. At a junction the most energetic straight stem has priority, then the strongest turn. A cell at zero can no longer propagate.</p>
+    <p>Cells born on the same step cannot influence one another until the next. The glass bounds growth to a radius of 162 cells. Colours and halos reveal age and local structure without affecting growth.</p>
+  </details>
+  <details><summary>Keyboard</summary><p>Focus the glass and use the arrow keys to move, holding Shift for smaller steps. Enter plants a seed. Space replays or pauses. Keys 1 through 3 choose an offspring. Use Ctrl or ⌘ with Z to undo. In the rule editor use the arrow keys to move between switches, Space to flip one, and Tab to leave the switches.</p></details>
+</dialog>
+<dialog id="genes" aria-labelledby="geneTitle">
+  <form method="dialog"><button aria-label="Close"><svg><use href="#cross"/></svg></button></form>
+  <h3>12 beats · 8 switches</h3>
+  <h2 id="geneTitle">Growth rule</h2>
+  <p>Light a switch to let a cell grow in that situation. The twelve columns repeat. Try changing a turn.</p>
+  <div id="matrix" role="group" aria-label="Growth switches. Use the arrow keys to move and Space to toggle."></div>
+  <div class="outcome"><canvas id="trial" width="284" height="284"></canvas>
+    <div><strong id="count"></strong><p id="detail">A fresh colony grows after each change.</p></div>
+  </div>
+  <div class="line"><button id="restore">Restore rule</button><button class="solid" id="plant">Grow this rule</button></div>
+</dialog>
+<dialog id="saveBox" aria-labelledby="saveTitle">
+  <form method="dialog"><button aria-label="Close"><svg><use href="#cross"/></svg></button></form>
+  <h3>Specimen archive</h3>
+  <h2 id="saveTitle">Velvet Signal</h2>
+  <p>The link holds the twelve instructions, the stain and all seed positions. Open it to grow this specimen again.</p>
+  <input type="text" id="url" aria-label="Specimen link" readonly>
+  <div class="line"><button id="copy">Copy link</button><button id="print" class="solid">Save print <svg><use href="#file"/></svg></button></div>
+  <output role="status" id="message"></output>
+</dialog>
+<noscript>This garden needs JavaScript to grow.</noscript>
+</body>
+</html>

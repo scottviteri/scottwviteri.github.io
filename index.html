@@ -1,557 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>∴</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #0a0a0a;
-            color: #ffffff;
-            overflow-x: hidden;
-        }
-
-        /* Neural Network Background Animation */
-        #neural-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-        }
-
-        /* Navigation */
-        nav {
-            position: fixed;
-            top: 0;
-            width: 100%;
-            padding: 20px 50px;
-            background: rgba(10, 10, 10, 0.8);
-            backdrop-filter: blur(10px);
-            z-index: 1000;
-            transition: all 0.3s ease;
-        }
-
-        nav.scrolled {
-            padding: 10px 50px;
-            background: rgba(10, 10, 10, 0.95);
-        }
-
-        .nav-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 24px;
-            font-weight: bold;
-            background: linear-gradient(45deg, #00ff88, #0088ff);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .nav-links {
-            display: flex;
-            list-style: none;
-            gap: 30px;
-        }
-
-        .nav-links a {
-            color: #ffffff;
-            text-decoration: none;
-            transition: all 0.3s ease;
-            position: relative;
-            padding: 5px 0;
-        }
-
-        .nav-links a::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, #00ff88, #0088ff);
-            transition: width 0.3s ease;
-        }
-
-        .nav-links a:hover::after {
-            width: 100%;
-        }
-
-        /* Hero Section */
-        .hero {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            padding: 30px 50px 0;
-        }
-
-        .hero-content {
-            max-width: 1200px;
-            text-align: center;
-            z-index: 1;
-        }
-
-        .hero h1 {
-            font-size: clamp(40px, 8vw, 80px);
-            margin-bottom: 20px;
-            background: linear-gradient(135deg, #ffffff, #00ff88, #0088ff);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            animation: gradientShift 3s ease infinite;
-        }
-
-        @keyframes gradientShift {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-
-
-
-        .btn {
-            padding: 15px 35px;
-            border: none;
-            border-radius: 50px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #00ff88, #0088ff);
-            color: #000;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
-        }
-
-        .btn-secondary {
-            background: transparent;
-            color: #fff;
-            border: 2px solid #333;
-        }
-
-        .btn-secondary:hover {
-            border-color: #00ff88;
-            background: rgba(0, 255, 136, 0.1);
-        }
-
-        /* Sections */
-        section {
-            padding: 100px 50px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-
-
-        /* Demo Cards */
-        .demo-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 10px 50px 80px;
-        }
-
-        .demo-card {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 30px;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            text-decoration: none;
-            color: #fff;
-            display: block;
-        }
-
-        .demo-card:hover {
-            transform: translateY(-5px);
-            border-color: #00ff88;
-            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.2);
-        }
-
-        .demo-icon {
-            width: 60px;
-            height: 60px;
-            background: linear-gradient(135deg, #00ff88, #0088ff);
-            border-radius: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 20px;
-            font-size: 28px;
-        }
-
-        .demo-title {
-            font-size: 24px;
-            margin-bottom: 15px;
-        }
-
-        .demo-description {
-            color: #888;
-            line-height: 1.6;
-        }
-
-        /* Research Section */
-        .research-timeline {
-            position: relative;
-            padding: 20px 0;
-        }
-
-        .timeline-item {
-            display: flex;
-            margin-bottom: 50px;
-            align-items: center;
-        }
-
-        .timeline-date {
-            min-width: 150px;
-            text-align: right;
-            padding-right: 30px;
-            color: #00ff88;
-            font-weight: 600;
-        }
-
-        .timeline-content {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 25px;
-            position: relative;
-        }
-
-        .timeline-content::before {
-            content: '';
-            position: absolute;
-            left: -10px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 20px;
-            height: 20px;
-            background: #00ff88;
-            border-radius: 50%;
-            border: 4px solid #0a0a0a;
-        }
-
-        /* Footer */
-        footer {
-            text-align: center;
-            padding: 50px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            color: #888;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            nav {
-                padding: 15px 20px;
-            }
-
-            .nav-links {
-                gap: 15px;
-                font-size: 14px;
-            }
-
-            section {
-                padding: 60px 20px;
-            }
-
-            .timeline-date {
-                min-width: 100px;
-                font-size: 14px;
-            }
-        }
-
-        /* Loading Animation */
-        .loader {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: #0a0a0a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.5s ease;
-        }
-
-        .loader.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .loader-spinner {
-            width: 50px;
-            height: 50px;
-            border: 3px solid rgba(0, 255, 136, 0.1);
-            border-top: 3px solid #00ff88;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06151c">
+  <meta name="description" content="Elsewhere is a collection of small interactive worlds. Explore a closed universe, play an instrument made of tides, and meet a previous self.">
+  <meta property="og:title" content="Elsewhere">
+  <meta property="og:description" content="A collection of small interactive worlds.">
+  <meta property="og:image" content="https://scottwviteri.com/portal/plates/orrery.webp">
+  <title>Elsewhere · An index of worlds</title>
+  <link rel="icon" href="portal/mark.svg">
+  <link rel="preload" href="portal/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="portal/plates/orrery.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="portal/elsewhere.css">
+  <script defer src="portal/elsewhere.js"></script>
 </head>
 <body>
-    <!-- Loading Screen -->
-    <div class="loader" id="loader">
-        <div class="loader-spinner"></div>
+  <header class="mast">
+    <h1><a href="./"><img src="portal/mark.svg" width="46" height="46" alt="">Elsewhere</a></h1>
+    <div class="commands enhanced">
+      <button id="sound" type="button" aria-pressed="false">
+        <svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M2 9v4m5-8v12m5-15v18m5-14v10m5-7v4"/></svg>
+        <span>Sound off</span>
+      </button>
+      <button id="directory" type="button" aria-haspopup="dialog">
+        <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
+        Index
+      </button>
     </div>
-
-    <!-- Neural Network Background -->
-    <canvas id="neural-bg"></canvas>
-
-    <!-- Navigation -->
-    <nav id="navbar">
-        <div class="nav-container">
-            <div class="logo">∴</div>
-        </div>
-    </nav>
-
-    <!-- Hero Section (minimal) -->
-    <section class="hero" id="home">
-        <div class="hero-content">
-            <h1>∴</h1>
-        </div>
-    </section>
-
-    <div class="demo-grid">
-            <a href="transformer-viz.html" class="demo-card">
-                <h3 class="demo-title">Transformer Attention</h3>
-                <p class="demo-description">Interactive visualization of multi-head attention mechanisms in transformer architectures</p>
-            </a>
-            <a href="rl-playground.html" class="demo-card">
-                <h3 class="demo-title">RL Playground</h3>
-                <p class="demo-description">Train agents in real-time using Q-learning, policy gradients, and more</p>
-            </a>
-            <a href="neural-network.html" class="demo-card">
-                <h3 class="demo-title">Neural Network Builder</h3>
-                <p class="demo-description">Build and train neural networks with interactive backpropagation visualization</p>
-            </a>
-            <a href="optimization.html" class="demo-card">
-                <h3 class="demo-title">Optimization Landscapes</h3>
-                <p class="demo-description">Explore gradient descent, Adam, and other optimizers in 3D loss landscapes</p>
-            </a>
-            <a href="algorithmic-art.html" class="demo-card">
-                <h3 class="demo-title">Algorithmic Art Lab</h3>
-                <p class="demo-description">Create stunning generative art with flow fields, fractals, and neural patterns</p>
-            </a>
-            <a href="4d-cube.html" class="demo-card">
-                <h3 class="demo-title">4D Rotation Playground</h3>
-                <p class="demo-description">Interactive tesseract for 4D rotation intuition — K₄ + tiles, depth color, match game, keyboard support + live math</p>
-            </a>
-            <a href="atlas/" class="demo-card">
-                <h3 class="demo-title">Learning Atlas Image Field</h3>
-                <p class="demo-description">Pan and zoom through 310 curated artworks; inspect exact prompts or curate a removal list by clicking images</p>
-            </a>
-            <a href="atlas-torus/" class="demo-card">
-                <h3 class="demo-title">Inside the Torus</h3>
-                <p class="demo-description">Travel through a closed 3D image world: look inward, move around the ring, rotate the tiled tube, and enter any artwork's prompt</p>
-            </a>
-        </div>
-
-
-
-    <!-- Footer -->
-    <footer>
-        <p style="color:#666;">∴</p>
-    </footer>
-
-    <script>
-        // Neural Network Background Animation
-        const canvas = document.getElementById('neural-bg');
-        const ctx = canvas.getContext('2d');
-        
-        let nodes = [];
-        let connections = [];
-        let mouseX = 0;
-        let mouseY = 0;
-        
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            initNetwork();
-        }
-        
-        class Node {
-            constructor(x, y, layer) {
-                this.x = x;
-                this.y = y;
-                this.vx = (Math.random() - 0.5) * 0.5;
-                this.vy = (Math.random() - 0.5) * 0.5;
-                this.radius = 3;
-                this.layer = layer;
-                this.activation = 0;
-            }
-            
-            update() {
-                this.x += this.vx;
-                this.y += this.vy;
-                
-                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-                
-                // Mouse interaction
-                const dx = mouseX - this.x;
-                const dy = mouseY - this.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                
-                if (distance < 150) {
-                    this.activation = Math.min(1, this.activation + 0.1);
-                } else {
-                    this.activation = Math.max(0, this.activation - 0.05);
-                }
-            }
-            
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.radius + this.activation * 2, 0, Math.PI * 2);
-                
-                const opacity = 0.3 + this.activation * 0.7;
-                const color = this.layer % 2 === 0 ? 
-                    `rgba(0, 255, 136, ${opacity})` : 
-                    `rgba(0, 136, 255, ${opacity})`;
-                
-                ctx.fillStyle = color;
-                ctx.fill();
-                
-                // Glow effect
-                if (this.activation > 0) {
-                    ctx.shadowBlur = 20 * this.activation;
-                    ctx.shadowColor = color;
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                }
-            }
-        }
-        
-        function initNetwork() {
-            nodes = [];
-            connections = [];
-            
-            const layers = 5;
-            const nodesPerLayer = 8;
-            const layerWidth = canvas.width / (layers + 1);
-            
-            for (let l = 0; l < layers; l++) {
-                for (let n = 0; n < nodesPerLayer; n++) {
-                    const x = layerWidth * (l + 1);
-                    const y = (canvas.height / (nodesPerLayer + 1)) * (n + 1);
-                    nodes.push(new Node(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50, l));
-                }
-            }
-            
-            // Create connections
-            for (let i = 0; i < nodes.length; i++) {
-                for (let j = i + 1; j < nodes.length; j++) {
-                    if (Math.abs(nodes[i].layer - nodes[j].layer) === 1) {
-                        if (Math.random() > 0.3) {
-                            connections.push([i, j]);
-                        }
-                    }
-                }
-            }
-        }
-        
-        function animate() {
-            ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            // Draw connections
-            connections.forEach(([i, j]) => {
-                const node1 = nodes[i];
-                const node2 = nodes[j];
-                
-                const activation = (node1.activation + node2.activation) / 2;
-                
-                ctx.beginPath();
-                ctx.moveTo(node1.x, node1.y);
-                ctx.lineTo(node2.x, node2.y);
-                ctx.strokeStyle = `rgba(0, 255, 136, ${0.1 + activation * 0.2})`;
-                ctx.lineWidth = 0.5 + activation;
-                ctx.stroke();
-            });
-            
-            // Update and draw nodes
-            nodes.forEach(node => {
-                node.update();
-                node.draw();
-            });
-            
-            requestAnimationFrame(animate);
-        }
-        
-        // Event Listeners
-        window.addEventListener('resize', resizeCanvas);
-        
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-        });
-        
-        // Scroll effect for navbar
-        window.addEventListener('scroll', () => {
-            const navbar = document.getElementById('navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        });
-        
-        // Smooth scrolling for navigation links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
-        
-        // Initialize
-        resizeCanvas();
-        animate();
-        
-        // Hide loader when page is loaded
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                document.getElementById('loader').classList.add('hidden');
-            }, 500);
-        });
-    </script>
+  </header>
+  <main id="worlds" aria-label="The worlds">
+    <!-- Each article is a complete entry. The shelf and the index are built from these links. -->
+    <article id="orrery" data-kind="Cosmology" data-accent="#ffb479" data-tone="110" class="active">
+      <img class="plate" src="portal/plates/orrery.webp" fetchpriority="high" alt="A little sailboat beneath an immense orange sun and its many echoes.">
+      <div class="copy">
+        <h2>A Single <em>Sun</em></h2>
+        <p>Count the suns. Then make the only one blink.</p>
+        <a class="enter" href="orrery/">Enter world</a>
+      </div>
+    </article>
+    <article id="undertow" data-kind="Instrument" data-accent="#ffcf81" data-tone="146.832">
+      <img class="plate" src="portal/plates/undertow.webp" fetchpriority="low" alt="The chambered spiral of a golden shell strung like a harp above the waves.">
+      <div class="copy">
+        <h2><em>Undertow</em></h2>
+        <p>Pluck a spiral of strings. Listen for the moment three different tides come back together.</p>
+        <a class="enter" href="undertow/">Enter world</a>
+      </div>
+    </article>
+    <article id="estuary" data-kind="First contact" data-accent="#87e9d6" data-tone="130.813">
+      <img class="plate" src="portal/plates/estuary.webp" fetchpriority="low" alt="A translucent creature signals from a forest of kelp.">
+      <div class="copy">
+        <h2>A Grammar <em>of Tides</em></h2>
+        <p>A creature can feel the currents before you can. Learn its signs, then teach it yours.</p>
+        <a class="enter" href="estuary/">Enter world</a>
+      </div>
+    </article>
+    <article id="umbra" data-kind="Inverse design" data-accent="#b5c6ff" data-tone="164.814">
+      <img class="plate" src="portal/plates/umbra.webp" fetchpriority="low" alt="A levitating sculpture of white blocks casting an unexpected shadow.">
+      <div class="copy">
+        <h2>Three <em>Shadows</em></h2>
+        <p>Draw three shadows. Carve a single object that could have cast them all.</p>
+        <a class="enter" href="umbra/">Enter world</a>
+      </div>
+    </article>
+    <article id="aftergrowth" data-kind="Artificial life" data-accent="#cce584" data-tone="97.999">
+      <img class="plate" src="portal/plates/aftergrowth.webp" fetchpriority="low" alt="A luminous branching tree with a canopy of thousands of tiny cells.">
+      <div class="copy">
+        <h2><em>Aftergrowth</em></h2>
+        <p>Plant a rule instead of a seed. Change one instruction and breed a new kind of garden.</p>
+        <a class="enter" href="aftergrowth/">Enter world</a>
+      </div>
+    </article>
+    <article id="hotel" data-kind="Interactive fiction" data-accent="#f4a9b5" data-tone="123.471">
+      <img class="plate" src="portal/plates/hotel.webp" fetchpriority="low" alt="A hotel with lit windows stands on a remote island under a pink moon.">
+      <div class="copy">
+        <h2>The Last <em>Hotel</em></h2>
+        <p>There is only one guest. To check out, you’ll need to be in three rooms at once.</p>
+        <a class="enter" href="hotel/">Enter world</a>
+      </div>
+    </article>
+    <article id="murmur" data-kind="Shared sky" data-accent="#efc1ff" data-tone="195.998">
+      <img class="plate" src="portal/plates/murmur.webp" fetchpriority="low" alt="A flock passes through two glowing windows suspended above a lake.">
+      <div class="copy">
+        <h2><em>Murmur</em></h2>
+        <p>Open a second window. Call a flock of birds out of one sky and into the other.</p>
+        <a class="enter" href="murmur/">Enter world</a>
+      </div>
+    </article>
+  </main>
+  <canvas aria-hidden="true" id="stars"></canvas>
+  <nav aria-label="Preview a world" class="shelf enhanced">
+    <button type="button" id="previous" aria-label="Previous world" class="change"><svg viewBox="0 0 32 24"><path d="M30 12H2m10-9-10 9 10 9"/></svg></button>
+    <div id="tabs"></div>
+    <button type="button" id="next" aria-label="Next world" class="change"><svg viewBox="0 0 32 24"><path d="M2 12h28M20 3l10 9-10 9"/></svg></button>
+  </nav>
+  <div role="status" aria-live="polite" class="sr" id="announce"></div>
+  <dialog aria-labelledby="directory-name" id="index">
+    <div class="inner">
+      <div class="top"><h2 id="directory-name">Index</h2>
+        <button type="button" id="close" aria-label="Close index"><svg viewBox="0 0 24 24"><path d="m3 3 18 18M21 3 3 21"/></svg></button>
+      </div>
+      <nav id="all" aria-label="Enter a world"></nav>
+      <div class="extra">
+        <h3>Earlier experiments</h3>
+        <nav aria-label="Previous work">
+          <a href="atlas/">Learning Atlas</a>
+          <a href="atlas-torus/">Inside the Torus</a>
+          <a href="4d-cube.html">4D Cube</a>
+          <a href="algorithmic-art.html">Algorithmic Art</a>
+          <a href="neural-network.html">Neural Networks</a>
+          <a href="optimization.html">Optimization</a>
+          <a href="rl-playground.html">RL Playground</a>
+          <a href="transformer-viz.html">Transformer</a>
+        </nav>
+        <a href="experiments.html" class="legacy">Original homepage ↗</a>
+      </div>
+    </div>
+  </dialog>
+  <noscript><a class="noscript" href="experiments.html">Earlier experiments</a></noscript>
 </body>
 </html>

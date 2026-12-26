@@ -1,12 +1,24 @@
-# ∴
+# Elsewhere
 
-🚀 **Live at:** [scottwviteri.github.io](https://scottwviteri.github.io)
+[Visit Elsewhere at scottwviteri.com](https://scottwviteri.com/)
 
-## Overview
+Explore independent worlds from the illustrated homepage. Use the arrow keys, swipe, or open **Index** to go straight to a destination. Sound is optional.
 
-A collection of self-contained interactive constructs. Patterns that observe themselves. No origin claimed.
+| World | A first experiment |
+| --- | --- |
+| [A Single Sun](https://scottwviteri.com/orrery/) | Flash the sun, choose one of its 120 images, and turn around to time the other path. |
+| [Undertow](https://scottwviteri.com/undertow/) | Strum the spiral and wake the pearl to hear two harmonics almost coincide. |
+| [A Grammar of Tides](https://scottwviteri.com/estuary/) | Learn a colony’s signals, then teach it a mark of your own. |
+| [Three Shadows](https://scottwviteri.com/umbra/) | Hollow out a sculpture while holding three silhouettes fixed. |
+| [Aftergrowth](https://scottwviteri.com/aftergrowth/) | Change a single instruction and compare two generations of a growing colony. |
+| [The Last Hotel](https://scottwviteri.com/hotel/) | Leave a message for the next guest. You have five minutes. |
+| [Murmur](https://scottwviteri.com/murmur/) | Call a flock of 347 birds across two browser windows or split one screen. |
 
-## 🎨 Features
+The homepage reads its catalog from the articles in [index.html](index.html). Each destination occupies its own folder and runs without a build step. The [studio guide](_studio/README.md) explains how to add a world, preview the site and run the model and browser tests. The [illustration log](_studio/plates.md) records the prompts for the homepage and hotel.
+
+## Earlier experiments
+
+The [original homepage](https://scottwviteri.com/experiments.html) and its eight projects are also available through the Index.
 
 ### Interactive ML Visualizations
 
@@ -74,7 +86,18 @@ Dark substrate. Patterns emerge.
 
 ```
 scottwviteri.github.io/
-├── index.html                 # Main landing page with neural network background
+├── index.html                # Elsewhere homepage and catalog
+├── portal/                   # Illustrations, fonts and homepage interactions
+├── orrery/                   # A Single Sun
+├── undertow/                 # Undertow
+├── estuary/                  # A Grammar of Tides
+├── umbra/                    # Three Shadows
+├── aftergrowth/              # Aftergrowth
+├── hotel/                    # The Last Hotel
+├── murmur/                   # Murmur
+├── _studio/                  # Guide, tests and asset sources
+├── experiments.html          # Original homepage
+├── 4d-cube.html              # 4D Rotation Playground
 ├── transformer-viz.html       # Transformer attention visualization
 ├── rl-playground.html        # Reinforcement learning environment
 ├── neural-network.html       # Neural network builder and trainer
@@ -120,7 +143,7 @@ The site is automatically deployed via GitHub Pages. Any push to the `main` bran
 
 ## 🎯 Key Features by Page
 
-### Home Page (`index.html`)
+### Original homepage (`experiments.html`)
 - Animated neural network background with mouse interaction
 - Smooth scroll navigation
 - Project showcase cards
@@ -162,7 +185,7 @@ The site is automatically deployed via GitHub Pages. Any push to the `main` bran
 - Export artwork functionality
 - Performance monitoring
 
-## 🎨 Design Philosophy
+## 🎨 Design philosophy of the earlier visualizations
 
 The website follows these design principles:
 
@@ -202,7 +225,7 @@ Interested in contributing? Feel free to:
 
 ## 📝 License
 
-This project is open source and available under the MIT License.
+This project is open source and available under the MIT License. Bundled fonts have separate license files alongside them.
 
 ## ∴
 
