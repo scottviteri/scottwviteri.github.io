@@ -56,7 +56,7 @@ ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs
 node _studio/undertow-browser.cjs --full
 ```
 
-To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, and `hotel` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
+To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `extension`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, and `hotel` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. The extension check appends six temporary entries in the test browser and confirms that returning to the last one keeps its tab visible. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
 
 ## Materials
 

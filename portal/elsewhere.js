@@ -53,7 +53,16 @@
     });
     $('all').append(a);
   });
-  if (count > 7) $('tabs').classList.add('many');
+  const shelf = $('tabs');
+  if (count > 7) shelf.classList.add('many');
+  // The catalog can outgrow the viewport. A direct link, a return from a site
+  // and a resize should all reveal the current tab without scrolling the page.
+  function revealTab() {
+    if (shelf.scrollWidth <= shelf.clientWidth) return;
+    const bar = shelf.getBoundingClientRect();
+    const tab = tabs[current].getBoundingClientRect();
+    shelf.scrollLeft += tab.left - bar.left + (tab.width - bar.width) / 2;
+  }
   const readHash = () => Math.max(0, worlds.findIndex(page => page.id === location.hash.slice(1)));
   function select(i, write = true) {
     current = (i + count) % count;
@@ -70,12 +79,13 @@
       try { history.replaceState(null, '', '#' + next.id); } catch {}
       $('announce').textContent = (current + 1) + ' of ' + count + '. ' + name(next) + '. ' + next.querySelector('p').textContent;
       if (audioOn) chime(true);
-      if (count > 7) tabs[current].scrollIntoView({block:'nearest',inline:'center'});
     }
+    if (count > 7) revealTab();
   }
-  select(readHash(), false);
   document.body.classList.add('ready');
+  select(readHash(), false);
   window.addEventListener('hashchange', () => select(readHash(), false));
+  if (count > 7) window.addEventListener('resize',revealTab);
   $('next').onclick = () => select(current + 1);
   $('previous').onclick = () => select(current - 1);
   $('directory').onclick = () => directory.showModal();

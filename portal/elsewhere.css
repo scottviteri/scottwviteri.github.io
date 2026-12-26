@@ -10,7 +10,7 @@ a{text-decoration:none}
 button{background:none;border:0;padding:0;cursor:pointer}
 a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
 svg{fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;display:block}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .enhanced{display:none}
 .mast,.shelf{position:absolute;left:var(--edge);right:var(--edge);z-index:5;align-items:center;justify-content:space-between}
 .mast{display:flex;top:max(28px,4.9vh,env(safe-area-inset-top))}
@@ -159,7 +159,8 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #tabs.many{overflow:auto;scrollbar-width:thin;scrollbar-color:#d9bd85 transparent}
-.many .tab{flex:0 0 max(12vw,155px);margin-bottom:5px}
+.many .tab{flex:0 0 max(14vw,174px);margin-bottom:5px}
+.many .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96%}
 .commands [hidden]{display:none}
 @media (max-width:760px),(max-aspect-ratio:10/12){.many .tab{flex:0 0 50px}}
 /* Leave extra room for the longer titles and darken the edge of the plates under text. */
@@ -201,4 +202,21 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 }
 @media (min-width:761px) and (min-aspect-ratio:10/12){
  #murmur::before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(90deg,rgba(var(--shade),.28),rgba(var(--shade),.65) 40%,transparent 60%)}
+}
+@media (orientation:landscape) and (max-height:355px) {
+ main,article{min-height:320px}
+ .mast{top:3px}
+ .copy{width:54%}
+ .copy p{font-size:13px;line-height:1.32}
+ .enter{margin-top:12px;height:37px}
+ .tab .sigil{width:26px}
+ .tab{height:42px}
+}
+@media (orientation:portrait) and (max-height:539px) {
+ main,article{min-height:480px}
+ .copy{bottom:80px}
+ .copy p{font-size:14px}
+ .eyebrow{margin-bottom:10px}
+ .enter{margin-top:14px;height:42px}
+ .ready .shelf{bottom:12px}
 }

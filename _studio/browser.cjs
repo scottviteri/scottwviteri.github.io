@@ -44,7 +44,7 @@ async function portal(browser){
   for(const w of worlds)assert.ok(catalog.includes(w));
   const entries=await p.locator('#all a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
   assert.deepEqual(entries,catalog.map(w=>w+'/'));
-  for(const [width,height] of [[320,568],[375,560],[393,852],[568,320],[844,390],[740,850],[768,1024],[890,660],[960,690],[971,650],[1040,680],[1180,680],[1181,687],[1280,800],[1440,900],[1920,1080]]){
+  for(const [width,height] of [[320,480],[320,568],[375,560],[393,852],[480,320],[568,320],[844,390],[740,850],[768,1024],[890,660],[960,690],[971,650],[1040,680],[1180,680],[1181,687],[1280,800],[1440,900],[1920,1080]]){
     await p.setViewportSize({width,height});
     const problems=await p.evaluate(async()=>{
       await document.fonts.ready;
@@ -66,6 +66,7 @@ async function portal(browser){
         if(t.left>=rack.left&&t.right<=rack.right&&t.bottom<=innerHeight&&!hit(el,t.x+t.width/2,t.y+t.height/2))issues.push('blocked tab '+el.title);
         if(box(document.querySelector('.active .copy')).top<box(document.querySelector('.mast')).bottom-2)issues.push('crowded mast '+el.title);
       }
+      if(document.documentElement.scrollHeight>innerHeight+1)issues.push('page height');
       if(document.body.scrollWidth>innerWidth+1)issues.push('page overflow '+document.body.scrollWidth+' '+[...document.querySelectorAll('body>*')].filter(e=>box(e).right>innerWidth+1).map(e=>e.id));
       return issues;
     });
@@ -83,6 +84,36 @@ async function portal(browser){
   await simple.p.goto(url(''));
   assert.equal(await simple.p.locator('article a:visible').count(),catalog.length);
   await simple.done();
+}
+async function extension(browser){
+  // Append sample sites in this temporary browser context only.
+  const {p,done}=await page(browser);
+  const source=await (await p.request.get(url(''))).text();
+  const sample=source.match(/<article id="orrery"[\s\S]*?<\/article>/)[0];
+  const extra=Array.from({length:6},(_,i)=>sample.replace(' class="active"','')
+    .replace('id="orrery"','id="test-'+i+'"').replace('href="orrery/"','href="test-'+i+'/"')
+    .replace('A Single <em>Sun</em>', 'World '+i)).join('\n');
+  await p.route(url(''),route=>route.fulfill({contentType:'text/html',body:source.replace('</main>',extra+'</main>')}));
+  await p.route(url('test-5/'),route=>route.fulfill({contentType:'text/html',body:'<a href="../#test-5">Return</a>'}));
+  await p.goto(url('#test-5'));
+  async function visible(){
+    await p.waitForFunction(()=>{
+      const bar=document.querySelector('#tabs').getBoundingClientRect();
+      const tab=document.querySelector('.tab[aria-controls="test-5"][aria-pressed="true"]');
+      if(!tab)return false;
+      const r=tab.getBoundingClientRect();
+      return r.left>=bar.left-1&&r.right<=bar.right+1;
+    });
+  }
+  await visible();
+  for(const [width,height] of [[320,568],[834,780],[1440,900]]){
+    await p.setViewportSize({width,height});
+    await visible();
+    await p.keyboard.press('Home');await p.keyboard.press('End');await visible();
+    await click(p,'article.active a.enter');await p.waitForURL(url('test-5/'));
+    await click(p,'a');await p.waitForSelector('#test-5.active');await visible();
+  }
+  await done();
 }
 async function tour(browser){
   for(const mobile of [false,true]){
@@ -217,7 +248,7 @@ async function orrery(browser){
     args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader','--disable-background-networking','--disable-audio-output']});
   const selected=process.argv.slice(2);
   try{
-    for(const test of [portal,umbra,aftergrowth,hotel,orrery,murmur,tour]){
+    for(const test of [portal,extension,umbra,aftergrowth,hotel,orrery,murmur,tour]){
       if(selected.length&&!selected.includes(test.name))continue;
       try{await test(browser);console.log('PASS',test.name);}
       catch(err){console.error('FAIL',test.name,err);process.exitCode=1;}
