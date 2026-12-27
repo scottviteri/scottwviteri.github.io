@@ -242,11 +242,8 @@
   }
 
   function update(now) {
-    for (const [id,p] of fingers) {
-      if (p.stroke && now >= p.limit) {
-        if (typeof id === 'symbol') keys.expire(id);
-        else endNote(p, p.limit);
-      }
+    for (const p of fingers.values()) {
+      if (p.stroke && now >= p.limit) endNote(p, p.limit);
     }
     if (loop) advanceLoop(now);
     else if (answerAt && answerAt <= now + lookAhead) answer(answerAt);
@@ -337,7 +334,7 @@
     player.reset();
     replies = [];
     fingers.clear();
-    keys.clear();
+    keys.clear(!document.hidden);
     strokes = [];
     answerAt = 0;
     partner = null;
@@ -434,6 +431,9 @@
     yourTurn = false;
     if (loop) {
       p.entry = loop.record(line, now, layer);
+      // A keyboard hold is already sounding. Don't schedule a copy of
+      // its attack underneath it when the loop reaches the same point.
+      if (p.entry && p.keyboard) p.entry.next = Infinity;
       if (!p.entry && loop.position(now).pass >= 1) {
         const {pass,elapsed} = loop.position(now);
         if (pass !== replies[0]?.pass) replies = [];
@@ -449,7 +449,8 @@
         phraseStart += shift;
       }
     }
-    p.limit = now + (loop ? loop.period - 150 : 16000);
+    // Drawn paths are bounded. A keyboard note can sustain across passes.
+    p.limit = p.keyboard ? Infinity : now + (loop ? loop.period - 150 : 16000);
     p.stroke = strokeAt(line, now, undefined, false, true, strength);
   }
 
@@ -467,6 +468,12 @@
       strokes = strokes.filter(stroke => stroke !== s);
     } else {
       s.audio?.release();
+      if (p.entry && p.keyboard) {
+        // Keep one bounded copy on the original grid, starting at the
+        // first occurrence after release. Preserve the real live duration.
+        p.entry.next = Math.floor((now - loop.origin - p.entry.offset) / loop.period) + 1;
+        p.entry.line = {...s.line, duration: Math.min(s.line.duration, loop.period - 150)};
+      }
       player.heard(s.line,s.start);
     }
     if (!loop && !writing() && memory.length) {
@@ -527,16 +534,17 @@
 
   function keyNote(key, pitch, side = -1, onset, strength) {
     if (fingers.has(key) || fingers.size >= maxVoices || diving) return;
-    const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15};
+    const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15,
+      keyboard: typeof key === 'symbol'};
     fingers.set(key,p);
     startNote(p, onset, strength);
   }
 
-  function releaseKey(key, cancelled = false) {
+  function releaseKey(key, cancelled = false, at = performance.now()) {
     const p = fingers.get(key);
     if (!p) return;
     fingers.delete(key);
-    endNote(p, performance.now(), cancelled);
+    endNote(p, at, cancelled);
   }
 
   function labelKeys() {
@@ -667,9 +675,13 @@
 
   function keydown(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('dialog[open]') ||
-        e.repeat || e.target.closest('select,audio,input,textarea,[contenteditable]')) return;
+        e.target.closest('select,audio,input,textarea,[contenteditable]')) return;
     const key = e.key.toLowerCase();
     if (!diving && keys.down(e)) return;
+    if (e.repeat) {
+      if (key === ' ' || key === 'enter') e.preventDefault();
+      return;
+    }
     if (key === 'escape') { stop(); dive(false); recorder.finish(); }
     else if (key === 'b' && !$('keys-toggle').hidden) $('keys-toggle').click();
     else if (key === 't') turn();
@@ -681,10 +693,9 @@
     else if (key === 'v') $('duet').click();
     else if (key === 'r') $('play').click();
     else if (key === '?') $('help').click();
-    else if ((key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
+    else if (diving && (key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
       e.preventDefault();
-      if (diving) dive(false);
-      else keyNote(key, 0);
+      dive(false);
     }
   }
 
@@ -816,10 +827,7 @@
       });
     }
     document.addEventListener('keydown', keydown);
-    document.addEventListener('keyup', e => {
-      keys.up(e);
-      releaseKey(e.key.toLowerCase());
-    });
+    document.addEventListener('keyup', keys.up);
     window.addEventListener('resize', resize);
     phone.addEventListener('change', resize);
     new ResizeObserver(resize).observe(garden);

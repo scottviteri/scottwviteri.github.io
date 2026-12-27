@@ -81,6 +81,8 @@ The second check compares all 17 logits at each of 64 consecutive states against
 
 The desktop keyboard puts chords on **1–8** and individual notes on **A S D F G H J K**. Left and right arrows move the melody between three overlapping ranges that cover all fifteen pitches. Both hands can play at once. Hold Shift to sustain released keys or click Sustain to build up a chord with the mouse. Hold Up to accent new attacks and Down to soften them. B shows or hides the keys on desktop. The instrument accepts up to twelve live voices. Releasing a key only releases the notes it started. Loop and Replay retain the attacks, dynamics and durations.
 
+Each physical key starts its notes once. A held key stays down through keyboard repeats, even when the browser omits the repeat flag. In Loop, a newly recorded keyboard note sustains across the loop boundary while held. Once released, its recorded copy plays at the next matching position, with its duration limited to a little under one pass.
+
 Number keys play three notes at the same instant. For seven-note scales the keys stack alternate scale degrees. Other scales use compact voicings from the available pitches. Hover over a key to see the octaves. In C major, try **1, 6, 4, 5** under a melody on **F, H, J, K**.
 
 Duet offers three AI harmony choices. Melody uses the earlier single line. Chords asks for three voices on selected attacks. Auto adds a light harmony to a single line and brings out fuller chords in response to simultaneous or sustained notes. The [shared harmony code](../../sky/harmony.js) chooses how many voices enter together and favors intervals from the call, consonance in the current tuning, nearby motion and space around the backing part.

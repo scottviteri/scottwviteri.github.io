@@ -69,6 +69,21 @@ async function check(b) {
   await k.down('1');
   await k.down('1'); // OS repeat
   await k.down('f');
+  await p.waitForTimeout(240);
+  // Some keyboards omit the repeat bit or send adjacent up/down pairs.
+  // Neither may release a held voice, start another, or enter history.
+  await p.evaluate(() => {
+    for (const [key, code] of [['1', 'Digit1'], ['f', 'KeyF']]) {
+      const send = type =>
+        document.body.dispatchEvent(new KeyboardEvent(type, {key, code, repeat: false, bubbles: true, cancelable: true}));
+      for (let i = 0; i < 8; i++) {
+        if (i % 2) send('keyup');
+        send('keydown');
+      }
+    }
+  });
+  await p.waitForTimeout(80);
+  assert.equal(await count(), 0);
   await k.down('h');
   await k.down('k');
   assert.equal(await held(), 4);
@@ -128,6 +143,23 @@ async function check(b) {
 
   await p.click('#duet');
   await p.click('#solo');
+  await clear();
+  await p.focus(chord);
+  for (const key of ['Enter', 'Space']) {
+    for (let j = 0; j < 4; j++) await k.down(key);
+    assert.equal(await held(), 1);
+    await k.up(key);
+    await p.waitForSelector('#keyboard .held', {state: 'hidden'});
+  }
+  assert.deepEqual(await midi(), [48, 52, 55, 48, 52, 55]);
+  await clear();
+  await k.down('Shift');
+  await k.press('1');
+  await k.press('1');
+  await k.up('Shift');
+  assert.deepEqual(await midi(), [48, 52, 55, 48, 52, 55]);
+  assert.equal(await held(), 0);
+  console.log(engine, 'repeat flags, unmarked repeats, paired releases, focused buttons and deliberate reattacks passed');
   await p.evaluate(() => {
     gains.length = 0;
   });
@@ -199,6 +231,20 @@ async function check(b) {
   await k.press('r');
   await p.waitForFunction(() => attacks.length >= 9);
   assert.deepEqual(await midi(), [48, 52, 55]);
+  await k.press('Escape');
+  await clear();
+  await k.press('l');
+  await wait('First note');
+  await k.down('1');
+  await p.waitForTimeout(2240);
+  assert.equal(await held(), 1);
+  assert.deepEqual(await midi(), [48, 52, 55]);
+  await k.up('1');
+  await p.waitForFunction(() => attacks.length >= 18);
+  const through = await tones();
+  assert.deepEqual(through.map(n => n.key), [48, 52, 55, 48, 52, 55]);
+  assert(Math.abs(through[3].at - through[0].at - 4) < 0.1);
+  await k.press('Escape');
   assert.deepEqual(errors, []);
   console.log(engine, 'silent loop entry, three-note repeat, recording and replay passed');
 }

@@ -10,6 +10,7 @@ const SkyKeys = (() => {
       pedal = $('pedal');
     const visible = matchMedia('(min-width: 760px) and (min-height: 521px) and (any-pointer: fine)');
     const groups = new Map(),
+      pressed = new Map(),
       shifts = new Set(),
       pads = new Map();
     let range = 1,
@@ -30,20 +31,20 @@ const SkyKeys = (() => {
       show();
     };
 
-    function finish(id, cancelled = false) {
+    function finish(id, cancelled = false, at) {
       const group = groups.get(id);
       if (!group) return;
       groups.delete(id);
-      for (const voice of group.voices) release(voice, cancelled);
+      for (const voice of group.voices) release(voice, cancelled, at);
       group.pad?.classList.remove('held', 'sustained');
     }
-    function lift(id, cancelled = false) {
+    function lift(id, cancelled = false, at) {
       const group = groups.get(id);
       if (!group) return;
       if (!cancelled && sustaining()) {
         group.lifted = true;
         group.pad?.classList.add('sustained');
-      } else finish(id, cancelled);
+      } else finish(id, cancelled, at);
     }
     function sustain() {
       pedal.setAttribute('aria-pressed', String(sustaining()));
@@ -57,7 +58,10 @@ const SkyKeys = (() => {
     function strike(id, code) {
       const item = pads.get(code);
       const pitches = item?.pitches || [0];
-      if (groups.has(id)) finish(id);
+      if (groups.has(id)) {
+        if (!groups.get(id).lifted) return;
+        finish(id); // A new press can rearticulate a pedal-held note.
+      }
       // A fresh attack takes precedence over the oldest pedal-held key.
       for (const [key, g] of groups) {
         if (available() >= pitches.length) break;
@@ -70,7 +74,8 @@ const SkyKeys = (() => {
       item?.pad.classList.add('held');
       const chord = pitches.length > 1;
       const gain = dynamics === 'ArrowUp' ? 1.35 : dynamics === 'ArrowDown' ? 0.46 : 1;
-      pitches.forEach((pitch, i) => play(voices[i], pitch, chord ? -1 : 1, now, gain * (chord ? 0.72 : 1)));
+      const side = chord || !item ? -1 : 1;
+      pitches.forEach((pitch, i) => play(voices[i], pitch, side, now, gain * (chord ? 0.72 : 1)));
     }
     function make(code, label, bank) {
       const pad = document.createElement('button');
@@ -81,6 +86,7 @@ const SkyKeys = (() => {
       pad.append(cap, names);
       pad.setAttribute('aria-keyshortcuts', label);
       pad.dataset.key = label;
+      pad.dataset.code = code;
       pads.set(code, {pad, names});
       pad.onpointerdown = e => {
         if (e.button !== 0) return;
@@ -94,8 +100,9 @@ const SkyKeys = (() => {
       };
       pad.onclick = e => {
         if (e.detail !== 0) return;
-        strike(code, code);
-        lift(code);
+        const id = 'activate:' + code;
+        strike(id, code);
+        lift(id);
       };
       $(bank).appendChild(pad);
     }
@@ -139,12 +146,42 @@ const SkyKeys = (() => {
     }
 
     function codeFor(e) {
-      if (e.code) return e.code;
+      if (e.code && e.code !== 'Unidentified') return e.code;
       const key = e.key.toUpperCase();
       return /^[1-8]$/.test(key) ? 'Digit' + key : 'Key' + key;
     }
+    // Keep physical presses separate from the sounding voices. A browser
+    // can omit the repeat flag, and the pedal can outlast the physical key.
+    function releasePress(id, key) {
+      clearTimeout(key.timer);
+      pressed.delete(id);
+      lift(id, false, key.at);
+    }
+    function press(e, id, note) {
+      e.preventDefault();
+      const key = pressed.get(id);
+      if (key) {
+        if (key.timer === undefined) return;
+        if (e.repeat || Math.abs(e.timeStamp - key.up) <= 4) {
+          clearTimeout(key.timer);
+          key.timer = undefined;
+          return;
+        }
+        releasePress(id, key);
+      }
+      if (e.repeat) return;
+      pressed.set(id, {since: e.timeStamp});
+      strike(id, note);
+    }
     function down(e) {
       const code = codeFor(e);
+      const activate = e.key === 'Enter' || e.key === ' ';
+      const pad = activate && e.target.closest('#keyboard [data-code]');
+      if (pads.has(code) || pad || (activate && (e.target === $('garden') || !e.target.closest('button,a')))) {
+        press(e, code, pad ? pad.dataset.code : code);
+        return true;
+      }
+      if (e.repeat) return false;
       if (e.key === 'Shift') {
         shifts.add(code);
         sustain();
@@ -161,11 +198,6 @@ const SkyKeys = (() => {
         describeRange();
         return true;
       }
-      if (pads.has(code)) {
-        e.preventDefault();
-        strike(code, code);
-        return true;
-      }
       return false;
     }
     function up(e) {
@@ -175,12 +207,24 @@ const SkyKeys = (() => {
         dynamics = '';
         describeRange();
       }
-      lift(code);
+      const key = pressed.get(code);
+      if (!key || key.timer !== undefined) return;
+      key.at = performance.now();
+      key.up = e.timeStamp;
+      // Some input systems send an up/down pair with the same timestamp
+      // on auto-repeat. Only defer the end of an established hold. Keep
+      // the original release time in the score and start new notes at once.
+      if (key.up - key.since >= 150) key.timer = setTimeout(() => releasePress(code, key), 6);
+      else releasePress(code, key);
     }
-    function expire(voice) {
-      for (const [id, g] of groups) if (g.voices.includes(voice)) finish(id);
-    }
-    function clear() {
+    function clear(keepHeld = false) {
+      // Stop silences the instrument even if a key keeps auto-repeating.
+      // On blur there may be no matching keyup, so forget all presses.
+      for (const [code, key] of pressed) {
+        if (keepHeld && key.timer === undefined) continue;
+        clearTimeout(key.timer);
+        pressed.delete(code);
+      }
       for (const group of groups.values()) group.pad?.classList.remove('held', 'sustained');
       groups.clear();
       shifts.clear();
@@ -189,7 +233,7 @@ const SkyKeys = (() => {
       describeRange();
       sustain();
     }
-    return {label, show, highlight, down, up, expire, clear};
+    return {label, show, highlight, down, up, clear};
   }
   return {attach};
 })();
