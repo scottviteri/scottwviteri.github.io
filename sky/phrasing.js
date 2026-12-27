@@ -44,6 +44,37 @@ const SkyPhrasing = (() => {
     return slots;
   }
 
+  // Fit earlier music into the same 64-step input budget as training.
+  // Leave the current turn intact. Collapse the long rests between turns,
+  // preserving attack spacing within each. Keep the flower in its own part.
+  function prelude(past, step, room) {
+    const result = [];
+    if (!past || room <= 0) return result;
+    function append(notes, limit) {
+      if (!notes.length || limit < 1) return;
+      let t = 0;
+      const compact = notes.map((note, i) => {
+        if (i) t += Math.min(step * 4, note.t - notes[i - 1].t);
+        return {...note, t};
+      });
+      const length = Math.ceil(t / step) + 2;
+      const human = grid(
+        compact.filter(n => !n.flower),
+        step,
+        length
+      );
+      const flower = grid(
+        compact.filter(n => n.flower),
+        step,
+        length
+      );
+      for (let j = Math.max(0, length - limit); j < length; j++) result.push([human[j], flower[j]]);
+    }
+    if (past.older) append(past.theme, Math.min(16, Math.floor(room / 2)));
+    append(past.recent, Math.min(32, room - result.length));
+    return result;
+  }
+
   function context(request) {
     const history = request.history || [],
       backing = request.backing || [];
@@ -88,12 +119,19 @@ const SkyPhrasing = (() => {
       call,
       phase: inLoop ? 0 : history.length ? to % 16 : 0,
       previous: request.previous || [],
+      earlier: prelude(request.past, step, 64 - (to - from)),
+      theme: request.past?.theme.map(e => e.pitch) || [],
     };
   }
 
   function prime(net, c, role) {
     let prev = 31;
     const m = net.blank();
+    for (let i = 0; i < c.earlier.length; i++) {
+      const [human, flower] = c.earlier[i];
+      net.step(m, prev, flower, (c.from + i - c.earlier.length + 64) % 16, role);
+      prev = human;
+    }
     for (let t = c.from; t < c.to; t++) {
       net.step(m, prev, c.fixed ? c.fixed[t] : 31, t % 16, role);
       prev = c.human[t];
@@ -166,7 +204,10 @@ const SkyPhrasing = (() => {
     if (end.ticks > 1) score += 0.27;
     const motif = new Set();
     for (let i = 1; i < c.motif.length; i++) motif.add(c.motif[i] - c.motif[i - 1]);
+    const remembered = new Set();
+    for (let i = 1; i < c.theme.length; i++) remembered.add(c.theme[i] - c.theme[i - 1]);
     let borrowed = 0,
+      familiar = 0,
       collisions = 0;
     for (let i = 0; i < n; i++) {
       const p = notes[i],
@@ -178,6 +219,7 @@ const SkyPhrasing = (() => {
       if (i) {
         const delta = p.pitch - notes[i - 1].pitch;
         if (delta && motif.has(delta)) borrowed++;
+        if (delta && remembered.has(delta)) familiar++;
         if (!delta) score -= 0.42;
         score -= 0.35 * Math.max(0, Math.abs(delta) - 3);
       }
@@ -186,7 +228,12 @@ const SkyPhrasing = (() => {
     // A lead leaves a question open. An answer has a stronger preference
     // for the rhythm and intervals the player just used.
     if (!c.answering && end.pitch % 5 !== 0) score += 0.32;
-    return score + (c.answering ? 0.89 : 0.47) * Math.min(2, borrowed) - 0.46 * collisions;
+    return (
+      score +
+      (c.answering ? 0.89 : 0.47) * Math.min(2, borrowed) +
+      (c.answering ? 0.39 : 0.73) * Math.min(2, familiar) -
+      0.46 * collisions
+    );
   }
 
   function plan(net, request) {

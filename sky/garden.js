@@ -89,7 +89,9 @@
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
       writing() ? 'Hold to sustain. Slide to bend.' :
       yourTurn ? 'Your turn' : 'Tap a note. Slide up or down to bend it.';
-    text($('hint'), hint);
+    const fallback = player.selected() && partner && now >= partner.start &&
+      $('engine').dataset.last !== 'musicar' && !layer && !firstPass;
+    text($('hint'), hint + (fallback ? ($('engine').dataset.last === 'quartet' ? ' · Quartet' : ' · Original') : ''));
     const accent = partner ? String(partner.voice) : '';
     if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
     flag(score, 'hidden', !loop && (!playing || diving));
@@ -134,8 +136,12 @@
     player.cancel();
     partner = null;
     answerAt = 0;
+    const now = performance.now();
     strokes = strokes.filter(s => {
-      if (s.answer) s.audio?.cancel();
+      if (s.answer) {
+        player.sounded(s,now,true);
+        s.audio?.cancel();
+      }
       return !s.answer;
     });
     yourTurn = false;
@@ -143,7 +149,7 @@
 
   function question(now, source, voice, room = 2100, learned = null) {
     const notes = learned || SkyDuet.question(source, room, loop?.beat);
-    $('engine').dataset.last = learned ? 'quartet' : 'original';
+    player.announce(learned);
     const flowerPos = toScreen(flowers[voice], scene.portrait);
     const sign = direction();
     const step = garden.clientHeight / 15;
@@ -162,7 +168,7 @@
       }
       finish(line, duration);
       strokeAt(line, now + offset, voice, true, false, strength);
-      end = now + offset + duration;
+      end = Math.max(end, now + offset + duration);
     });
     return end;
   }
@@ -185,7 +191,7 @@
       partner = {voice, start: now, leadAt, end: question(now, memory, voice, 2100, learned)};
       return;
     }
-    $('engine').dataset.last = 'original';
+    player.announce(null);
     let end = now;
     for (const {line, offset} of memory) {
       const voice = 1-flower(line.path[0], direction());
@@ -240,7 +246,9 @@
       if (!s.scheduled && s.start <= now + lookAhead) {
         s.scheduled = true;
         if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85*s.strength : 1);
+        else s.missed = true;
       }
+      if (s.answer) player.sounded(s,now);
       return now < s.start + s.line.duration + (s.answer ? 1900 : 1000);
     });
     controls(now);
@@ -311,6 +319,7 @@
     if (!discard && loop?.entries.length) {
       memory = loop.entries.map(({line,offset}) => ({line,offset})).sort((a,b) => a.offset-b.offset);
     }
+    for (const s of strokes) if (s.answer) player.sounded(s,now,true);
     music.stop();
     player.reset();
     replies = [];
@@ -376,11 +385,11 @@
       if (!p.entry && loop.position(now).pass >= 1) {
         const {pass,elapsed} = loop.position(now);
         if (pass !== replies[0]?.pass) replies = [];
-        replies.push({line,offset:elapsed,pass});
+        replies.push({line,offset:elapsed,pass,start:now});
       }
     } else {
-      memory.push({line, offset: now-phraseStart});
-      // Keep only a short musical memory, even for uninterrupted playing.
+      memory.push({line, offset: now-phraseStart, start:now});
+      // Bound one-shot replay separately from the partner's longer score.
       while (memory.length > 64 || now-phraseStart > 16000) {
         memory.shift();
         const shift = memory[0].offset;
@@ -404,7 +413,10 @@
       replies = replies.filter(entry => entry.line !== s.line);
       if (p.entry) loop.entries.splice(loop.entries.indexOf(p.entry),1);
       strokes = strokes.filter(stroke => stroke !== s);
-    } else s.audio?.release();
+    } else {
+      s.audio?.release();
+      player.heard(s.line,s.start);
+    }
     if (!loop && !writing() && memory.length) {
       answerAt = now + 1100;
       if (duet) player.prepare(exchanges % 2 ? 'answer' : 'lead', memory, null);
@@ -504,7 +516,7 @@
   }
 
   function keydown(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || guide.open || $('library').open || e.repeat || e.target.closest('select,audio')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') || e.repeat || e.target.closest('select,audio')) return;
     const key = e.key.toLowerCase();
     const degree = 'asdfghjk'.indexOf(key);
     if (key === 'escape') { stop(); dive(false); recorder.finish(); }
@@ -515,7 +527,7 @@
     else if (key === 'i') $('invite').click();
     else if (key === 'v') $('duet').click();
     else if (key === 'r') $('play').click();
-    else if (key === '?') guide.showModal();
+    else if (key === '?') $('help').click();
     else if (degree >= 0) keyNote(key, degree-3);
     else if ((key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
       e.preventDefault();
@@ -544,7 +556,15 @@
     buildKeys();
     $('engine').onchange = () => {
       hushPartner();
-      player.reset();
+      player.choose();
+      onFrame();
+    };
+    $('forget').onclick = () => {
+      hushPartner();
+      memory = [];
+      replies = [];
+      exchanges = 0;
+      player.forget();
       onFrame();
     };
     for (let i = 7; i >= -7; i--) {
@@ -602,7 +622,11 @@
     };
     $('sound').hidden = !music.supported;
     $('sound').onclick = toggleSound;
-    $('help').onclick = () => guide.showModal();
+    $('help').onclick = () => {
+      player.describe();
+      guide.showModal();
+      guide.scrollTop = 0;
+    };
     $('dismiss').onclick = () => guide.close();
     guide.addEventListener('click', e => {
       const r = guide.getBoundingClientRect();

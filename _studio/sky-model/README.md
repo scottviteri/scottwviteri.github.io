@@ -2,6 +2,8 @@
 
 [Play Now You Be the Sky](https://scottwviteri.com/sky/). Tap a line, pause, then play in the space the other flower leaves. You can interrupt it with a single note.
 
+Quartet AI is the default partner described here. The optional [MusicAr-L partner and session memory](large/README.md) let the flower listen further back. [Two beginnings](https://scottwviteri.com/sky/memory.html) lets you hear what happens when only the first sixteen notes differ.
+
 ## What the flower learns
 
 Quartet AI models a **sequence of musical events**. A small recurrent neural network predicts one of 17 actions per sixteenth note. The choices are a rest, a hold, or a new attack on one of the garden’s 15 pentatonic pitches from A2 to G5. Web Audio makes the sound. The model takes note events as input, so it has access to the exact pitches and note starts the instrument already knows.
@@ -9,6 +11,8 @@ Quartet AI models a **sequence of musical events**. A small recurrent neural net
 The network has 65,649 learned parameters. Its inputs are the preceding state of the voice being predicted, the other part at the current tick when available, bar position, and the ordered instrumental roles. Each pitch state distinguishes starting a note from continuing it. Four embeddings of widths 24, 22, 10 and 8 feed a 96-unit LSTM and a 17-way output. During training, 30% of sampled examples omit the other part to teach continuation. [The runtime](../../sky/quartet.js) unpacks row-scaled 8-bit weight matrices and floating-point biases from [a 95,845-byte file](../../sky/weights.json). The browser only needs the static `sky/` directory.
 
 ### What happens in a duet
+
+The garden retains a rolling score of up to 2,048 notes in the open page. For Quartet AI, the current call takes priority in the 64-step input. Spare steps can hold earlier music from both sides. An earlier human motif also influences the ranking of replies. Help → Forget clears the musical history without changing recordings or an active loop.
 
 - **Lead.** On a pause of about 1.1 seconds the partner can continue your line, or you can choose Invite. A lead favors an open ending and gives the floor back to you. The partner can begin from silence.
 - **Answer.** Free play alternates leads and answers. On an answering turn, six of the twelve candidates treat your phrase as a silent second voice to harmonize with. The other six continue the melody. The ranking favors your intervals and onset pattern more strongly on answering turns.

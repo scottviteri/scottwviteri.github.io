@@ -1,0 +1,302 @@
+// End-to-end tests with disposable browser profiles. No network beyond
+// the selected garden. The optional model is ~269 MB per cold run.
+'use strict';
+const pw = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const root = new URL(process.env.ELSEWHERE_BASE || 'http://127.0.0.1:8779/');
+const engine = process.env.SKY_ENGINE || 'chromium';
+const log = (...x) => console.log('Sky', engine, ...x);
+const media = process.env.SKY_EVIDENCE;
+async function verify(browser) {
+  const ctx = await browser.newContext({
+    viewport: {width: 390, height: 844},
+    isMobile: true,
+    hasTouch: true,
+    acceptDownloads: true,
+    reducedMotion: 'reduce',
+  });
+  const errors = [],
+    requests = [];
+  ctx.on('request', r => requests.push(r.url()));
+  await ctx.addInitScript(() => {
+    const real = window.Worker;
+    window.sends = [];
+    window.received = [];
+    window.Worker = class extends real {
+      constructor(path, ...rest) {
+        if (path.startsWith('large/') && window.blockModel) throw Error('Simulated missing worker');
+        super(path, ...rest);
+        this.large = path.startsWith('large/');
+        if (this.large) this.addEventListener('message', e => window.received.push(e.data));
+      }
+      postMessage(data, ...args) {
+        window.sends.push({large: this.large, data});
+        if (this.large && window.slowModel && data.input) return;
+        return super.postMessage(data, ...args);
+      }
+    };
+    Math.random = () => 0.237947;
+  });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 220));
+  });
+  p.setDefaultTimeout(12000);
+  const image = async label => {
+    // Playwright injects an inline stylesheet on WebKit screenshots.
+    // Keep the CSP checks intact and take visual evidence separately there.
+    if (media && engine === 'chromium')
+      await p.screenshot({path: media + '/' + engine + '-' + label + '.png'});
+  };
+  const ready = () => p.waitForSelector('body.ready #engine[data-state=ready]');
+  const select = value => p.selectOption('#engine', value);
+  const tap = selector => p.tap(selector);
+  const count = () =>
+    p.evaluate(() => +document.querySelector('#memory-count').textContent.split(' ')[0].replace(',', ''));
+  const heard = text =>
+    p.waitForFunction(value => document.getElementById('hint').textContent.includes(value), text);
+  const large = () => p.waitForFunction(() => document.getElementById('engine').dataset.last === 'musicar');
+  const weights = () => requests.filter(url => url.includes('/large/notes-')).length;
+  const open = async () => {
+    await select('musicar');
+    await p.waitForSelector('#download[open]');
+  };
+  const start = async () => {
+    const then = Date.now();
+    await tap('#load-model');
+    await p.waitForFunction(
+      () => ['ready', 'fallback'].includes(document.querySelector('#engine').dataset.state),
+      undefined,
+      {timeout: 180000}
+    );
+    assert.equal(
+      await p.inputValue('#engine'),
+      'musicar',
+      JSON.stringify(await p.evaluate(() => received.slice(-2)))
+    );
+    await p.waitForFunction(() => Number(document.querySelector('#engine').dataset.pending) === 0);
+    const model = await p.evaluate(() => window.received.filter(x => x.ready).at(-1));
+    log('loaded', Date.now() - then, 'ms', model);
+    return model;
+  };
+  try {
+    await p.goto(new URL('sky/', root).href);
+    await ready();
+    assert.equal(await p.inputValue('#engine'), 'quartet');
+    await open();
+    await image('choice');
+    await p.keyboard.press('i');
+    assert.equal(await count(), 0);
+    await tap('#cancel-model');
+    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert(!requests.some(u => u.includes('/sky/large/')));
+    await p.evaluate(() => {
+      window.blockModel = true;
+    });
+    await open();
+    await tap('#load-model');
+    assert.equal(await p.inputValue('#engine'), 'quartet');
+    await p.evaluate(() => {
+      window.blockModel = false;
+    });
+    await open();
+    if (root.hostname === '127.0.0.1') {
+      await tap('#load-model');
+      await tap('#cancel-model');
+      assert.equal(await p.inputValue('#engine'), 'quartet');
+      await open();
+      await tap('#cancel-model');
+    } else await tap('#cancel-model');
+    await tap('#duet');
+    await tap('#garden');
+    await p.waitForTimeout(120);
+    await tap('#garden');
+    await tap('#play');
+    assert.equal(await count(), 2);
+    await tap('#duet');
+    await open();
+    const initial = await start();
+    assert.equal(await p.getAttribute('#engine', 'data-context'), '2');
+    assert((await p.evaluate(() => received.filter(x => x.percent >= 0).length)) > 3);
+    await tap('#record');
+    await p.waitForSelector('#record[aria-pressed=true]');
+    const box = await p.locator('#garden').boundingBox();
+    for (const y of [0.62, 0.51, 0.45, 0.37]) {
+      await p.touchscreen.tap(box.x + box.width * 0.47, box.y + box.height * y);
+      await p.waitForTimeout(220);
+    }
+    await heard('leads');
+    await large();
+    await p.waitForTimeout(210);
+    await image('first-answer');
+    await heard('Your turn');
+    const first = await p.evaluate(() => received.filter(x => x.done).at(-1));
+    assert.equal(first.context, 6);
+    assert.equal(await count(), 6 + first.notes.length);
+    assert(first.notes.length >= 2);
+    await tap('#record');
+    await p.waitForSelector('#library[open] #save[href]');
+    const [download] = await Promise.all([p.waitForEvent('download'), p.click('#save')]);
+    const bytes = await fs.readFile(await download.path());
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    const rate = bytes.readUInt32LE(24);
+    const peak = (t, u) => {
+      let x = 0;
+      for (
+        let n = 44 + Math.floor(t * rate) * 4;
+        n < Math.min(bytes.length, 44 + Math.floor(u * rate) * 4);
+        n += 2
+      )
+        x = Math.max(x, Math.abs(bytes.readInt16LE(n)));
+      return x;
+    };
+    assert(peak(0.1, 0.8) > 500 && peak(2.2, 4.5) > 500);
+    if (media) await fs.writeFile(media + '/' + engine + '-musicar.wav', bytes);
+    log(
+      'recorded first answer',
+      first.notes.map(n => n.pitch),
+      bytes.length,
+      'bytes'
+    );
+    await tap('#close-library');
+    await tap('#garden');
+    await heard('answers');
+    await p.waitForTimeout(100);
+    const second = await p.evaluate(() => received.filter(x => x.done).at(-1));
+    assert.equal(second.context, 6 + first.notes.length + 1);
+    await tap('#garden');
+    await tap('#play');
+    const interrupted = await count();
+    assert(interrupted < second.context + second.notes.length + 1, 'unplayed future entered session');
+    await p.waitForTimeout(480);
+    assert.equal(await count(), interrupted);
+    log('interrupt retained', interrupted, 'notes');
+    await tap('#help');
+    await image('memory');
+    assert.match(await p.textContent('#last-partner'), /MusicAr-L/);
+    await tap('#forget');
+    await p.waitForSelector('#engine[data-context="0"]', {state: 'attached'});
+    assert.equal(await count(), 0);
+    assert.equal(await p.textContent('#total'), '1');
+    await tap('#dismiss');
+    await tap('#invite');
+    await heard('leads');
+    await large();
+    assert.equal((await p.evaluate(() => received.filter(x => x.done).at(-1))).context, 0);
+    await tap('#play');
+    await p.evaluate(() => {
+      window.slowModel = true;
+    });
+    await tap('#invite');
+    await heard('Quartet');
+    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
+    await tap('#play');
+    await p.evaluate(() => {
+      window.slowModel = false;
+    });
+    await p.setViewportSize({width: 844, height: 390});
+    await p.waitForSelector('#thumbs button:visible');
+    await tap('#loop');
+    await p.selectOption('#tempo', '120');
+    await p.selectOption('#beats', '4');
+    const before = await count();
+    await tap('#low .root');
+    await heard('leads');
+    await large();
+    await image('loop');
+    await heard('Your turn');
+    const loop = await p.evaluate(() => received.filter(x => x.done).at(-1));
+    assert.equal(loop.context, before + 1);
+    assert.equal(
+      await count(),
+      before + 1 + loop.notes.length,
+      'backing repeats should not evict live notes'
+    );
+    assert(loop.notes.every(n => n.offset % 125 === 0 && n.offset + n.duration <= 900));
+    await tap('#high .root');
+    await tap('#help');
+    await tap('#forget');
+    assert.equal(await count(), 0);
+    await tap('#dismiss');
+    await p.waitForSelector('#band');
+    await tap('#play');
+    log('manual invite, slow-turn fallback, grid, loop memory, forget passed');
+    await select('quartet');
+    if (initial.saved) {
+      const n = weights();
+      await open();
+      const saved = await start();
+      assert.equal(saved.cached, 268754840);
+      assert.equal(weights(), n, 'weight request on warm cache');
+      await tap('#help');
+      await tap('#remove-model');
+      await p.waitForFunction(() => document.getElementById('remove-model').hidden);
+      assert.equal(
+        await p.evaluate(async () => (await caches.keys()).some(k => k.startsWith('sky-musicar-'))),
+        false
+      );
+      await tap('#dismiss');
+    }
+    await select('quartet');
+    await tap('#garden');
+    await heard('leads');
+    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
+    await heard('Your turn');
+    await tap('#garden');
+    const recent = await p.evaluate(
+      () => sends.filter(s => !s.large && s.data.input).at(-1).data.input.past?.recent
+    );
+    assert(recent.some(n => n.flower) && recent.some(n => !n.flower));
+    const n = weights();
+    await p.reload();
+    await ready();
+    assert.equal(await count(), 0);
+    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert.equal(weights(), n);
+    await p.waitForFunction(() => document.getElementById('total').textContent === '1');
+    assert.deepEqual(
+      requests.filter(u => new URL(u).origin !== root.origin && !u.startsWith('blob:')),
+      []
+    );
+    assert.deepEqual(errors, []);
+    log('warm cache, reload, local recording and network checks passed');
+  } catch (err) {
+    await image('failed').catch(() => {});
+    console.error(
+      'errors',
+      errors,
+      await p
+        .evaluate(() => [
+          document.querySelector('#hint').textContent,
+          document.querySelector('#engine').value,
+          document.querySelector('#engine').dataset,
+          document.querySelector('#memory-count').textContent,
+          window.received.slice(-1),
+        ])
+        .catch(() => {})
+    );
+    throw err;
+  } finally {
+    await ctx.close();
+  }
+}
+(async () => {
+  const b = await pw[engine].launch(
+    engine === 'chromium'
+      ? {
+          executablePath: process.env.CHROMIUM_PATH,
+          args: ['--disable-audio-output', '--disable-background-networking'],
+        }
+      : {headless: true}
+  );
+  try {
+    await verify(b);
+  } finally {
+    await b.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

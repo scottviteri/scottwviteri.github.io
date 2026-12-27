@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#071e1b">
+  <title>Two beginnings · Now You Be the Sky</title>
+  <meta name="description" content="Hear two replies to the same four notes. Only the beginning of the duet changed.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="memory.css?v=4">
+  <script defer src="music.js?v=4"></script>
+  <script defer src="example.js?v=4"></script>
+  <script defer src="memory.js?v=4"></script>
+</head>
+<body>
+  <main>
+    <nav><a href="./"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg>Play the garden</a>
+      <span>Now You Be the Sky</span></nav>
+    <div class="intro">
+      <h1>Two beginnings</h1>
+      <p>Two duets start differently, then play the same 24 notes. Listen for the last four in violet and the flower’s answer in gold.</p>
+    </div>
+    <div class="controls">
+      <button id="both" class="listen" disabled><span class="icon"></span><span id="play-label">Play both</span></button>
+      <fieldset><legend>How much to play</legend>
+        <label><input type="radio" name="extent" value="short" checked><span>Last call</span></label>
+        <label><input type="radio" name="extent" value="long"><span>Full duets</span></label>
+      </fieldset>
+    </div>
+    <div id="lines">
+      <button class="line" id="low" disabled aria-label="Play A, the duet that began low">
+        <span class="caption"><span class="icon"></span>A <span>began low and rose</span></span>
+        <svg aria-hidden="true"></svg><span class="notes"></span>
+      </button>
+      <button class="line" id="high" disabled aria-label="Play B, the duet that began high">
+        <span class="caption"><span class="icon"></span>B <span>began high and fell</span></span>
+        <svg aria-hidden="true"></svg><span class="notes"></span>
+      </button>
+    </div>
+    <p id="now" role="status">Choose Full duets to hear both openings.</p>
+    <details>
+      <summary>What changed between takes?</summary>
+      <p>Only the first 16 notes changed. A climbs out of a low register. B turns that opening upside down around D4. The next 24 notes are identical, ending on D, E, A, G.</p>
+      <p>MusicAr-L wrote the final seven notes of each duet. It had the same timing, sampling settings, random seed and motif cues both times. The earlier notes in its memory were the only difference.</p>
+      <p>You’re hearing two saved examples played by the garden’s instrument. No model download is needed here. In the <a href="./">live garden</a>, choose MusicAr-L to play your own long conversation.</p>
+      <p class="credit"><a href="https://huggingface.co/Dimitri-206265/musicar-L" rel="noopener noreferrer" target="_blank">MusicAr-L</a> by Dmytro Hilei · <a href="https://github.com/scottviteri/scottwviteri.github.io/blob/main/_studio/sky-model/large/conversation.cjs" rel="noopener noreferrer" target="_blank">Reproduce this comparison</a></p>
+    </details>
+  </main>
+</body>
+</html>

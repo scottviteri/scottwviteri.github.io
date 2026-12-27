@@ -13,7 +13,7 @@ Explore independent worlds from the illustrated homepage. Use the arrow keys, sw
 | [Aftergrowth](https://scottwviteri.com/aftergrowth/) | Change a single instruction and compare two generations of a growing colony. |
 | [The Last Hotel](https://scottwviteri.com/hotel/) | Leave a message for the next guest. You have five minutes. |
 | [Murmur](https://scottwviteri.com/murmur/) | Call a flock of 347 birds across two browser windows or split one screen. |
-| [Now You Be the Sky](https://scottwviteri.com/sky/) | Tap the painting or play with both thumbs. Trade phrases with a flower, build a loop and save your duet as a stereo WAV. |
+| [Now You Be the Sky](https://scottwviteri.com/sky/) | Trade phrases with a flower that remembers earlier turns, build a loop and save your duet as a stereo WAV. [Hear two replies to the same last call.](https://scottwviteri.com/sky/memory.html) |
 
 The homepage reads its catalog from the articles in [index.html](index.html). Each destination occupies its own folder and runs without a build step. The [studio guide](_studio/README.md) explains how to add a world, preview the site and run the model and browser tests. The [illustration log](_studio/plates.md) records the prompts for the homepage and hotel.
 
@@ -226,7 +226,7 @@ Interested in contributing? Feel free to:
 
 ## 📝 License
 
-This project is open source and available under the MIT License. Bundled fonts have separate license files alongside them.
+The website code is available under the MIT License. Bundled fonts have separate license files alongside them. The optional [MusicAr-L model weights](sky/large/NOTICE.md) in `sky/large/notes-*.bin` are a four-bit adaptation of Dmytro Hilei’s model, distributed separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## ∴
 

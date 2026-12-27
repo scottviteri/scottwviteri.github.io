@@ -151,7 +151,7 @@ const SkyMusic = (() => {
       rest() { if (audio && audio.state === 'running') audio.suspend().catch(()=>{}); }
     };
   }
-  return {instrument, pitch, name};
+  return {instrument, pitch, name, midi};
 })();
 
 if (typeof module !== "undefined") module.exports = SkyMusic;

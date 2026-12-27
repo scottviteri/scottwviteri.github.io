@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#061614">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Tap notes, bend them into lines of rain, and trade melodies with a flower. A reversible garden with another garden inside every drop.">
   <meta property="og:title" content="Now You Be the Sky">
   <meta property="og:image" content="https://scottwviteri.com/sky/garden.png">
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=3">
+  <link rel="stylesheet" href="garden.css?v=4">
   <script defer src="rain.js?v=3"></script>
   <script defer src="duet.js?v=3"></script>
-  <script defer src="music.js?v=3"></script>
+  <script defer src="music.js?v=4"></script>
   <script defer src="glass.js?v=3"></script>
-  <script defer src="player.js?v=3"></script>
+  <script defer src="history.js?v=4"></script>
+  <script defer src="choice.js?v=4"></script>
+  <script defer src="player.js?v=4"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=3"></script>
-  <script defer src="garden.js?v=3"></script>
+  <script defer src="garden.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -30,6 +32,7 @@
       <label class="choice controls">
         <select id="engine" aria-label="Flower partner" title="How the other flower improvises">
           <option value="quartet">Quartet AI</option>
+          <option value="musicar">MusicAr-L</option>
           <option value="original">Original</option>
         </select>
         <svg viewBox="0 0 16 10" aria-hidden="true"><path d="m2 2 6 6 6-6"/></svg>
@@ -54,6 +57,7 @@
     </div>
   </header>
   <main>
+    <div id="model-notice" role="status" hidden></div>
     <button id="garden" aria-label="Play the garden" aria-describedby="painting about" aria-keyshortcuts="Enter Space">
       <img id="painting" width="1536" height="1024" alt="A lavender African daisy and a cluster of golden and coral lantana grow toward each other from opposite sides of a curving forest. One suspended drop holds both flowers and a smaller drop between them." draggable="false" src="garden.png">
       <canvas aria-hidden="true"></canvas>
@@ -117,16 +121,44 @@
       </button>
     </div>
   </footer>
+  <dialog id="download" aria-labelledby="download-title" aria-describedby="download-about">
+    <h2 id="download-title">MusicAr-L</h2>
+    <p id="download-about">Play a longer conversation. The flower can listen back through <b>2,048 notes</b> from both of you.</p>
+    <p>Allow <b>269 MB</b> for the first download. The model uses about 411 MB of memory, plus the browser. Wi-Fi is a good idea on a phone.</p>
+    <p>Everything plays on this device. If a reply runs late, Quartet AI takes that turn.</p>
+    <label class="remember"><input type="checkbox" id="cache-model" checked> Keep the model on this device</label>
+    <p class="model-credit">Adapted from Dmytro Hilei’s <a class="credit" href="https://huggingface.co/Dimitri-206265/musicar-L" target="_blank" rel="noopener noreferrer">MusicAr-L</a>. The weights are compressed to 4 bits and shared under <a class="credit" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> for noncommercial use.</p>
+    <progress hidden id="model-progress" aria-label="Loading MusicAr-L" max="100" value="0"></progress>
+    <div id="model-amount" hidden></div>
+    <div class="actions">
+      <button id="cancel-model" autofocus>Go back</button>
+      <button id="load-model">Load 269 MB</button>
+      <button id="hide-model" hidden>Play while loading</button>
+    </div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <button id="dismiss" aria-label="Close guide" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="guide-title">A duet in rain</h2>
+    <section id="session" aria-label="Musical memory">
+      <div class="actions">
+        <b id="memory-count">0 notes in memory</b>
+        <button id="forget" disabled>Forget</button>
+      </div>
+      <div id="last-partner"></div>
+      <div id="reading"></div>
+      <p>The flowers remember up to 2,048 notes together in this tab. Repeating the loop takes no extra space. <b>Forget</b> clears the conversation and replay. Your running loop and saved recordings stay.</p>
+      <p><a class="credit" href="memory.html" target="_blank" rel="noopener">Hear two replies to the same last call</a></p>
+      <button id="remove-model" hidden>Remove MusicAr-L download</button>
+      <div id="storage-model" role="status"></div>
+    </section>
     <p><b>Tap</b> to play. Height chooses pitch. Hold a note and slide to bend it, or tap at the same height to play a rhythm. Try several fingers together.</p>
     <p>On a phone, turn sideways for <b>thumb keys</b> when there’s room. The left plays low notes and the right plays high ones. Both have a D4 so you can pass a rhythm between hands.</p>
     <p><b>Duet</b> lets the other flower respond when you pause. Watch for “Your turn.” Press <b>Invite</b> to ask it to start. Play to interrupt it, or choose <b>Solo</b> for quiet.</p>
-    <p><b>Quartet AI</b> learned from pairs of instrumental parts in <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It reads the notes you play here, on your device. <b>Original</b> reflects your melody around D4 and sometimes adds a little question.</p>
+    <p><b>Quartet AI</b> learned from <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It hears recent phrases and can bring back an earlier motif. <b>MusicAr-L</b> follows a longer sequence of notes from both players. <b>Original</b> reflects your melody around D4 and sometimes adds a little question.</p>
+    <p>Your notes stay here. Both models stay fixed. Reload for a fresh conversation. If MusicAr-L needs a moment, the cue will name the partner filling in.</p>
     <p><b>Record</b> captures both flowers and all your layers, even with Sound off. It leaves out the click and never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
     <p><b>Loop</b> opens an empty score. Choose the beats and tempo. The first note starts recording, or <b>Count in</b> gives you four beats first. Turn on <b>Click</b> for a metronome.</p>
-    <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. Quartet AI also listens to the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
+    <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. Both AI partners hear the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
     <p><b>Turn</b> swaps the flowers. Choose <b>Dive</b> to travel into the drop. Slide to change depth and tap to return.</p>
     <p class="keys"><kbd>A S D F G H J K</kbd> Notes <kbd>Space</kbd> D4 <kbd>T</kbd> Turn <kbd>Z</kbd> Dive <kbd>I</kbd> Invite <kbd>V</kbd> Duet <kbd>M</kbd> Sound <kbd>R</kbd> Replay or stop <kbd>L</kbd> Loop <kbd>Esc</kbd> Return</p>
   </dialog>

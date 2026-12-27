@@ -47,6 +47,7 @@ node _studio/aftergrowth.cjs
 node _studio/hotel.cjs
 node _studio/murmur.cjs
 node _studio/sky.cjs
+node _studio/sky-memory.cjs
 node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.json
 ```
 
@@ -55,6 +56,7 @@ The browser checks also need the Playwright package and Chromium. With the local
 ```sh
 node _studio/browser.cjs
 node _studio/sky-audio.cjs
+node _studio/sky-long.cjs
 ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs
 node _studio/undertow-browser.cjs --full
 ```
@@ -65,6 +67,7 @@ To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _st
 
 - [Illustrations](plates.md) records the final prompts and published paths for the original seven portal plates and the four fictional hotel scenes.
 - [Quartet AI](sky-model/README.md) explains how the garden improvises, how to rebuild the music model and how to test the recorder. The recording tests also run in Playwright WebKit with `SKY_ENGINE=webkit node _studio/sky-audio.cjs`.
+- [MusicAr-L and session memory](sky-model/large/README.md) covers the optional model, the local decoder and the [listening comparison](../sky/memory.html). The `sky-long.cjs` test uses the model’s 269 MB download, so run it against the local preview. Set `SKY_ENGINE=webkit` for WebKit.
 - [Texture generator](orrery-pigments.cpp) paints the star surface and sky used by A Single Sun.
 - [Instrument notes](undertow.md) explain Undertow’s controls, string synthesis and WAV exports.
 - The font licenses live next to the fonts in each site. The scripts in this directory are for testing and making assets. Visitors do not load them.

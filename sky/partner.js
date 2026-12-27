@@ -1,7 +1,7 @@
 // The processor only sees short lists of note events. A failed download
 // or unsupported worker must leave the original partner playable.
 'use strict';
-importScripts('quartet.js?v=3', 'phrasing.js?v=3');
+importScripts('quartet.js?v=3', 'phrasing.js?v=4');
 let model;
 const ready = fetch('weights.json?v=3')
   .then(r => {

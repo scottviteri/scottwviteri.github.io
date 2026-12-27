@@ -115,6 +115,23 @@ header .tools { gap: 14px; }
 }
 #sound[aria-pressed=true] .slash, #play.playing .triangle, #play:not(.playing) .square { display: none; }
 main { position: relative; overflow: hidden; }
+#model-notice {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 6px 14px;
+  color: var(--paper);
+  background: #04100fd9;
+  border: 1px solid #dfc8ff40;
+  border-radius: 5px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+}
 #garden {
   position: absolute;
   display: block;
@@ -261,7 +278,17 @@ dialog b { font-weight: 500; color: var(--honey); }
 .credit { display: inline; text-decoration: underline; text-underline-offset: 3px; }
 #take, #preview { display: block; width: 100%; margin-top: 16px; min-height: 46px; }
 #take { font-size: 16px; border-block: 1px solid #badccd33; }
-#library .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+dialog .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+#session { padding-block: 7px 12px; margin-top: 16px; border-block: 1px solid #badccd33; }
+#session .actions { margin: 0; }
+#session p, .model-credit, #storage-model, #last-partner, #reading { font-size: 14px; color: #b5c9c2; }
+#session p { margin-top: 4px; }
+#forget, #remove-model, #model-amount { color: #e4cbff; }
+#load-model, #hide-model { color: var(--honey); font-weight: 500; }
+.remember { display: flex; align-items: center; gap: 9px; margin-top: 10px; cursor: pointer; min-height: 44px; }
+#cache-model { accent-color: #d6b1fd; margin: 0; width: 18px; height: 18px; flex-shrink: 0; }
+#model-progress { display: block; margin: 16px 0 7px; height: 8px; accent-color: #d6b1fd; width: 100%; }
+#model-amount { font-variant-numeric: tabular-nums; }
 #save, #share, #keep, #message { color: var(--honey); }
 #erase, #remove { color: #ffb5a4; }
 #storage { font-size: 14px; color: #b5c9c2; }
@@ -305,7 +332,8 @@ kbd:first-child { margin: 0; }
   #band { flex-direction: column; gap: 0; padding-top: 2px; }
   #band > div { width: 100%; justify-content: space-evenly; gap: 14px; }
   #band select { font-size: 16px; }
-  #library { padding: 25px 18px 20px; }
+  dialog { padding: 25px 18px 20px; }
+  #download .actions { gap: 4px; font-size: 14px; }
   .cue { line-height: 1.2; font-size: 13px; }
   #pitch { width: 27px; font-size: 10px; }
 }
