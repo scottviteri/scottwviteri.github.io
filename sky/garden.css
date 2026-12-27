@@ -461,6 +461,156 @@ kbd:first-child { margin: 0; }
   .cue { font-size: 10px; line-height: 1.1; }
   #score { height: 18px; }
 }
+/* A sideways phone has room beside the picture. Let the pitch surface
+   use the entire safe height, including when the loop controls appear. */
+.guide-back { display: none; }
+.side-play {
+  --side: 132px;
+  grid-template-columns: var(--side) minmax(0,1fr) var(--side);
+  grid-template-rows: 44px auto minmax(0,1fr) 44px;
+}
+.side-play main { grid-area: 1/1/-1/-1; min-height: 0; min-width: 0; }
+.side-play :is(header,footer) { display: contents; }
+.side-play :is(.home,header .tools,footer .tools,:where(#band) > div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  justify-self: stretch;
+  gap: 0;
+  z-index: 2;
+  min-width: 0;
+}
+.side-play .home { grid-area: 1/1; }
+.side-play header .tools { grid-area: 1/3; }
+.side-play .choice select { min-width: 0; width: clamp(88px,calc(var(--side) - 44px),125px); padding: 0 14px 0 0; font-size: 13px; }
+.side-play .choice svg { width: 10px; right: 2px; }
+.side-play #record { min-width: 44px; font-size: 11px; flex-direction: column; gap: 4px; }
+.side-play #record::before { width: 9px; height: 9px; }
+.side-play #record span { max-width: 44px; overflow: hidden; text-overflow: ellipsis; }
+.side-play #help { grid-area: auto; }
+.side-play.narrow-sides .back { display: none; }
+.side-play.narrow-sides .choice { margin-left: auto; }
+.side-play.narrow-sides header .tools { display: contents; }
+.side-play.narrow-sides header button { grid-area: 1/3; justify-self: center; z-index: 3; }
+.side-play.narrow-sides #record { justify-self: start; }
+.side-play.narrow-sides #sound { justify-self: end; }
+.side-play.narrow-sides #help { grid-area: 1/1; justify-self: start; }
+.side-play.narrow-sides .guide-back { display: flex; justify-content: start; color: var(--honey); }
+.side-play footer .tools:first-child { grid-area: 4/1; }
+.side-play footer .tools:last-child { grid-area: 4/3; }
+.side-play footer button { min-width: 44px; font-size: 11px; }
+.side-play #band {
+  grid-area: 2/1/3/-1;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0,1fr) var(--side);
+  justify-self: stretch;
+  border: none;
+  gap: 0;
+  pointer-events: none;
+}
+.side-play #band .record { grid-column: 3; }
+.side-play #band > div { pointer-events: auto; font-size: 11px; line-height: 1.15; text-align: center; gap: 0; }
+.side-play #band label { display: grid; position: relative; }
+.side-play #band label span { position: absolute; inset: auto 0 4px; pointer-events: none; }
+.side-play #band select {
+  min-width: 44px;
+  padding-bottom: 13px;
+  font-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
+}
+.side-play #band select:enabled { background: #c0d4c910; border-radius: 7px; box-shadow: inset 0 0 0 2px #0b211d; }
+.side-play #period { width: 44px; white-space: normal; }
+.side-play #band button { flex: 1; gap: 3px; flex-direction: column; }
+.side-play #band button[aria-pressed=true]::before { position: absolute; margin-top: -26px; }
+.side-play #band #count { white-space: normal; }
+.side-play #garden:not(.looking) canvas {
+  mask-image: linear-gradient(to right,
+    transparent calc(var(--side) - 12px), #0002 calc(var(--side) + 20px), black calc(var(--side) + 50px),
+    black calc(100% - var(--side) - 36px), transparent calc(100% - var(--side) + 10px));
+}
+.side-play #garden.looking canvas {
+  mask-image: linear-gradient(to bottom, #0002, black 48px, black calc(100% - 48px), #0002);
+}
+.side-play #pitch { left: var(--side); width: 31px; text-shadow: 0 1px 3px #04100f; }
+.side-play #pitch span { opacity: .9; }
+.side-play #thumbs { position: absolute; inset: 44px 0; pointer-events: none; container: keys / size; }
+.side-play:not(.short-play):has(#band:not([hidden])) #thumbs { top: 88px; }
+@container keys (height < 88px) {
+  .side-play #thumbs > div { display: none; }
+}
+.side-play #thumbs > div {
+  width: var(--side);
+  height: min(100%,252px);
+  pointer-events: auto;
+}
+.side-play #thumbs #low { left: 0; }
+.side-play #thumbs #high { right: 0; }
+.side-play #thumbs[data-rows="3"] > div { height: min(100%,186px); }
+.side-play #thumbs[data-rows="3"] button { flex-basis: 33.333%; }
+.side-play #thumbs[data-rows="3"] .root { flex-basis: 66.666%; }
+.side-play #thumbs[data-rows="2"] > div { height: min(100%,132px); }
+.side-play #thumbs[data-rows="2"] button { flex-basis: 25%; }
+.side-play #thumbs button::before {
+  width: min(90%,46px);
+  height: auto;
+  max-height: 90%;
+  aspect-ratio: 1;
+  border-radius: 50px;
+  background: #0c211e66;
+}
+.side-play #thumbs[data-rows="3"] .root::before { width: 77%; aspect-ratio: 2; }
+.side-play .cue {
+  grid-area: 1/2;
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  height: auto;
+  max-width: calc(100% - 64px);
+  min-height: clamp(20px,8.5dvh,36px);
+  padding: 2px 5px;
+  font-size: clamp(11px,1.5vw,13px);
+  line-height: 1.15;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #04100f;
+}
+.side-play:has(#garden.reverse) .cue { grid-row: 4; align-self: end; }
+.side-play #score { width: clamp(62px,13vw,156px); min-width: 54px; height: 19px; }
+.side-play.short-score .cue {
+  max-width: calc(100% - 32px);
+  margin-left: 30px;
+  flex-direction: column;
+  gap: 0;
+  background: #061614bf;
+  border-radius: 6px;
+}
+.side-play.short-score #score { width: 100%; height: 15px; }
+.side-play #model-notice { top: 14%; max-width: calc(100% - 2 * var(--side)); }
+/* With less than five rows of touch targets, share the top row with
+   the loop controls. Keep the middle open to notes at every height. */
+.short-play .home { max-width: 132px; }
+.short-play .choice select { width: 88px; }
+.short-play.narrow-sides #record { justify-self: end; margin-right: 88px; }
+.short-play.narrow-sides #takes { justify-self: end; margin-right: 44px; }
+.short-play #band {
+  grid-area: 1/1/2/-1;
+  grid-template-columns: 132px minmax(0,1fr) 132px;
+  margin-inline: 132px;
+  z-index: 2;
+}
+.short-play #band > div { background: #081c19ed; }
+.short-play:has(#band:not([hidden])) #pitch { clip-path: inset(44px 0 0); }
+.short-play:has(#band:not([hidden])) .cue {
+  grid-row: 4;
+  align-self: end;
+  background: #061614db;
+  border-radius: 6px;
+}
 @page { size: 6in 4in; margin: 0; }
 @media (max-height: 305px) and (orientation: landscape) {
   .scale-info { display: none; }

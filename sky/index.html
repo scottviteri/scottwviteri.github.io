@@ -11,7 +11,7 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=5">
+  <link rel="stylesheet" href="garden.css?v=6">
   <script defer src="rain.js?v=3"></script>
   <script defer src="duet.js?v=5"></script>
   <script defer src="music.js?v=5"></script>
@@ -22,7 +22,7 @@
   <script defer src="player.js?v=5"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=3"></script>
-  <script defer src="garden.js?v=5"></script>
+  <script defer src="garden.js?v=6"></script>
 </head>
 <body>
   <header>
@@ -75,10 +75,10 @@
     <div class="meter">
       <label><select id="beats" aria-label="Beats per loop">
         <option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option>
-      </select> beats</label>
+      </select> <span>beats</span></label>
       <label><select id="tempo" aria-label="Beats per minute">
         <option>60</option><option>72</option><option>80</option><option>90</option><option selected>96</option><option>100</option><option>108</option><option>120</option><option>132</option><option>144</option>
-      </select> BPM</label>
+      </select> <span>BPM</span></label>
       <strong id="period"></strong>
     </div>
     <div class="record">
@@ -181,6 +181,7 @@
   <dialog id="guide" aria-labelledby="guide-title">
     <button id="dismiss" aria-label="Close guide" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="guide-title">A duet in rain</h2>
+    <a class="guide-back" href="../#sky">← Back to Elsewhere</a>
     <section id="session" aria-label="Musical memory">
       <div class="actions">
         <b id="memory-count">0 notes in memory</b>
@@ -195,7 +196,7 @@
     </section>
     <p><b>Tap</b> to play. Height chooses pitch. Hold a note and slide to bend it, or tap at the same height to play a rhythm. Try several fingers together.</p>
     <p><b>Scale</b> lets you pick a root and a pattern or build a scale by tapping notes. Listen to it before applying. This browser remembers your choice. Reset and Apply bring back the original D garden scale.</p>
-    <p>On a phone, turn sideways for <b>thumb keys</b> when there’s room. The left plays low notes and the right plays high ones. Both hands share the middle root.</p>
+    <p>Turn your phone sideways to play the full height of the picture, even in Loop. The <b>thumb keys</b> appear when there’s room. Low notes are on the left and high notes on the right. Both hands share the root.</p>
     <p>Tap the painting to start yourself. Or open <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. The flower answers when you pause. Play at any time to interrupt.</p>
     <p>Choose <b>Play solo</b> to turn off replies. Open <b>Solo</b> for <b>Invite once</b> to hear one phrase or start another duet.</p>
     <p><b>Quartet AI</b> learned from <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It hears recent phrases and can bring back an earlier motif. <b>MusicAr-L</b> follows a longer sequence of notes from both players. <b>Original</b> mirrors your steps around the root and sometimes adds a little question.</p>

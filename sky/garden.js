@@ -5,6 +5,8 @@
   const score = $('score'), staff = score.getContext('2d');
   const music = SkyMusic.instrument();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const phone = matchMedia('screen and (any-pointer: coarse) and (orientation: landscape) ' +
+    'and (min-width: 480px) and (max-height: 520px)');
   const fingers = new Map();
   const thumbKeys = [];
   const {begin, add, finish, toPaper, toScreen, flower, flowers, smooth} = SkyRain;
@@ -69,7 +71,7 @@
       flag($('count'), 'hidden', rolling);
       flag($('layer'), 'hidden', !rolling);
       flag($('layer'), 'disabled', pos.pass < 1);
-      text($('layer'), firstPass ? 'Recording' : 'Layer');
+      text($('layer'), firstPass && !phone.matches ? 'Recording' : 'Layer');
       pressed($('layer'), firstPass || layer);
       pressed($('click'), click);
       text($('period'), (loop.period/1000).toFixed(2) + ' s loop');
@@ -629,8 +631,32 @@
   }
 
   function resize() {
+    const body = document.body;
+    body.classList.toggle('side-play', phone.matches);
     const w = garden.clientWidth, h = garden.clientHeight;
     scene.resize(w, h);
+    if (phone.matches) {
+      // The canvas measures the usable viewport after the browser bars
+      // and safe insets. Reserve 44px each for controls above and below,
+      // plus one more row in Loop. Each bank contains eight touch targets.
+      const short = h < 220 && w >= 540;
+      const rows = h < 264 ? 2 : h < 326 ? 3 : 4;
+      // Leave space between the left keys and the art for the pitch ruler.
+      const side = Math.max(rows === 2 ? 176 : 132, Math.min(216, Math.floor(w/2 - scene.fit*770 - 32)));
+      body.style.setProperty('--side', side + 'px');
+      body.classList.toggle('narrow-sides', side < 176 || short);
+      body.classList.toggle('short-play', short);
+      body.classList.toggle('short-score', w - side*2 < 310);
+      $('thumbs').dataset.rows = rows;
+      $('thumbs').classList.remove('compact');
+      $('pitch').classList.remove('tight');
+      flag($('thumbs'), 'hidden', false);
+      onFrame();
+      return;
+    }
+    body.classList.remove('narrow-sides', 'short-play', 'short-score');
+    body.style.removeProperty('--side');
+    delete $('thumbs').dataset.rows;
     const required = Math.min(68, Math.max(32, innerWidth*.06)) +
       Math.min(116, Math.max(88, innerWidth*.12)) + 4;
     const compact = h < 176;
@@ -715,6 +741,7 @@
     document.addEventListener('keydown', keydown);
     document.addEventListener('keyup', e => releaseKey(e.key.toLowerCase()));
     window.addEventListener('resize', resize);
+    phone.addEventListener('change', resize);
     new ResizeObserver(resize).observe(garden);
     window.addEventListener('blur', () => {
       for (const p of fingers.values()) endNote(p, performance.now());
