@@ -1,0 +1,77 @@
+# The other flower
+
+[Play Now You Be the Sky](https://scottwviteri.com/sky/). Tap a line, pause, then play in the space the other flower leaves. You can interrupt it with a single note.
+
+## What the flower learns
+
+Quartet AI models a **sequence of musical events**. A small recurrent neural network predicts one of 17 actions per sixteenth note. The choices are a rest, a hold, or a new attack on one of the garden’s 15 pentatonic pitches from A2 to G5. Web Audio makes the sound. The model takes note events as input, so it has access to the exact pitches and note starts the instrument already knows.
+
+The network has 65,649 learned parameters. Its inputs are the preceding state of the voice being predicted, the other part at the current tick when available, bar position, and the ordered instrumental roles. Each pitch state distinguishes starting a note from continuing it. Four embeddings of widths 24, 22, 10 and 8 feed a 96-unit LSTM and a 17-way output. During training, 30% of sampled examples omit the other part to teach continuation. [The runtime](../../sky/quartet.js) unpacks row-scaled 8-bit weight matrices and floating-point biases from [a 95,845-byte file](../../sky/weights.json). The browser only needs the static `sky/` directory.
+
+### What happens in a duet
+
+- **Lead.** On a pause of about 1.1 seconds the partner can continue your line, or you can choose Invite. A lead favors an open ending and gives the floor back to you. The partner can begin from silence.
+- **Answer.** Free play alternates leads and answers. On an answering turn, six of the twelve candidates treat your phrase as a silent second voice to harmonize with. The other six continue the melody. The ranking favors your intervals and onset pattern more strongly on answering turns.
+- **Loop.** The flower first listens to one pass. It leads on alternate passes and leaves at least 55% of a pass for you. Your most recent unlayered reply provides melodic context. The repeating part is the simultaneous other voice. At a chord the model keeps a low backing note and a high live note. The audio and loop keep every played note.
+- **Timing.** [The worker](../../sky/partner.js) runs [the sampler](../../sky/phrasing.js) on the device. It draws 12 candidate lines from the model. Constraints limit leaps, repetitions, awkward unisons and collisions with backing attacks. The page chooses a candidate, plays it through the existing instrument and discards stale work if you play again. Only the partner uses the quantized grid. Live gestures and the recorded loop keep their timing and bends.
+- **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around D4. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. You can select it at any time. It also covers missed model deadlines or an unavailable worker.
+
+The network stays fixed while you play. Inference is local. There is no model service, account, microphone access or upload of notes or recordings.
+
+## Sources and training
+
+The scores come from [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets/tree/2614b0b2958dd1ce3f52e172a43e5f4d0e29570f), released under [CC0](https://github.com/OpenScore/StringQuartets#license-and-acknowledgement). Credit to Mark R. H. Gotham, Maureen Redbond, Bruno Bower and Peter Jonas, [The “OpenScore String Quartet” Corpus](https://doi.org/10.1145/3625135.3625155), DLfM 2023, and the OpenScore contributors.
+
+[The manifest](sources.json) records the path, length and Git blob ID of all 196 MusicXML archives at the pinned revision. The extractor aligns the four player staves by measure, keeps the upper pitch of a double stop, joins ties, skips grace notes and quantizes to sixteenths. Two scores also have cue staves. The training encoder normalizes the key signature, brings the outer parts closer to the middle register and projects onto D, E, G, A and C. These choices simplify the written counterpoint. They discard dynamics, much of the chromatic harmony, and timing below the grid.
+
+| Split by composer | Scores | Composers | Note starts before sampling |
+| --- | ---: | ---: | ---: |
+| Training | 165 | 49 | 1,354,420 |
+| Development | 14 | 6 | 188,443 |
+| Held out | 17 | 8 | 223,618 |
+
+The training run sampled 64-tick crops with AdamW, seed 944, batch size 96 and 14,000 updates. The lowest development loss occurred at update 13,400. The held-out composers were Andrée, Bartók, Borodin, Brahms, Debussy, Mendelssohn, Smyth and Viotti.
+
+## Does the model use the other voice?
+
+For the same true target history we changed only the context available to the next-event predictor. We scored all 12 ordered pairs of parts on non-overlapping 64-tick windows, omitting the first eight steps of each. Each target is evaluated with multiple partners, so these are repeated observations. The 17 held-out scores yielded 2,273,376 scored predictions, including 586,068 starts. Pitch accuracy asks which of the 15 pitches was most likely **given that a note started**. Fewer bits per step means higher probability assigned to the observed event.
+
+| Context | Bits per step | Pitch accuracy at known starts |
+| --- | ---: | ---: |
+| Aligned partner | 0.9133 | 44.17% |
+| Same partner, pitches reflected around D4 and timing preserved | 0.9808 | 38.48% |
+| No partner | 1.0203 | 40.59% |
+| Different passage of the same staff in the same score | 1.0582 | 39.00% |
+| Aligned partner, full precision | 0.9131 | 44.15% |
+
+The aligned model won on bits per step against each context control in every held-out score. The passage control rotates the partner windows by half the number of windows within a score. [Results by score](test.json) also include onset prediction and pitch log loss. These are teacher-forced predictions on written music. Whether the generated responses make for a satisfying duet remains a listening question.
+
+## Reproduce
+
+From the repository root on Linux, with Python, NumPy, PyTorch (CPU suffices), curl and Node installed. The measured run used Python 3.14.10, NumPy 2.4.2 and PyTorch 2.10.0. Use a scratch directory outside the published site. Only the first Python command needs network access.
+
+```sh
+out=$(mktemp -d)
+python3 _studio/sky-model/fetch_scores.py "$out/scores"
+python3 _studio/sky-model/scores.py "$out/scores" "$out/frames"
+python3 _studio/sky-model/train.py "$out/frames" "$out/run" --steps 14000
+python3 _studio/sky-model/evaluate.py "$out/frames" "$out/run" --split test --export
+node _studio/sky-model/check.cjs "$out/run/weights.json" "$out/run/reference.json"
+```
+
+The new export stays in the scratch directory. Training can vary across numerical libraries and CPUs. To check the distributed model directly, run the following from the repository root.
+
+```sh
+node _studio/sky.cjs
+node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.json
+```
+
+The second check compares all 17 logits at each of 64 consecutive states against a quantized PyTorch reference. The maximum absolute error observed with the published weights was below 0.000002. All 64 highest-scoring actions agreed.
+
+## Mobile recording
+
+Serve the site over HTTPS or localhost. The worklet receives the stereo mix after the delay and compressor, before the speaker mute. The metronome and count-in use a separate path. A compatibility processor covers older browsers. The recorder interleaves signed 16-bit PCM at the audio context’s native sample rate and adds a RIFF/WAVE header. The recordings panel plays the selected take and offers download, native file sharing when supported, and confirmed deletion.
+
+Audio blocks and metadata are committed to IndexedDB together about every two seconds when storage is available. A page interruption can lose the most recent uncommitted sound. Long recordings split into consecutive files after roughly five minutes. At 48 kHz each minute uses approximately 11.5 MB. A tab-local copy remains downloadable if the browser refuses storage. Download anything important before clearing site data.
+
+Use [the browser test instructions](../README.md) and run `node _studio/sky-audio.cjs` in Chromium or `SKY_ENGINE=webkit node _studio/sky-audio.cjs` in Playwright WebKit. The tests inspect actual stereo samples, check that count-in alone is silent in the file, exercise local playback, reload, interrupted take recovery and deletion, test the two landscape banks of keys and check that the model sees unlayered replies. The share handoff uses a local test double. No messages or files are sent.

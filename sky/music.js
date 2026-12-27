@@ -11,7 +11,8 @@ const SkyMusic = (() => {
   }
 
   function instrument() {
-    let audio, bus, volume;
+    let audio, bus, monitor, limiter;
+    let capturing = false, previewing = false;
     const Context = window.AudioContext || window.webkitAudioContext;
     let enabled = Boolean(Context);
     const playing = new Set();
@@ -19,15 +20,17 @@ const SkyMusic = (() => {
     // Construct only inside a gesture. In particular, opening Loop or
     // changing its settings must not audition any notes.
     function wake() {
-      if (!enabled) return;
+      if (!enabled && !capturing) return;
       if (!audio) {
         audio = new Context();
-        const limiter = audio.createDynamicsCompressor();
+        limiter = audio.createDynamicsCompressor();
         limiter.threshold.value = -17;
         limiter.knee.value = 9;
         limiter.ratio.value = 5;
-        limiter.connect(audio.destination);
-        volume = audio.createGain();
+        monitor = audio.createGain();
+        monitor.gain.value = enabled && !previewing ? 1 : 0;
+        limiter.connect(monitor).connect(audio.destination);
+        const volume = audio.createGain();
         volume.gain.value = .83;
         bus = audio.createGain();
         bus.connect(volume).connect(limiter);
@@ -41,21 +44,34 @@ const SkyMusic = (() => {
         tail.connect(echo);
         tail.connect(volume);
       }
-      if (audio.state !== 'running') audio.resume().catch(()=>{});
+      if (audio.state !== 'running') return audio.resume().catch(()=>{});
     }
 
     function stop() {
       for (const sound of playing) sound.cancel();
     }
 
+    function updateMonitor() {
+      if (!audio) return;
+      const now = audio.currentTime;
+      monitor.gain.cancelScheduledValues(now);
+      monitor.gain.setTargetAtTime(enabled && !previewing ? 1 : 0, now, .012);
+    }
+
     function set(on) {
       enabled = on && Boolean(Context);
       if (enabled) wake();
-      if (!audio) return;
-      if (!enabled) stop();
-      const now = audio.currentTime;
-      volume.gain.cancelScheduledValues(now);
-      volume.gain.setTargetAtTime(enabled ? .83 : 0, now, .012);
+      else if (!capturing) stop();
+      updateMonitor();
+    }
+
+    // Record the complete post-effects instrument, upstream of the optional
+    // click and speaker mute. No microphone or system audio enters this graph.
+    function capture(on) {
+      capturing = on;
+      if (!on) return;
+      const ready = wake();
+      return {audio, source: limiter, ready};
     }
 
     // Give a held note a quiet sustained core underneath its attack. Slides
@@ -65,7 +81,7 @@ const SkyMusic = (() => {
     const when = ms => audio.currentTime + Math.max(0, (ms - performance.now()) / 1000);
 
     function note(voice, line, start, live, strength = 1) {
-      if (!enabled || !audio || audio.state === 'closed') return;
+      if ((!enabled && !capturing) || !audio || audio.state === 'closed') return;
       const t = when(start);
       const pan = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain();
       if (pan.pan) pan.pan.value = line.pan * .68;
@@ -122,7 +138,7 @@ const SkyMusic = (() => {
       osc.frequency.value = accent ? 1250 : 840;
       env.gain.setValueAtTime(accent ? .072 : .046, t);
       env.gain.exponentialRampToValueAtTime(.0001, t + .047);
-      osc.connect(env).connect(volume);
+      osc.connect(env).connect(monitor);
       osc.start(t);
       osc.stop(t + .052);
       const handle = {cancel() { env.disconnect(); playing.delete(handle); }};
@@ -130,7 +146,8 @@ const SkyMusic = (() => {
       playing.add(handle);
     }
     return {
-      supported: Boolean(Context), set, note, tick, wake, stop,
+      supported: Boolean(Context), set, note, tick, wake, stop, capture,
+      preview(on) { previewing = on; updateMonitor(); },
       rest() { if (audio && audio.state === 'running') audio.suspend().catch(()=>{}); }
     };
   }

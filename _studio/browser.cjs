@@ -122,6 +122,11 @@ async function sky(browser){
   await p.tap('#all a[href="sky/"]');
   await p.waitForURL(url('sky/'));
   await p.waitForSelector('body.ready');
+  // Keep exercising the reflected melody and its follow-up question.
+  // sky-audio.cjs covers the learned partner, recorder and mobile keys.
+  await p.waitForSelector('#engine[data-state=ready]');
+  assert.equal(await p.inputValue('#engine'),'quartet');
+  await p.selectOption('#engine','original');
   assert.equal(await p.getAttribute('#sound','aria-pressed'),'true');
   const touch=await p.context().newCDPSession(p);
   const fingers=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});

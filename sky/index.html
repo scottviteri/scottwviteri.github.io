@@ -4,27 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#061614">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Tap notes, bend them into lines of rain, and trade melodies with a flower. A reversible garden with another garden inside every drop.">
   <meta property="og:title" content="Now You Be the Sky">
   <meta property="og:image" content="https://scottwviteri.com/sky/garden.png">
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=2">
-  <script defer src="rain.js?v=2"></script>
-  <script defer src="duet.js?v=2"></script>
-  <script defer src="music.js?v=2"></script>
-  <script defer src="glass.js?v=2"></script>
-  <script defer src="garden.js?v=2"></script>
+  <link rel="stylesheet" href="garden.css?v=3">
+  <script defer src="rain.js?v=3"></script>
+  <script defer src="duet.js?v=3"></script>
+  <script defer src="music.js?v=3"></script>
+  <script defer src="glass.js?v=3"></script>
+  <script defer src="player.js?v=3"></script>
+  <script defer src="wave-worklet.js?v=3"></script>
+  <script defer src="recorder.js?v=3"></script>
+  <script defer src="garden.js?v=3"></script>
 </head>
 <body>
   <header>
-    <a href="../#sky" class="back">
-      <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg>Elsewhere
-    </a>
+    <div class="home">
+      <a href="../#sky" class="back" aria-label="Back to Elsewhere">
+        <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg><span>Elsewhere</span>
+      </a>
+      <label class="choice controls">
+        <select id="engine" aria-label="Flower partner" title="How the other flower improvises">
+          <option value="quartet">Quartet AI</option>
+          <option value="original">Original</option>
+        </select>
+        <svg viewBox="0 0 16 10" aria-hidden="true"><path d="m2 2 6 6 6-6"/></svg>
+      </label>
+    </div>
     <h1>Now You Be the Sky</h1>
     <div class="tools controls">
+      <button id="record" aria-pressed="false" title="Record the music">
+        <span>Record</span>
+      </button>
+      <button id="takes" aria-label="Recordings" aria-haspopup="dialog" title="Recordings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v12H2zM4.5 5h15M7 2h10M10 11l5 3-5 3z"/></svg>
+        <span id="total" hidden></span>
+      </button>
       <button id="sound" aria-pressed="true" aria-keyshortcuts="M" title="Toggle sound (M)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-8v12m5-15v18m5-14v10m5-7v4"/><path class="slash" d="M3 2l18 20"/></svg>
         <span>Sound on</span>
@@ -40,6 +59,10 @@
       <canvas aria-hidden="true"></canvas>
     </button>
     <div id="pitch" class="controls" aria-hidden="true"></div>
+    <div id="thumbs" class="controls" hidden>
+      <div id="low" role="group" aria-label="Low notes"></div>
+      <div id="high" role="group" aria-label="High notes"></div>
+    </div>
     <span class="sr" id="about">Tap high or low to play a note. Hold and slide to bend it. The keys A S D F G H J K play ascending notes. Press I to invite a flower to lead or T to turn the garden.</span>
     <span class="sr" id="position" role="status">The daisy is below.</span>
   </main>
@@ -98,11 +121,36 @@
     <button id="dismiss" aria-label="Close guide" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="guide-title">A duet in rain</h2>
     <p><b>Tap</b> to play. Height chooses pitch. Hold a note and slide to bend it, or tap at the same height to play a rhythm. Try several fingers together.</p>
-    <p><b>Duet</b> lets the other flower echo your phrase and sometimes lead with a new one. Watch for “Your turn.” Press <b>Invite</b> to ask it to start, or switch to <b>Solo</b> for quiet.</p>
+    <p>On a phone, turn sideways for <b>thumb keys</b> when there’s room. The left plays low notes and the right plays high ones. Both have a D4 so you can pass a rhythm between hands.</p>
+    <p><b>Duet</b> lets the other flower respond when you pause. Watch for “Your turn.” Press <b>Invite</b> to ask it to start. Play to interrupt it, or choose <b>Solo</b> for quiet.</p>
+    <p><b>Quartet AI</b> learned from pairs of instrumental parts in <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It reads the notes you play here, on your device. <b>Original</b> reflects your melody around D4 and sometimes adds a little question.</p>
+    <p><b>Record</b> captures both flowers and all your layers, even with Sound off. It leaves out the click and never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
     <p><b>Loop</b> opens an empty score. Choose the beats and tempo. The first note starts recording, or <b>Count in</b> gives you four beats first. Turn on <b>Click</b> for a metronome.</p>
-    <p>The first pass repeats. The flower leads on alternate passes. Answer freely, or switch on <b>Layer</b> to record more notes. The flower’s part stays separate. <b>Clear</b> empties the loop. <b>Stop</b> keeps your part for one-shot replay.</p>
+    <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. Quartet AI also listens to the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
     <p><b>Turn</b> swaps the flowers. Choose <b>Dive</b> to travel into the drop. Slide to change depth and tap to return.</p>
     <p class="keys"><kbd>A S D F G H J K</kbd> Notes <kbd>Space</kbd> D4 <kbd>T</kbd> Turn <kbd>Z</kbd> Dive <kbd>I</kbd> Invite <kbd>V</kbd> Duet <kbd>M</kbd> Sound <kbd>R</kbd> Replay or stop <kbd>L</kbd> Loop <kbd>Esc</kbd> Return</p>
+  </dialog>
+  <dialog id="library" aria-labelledby="library-title">
+    <button id="close-library" aria-label="Close recordings" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+    </button>
+    <h2 id="library-title">Recordings</h2>
+    <p id="message" role="status" hidden></p>
+    <p id="empty">Tap <b>Record</b> and play, or invite the other flower to start. Tap the red timer to finish. Your music will appear here.</p>
+    <div id="listen" hidden>
+      <select id="take" aria-label="Choose a recording"></select>
+      <audio id="preview" controls playsinline preload="metadata" aria-label="Listen to recording"></audio>
+      <div class="actions">
+        <a id="save" download>Download WAV</a>
+        <button id="share" hidden>Share</button>
+        <button id="erase">Delete</button>
+      </div>
+      <div id="confirm" hidden>
+        <p>Delete this recording from this browser?</p>
+        <div class="actions"><button id="keep">Keep</button><button id="remove">Delete recording</button></div>
+      </div>
+      <p id="storage"></p>
+    </div>
   </dialog>
 </body>
 </html>

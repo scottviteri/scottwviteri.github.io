@@ -94,3 +94,45 @@ for (const [n,bpm] of [[4,144],[6,96],[8,90],[12,108],[16,60]]) {
 }
 assert.notDeepEqual(question([],2100,null,()=>0),question([],2100,null,()=>.99));
 console.log('Sky | Geometry, pitch, slides, inversion, improvised questions, count-in, 40-pass timing and layering passed.');
+
+const model = require('../sky/quartet.js').load(require('../sky/weights.json'));
+const {plan,context} = require('../sky/phrasing.js');
+const notes = (keys, step = 312.5) => keys.map((pitch,i) => ({pitch,t:i*step,duration:155}));
+const sample = {beat:625,beats:8,room:2250,intent:'loop',seed:17,
+  history:notes([0,2,3,1]),backing:notes([-5,-3,-2,-4],625)};
+const baseline = plan(model,sample);
+assert.deepEqual(plan(model,sample),baseline);
+assert.notDeepEqual(plan(model,{...sample,history:notes([0,-1,-3,-2])}),baseline);
+assert.notDeepEqual(plan(model,{...sample,backing:notes([1,3,2,0],625)}),baseline);
+const chord = notes([0,2,-3],0);
+const poly = context({...sample,history:chord,backing:chord});
+assert.equal(poly.fixed[0],5); // bottom repeating note
+assert.equal(poly.human[0],10); // top live note
+assert.equal(context({...sample,history:[{t:4999,pitch:5,duration:65}]}).human.at(-1),13);
+let tested=0;
+function validate(request) {
+  const {step} = context(request);
+  const answer = plan(model,request);
+  assert.ok(answer.length>=2);
+  let end=0;
+  for(const {offset,duration,pitch,strength} of answer) {
+    assert.ok(Number.isInteger(pitch) && Math.abs(pitch)<=7);
+    assert.ok(Math.abs(offset/step - Math.round(offset/step))<1e-7);
+    assert.ok(offset>=end && duration>=65 && strength>0 && strength<=1.05);
+    end=offset+duration;
+  }
+  assert.ok(end<=request.room+1e-6);
+  tested++;
+}
+for(const beats of [4,6,8,12,16]) {
+  for(const bpm of [60,72,80,90,96,100,108,120,132,144]) {
+    const beat=60000/bpm;
+    validate({...sample,beats,beat,room:Math.min(2600,beat*beats*.45),seed:beats*bpm});
+  }
+}
+for(const intent of ['lead','answer','invite']) {
+  for(const history of [[],chord,notes([0,2,3,1]),notes([-7,7,-7,7],350),notes([3,3,3,3],750)]) {
+    validate({intent,history,room:2100,seed:1977});
+  }
+}
+console.log('Sky | Learned partner passed paired input, polyphony, timing and pitch checks for',tested,'settings.');

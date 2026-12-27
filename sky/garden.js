@@ -6,6 +6,7 @@
   const music = SkyMusic.instrument();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const fingers = new Map();
+  const thumbKeys = [];
   const {begin, add, finish, toPaper, toScreen, flower, flowers, smooth} = SkyRain;
   const direction = () => reversed ? -1 : 1;
   const writing = () => [...fingers.values()].some(p => p.stroke);
@@ -15,6 +16,7 @@
   let loop = null, layer = false, click = false;
   let strokes = [], memory = [], phraseStart = 0, answerAt = 0, exchanges = 0;
   let partner = null, yourTurn = false;
+  let player, recorder, replies = [];
 
   function onFrame() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
@@ -43,7 +45,7 @@
   function controls(now) {
     const rolling = loop && loop.origin !== null;
     const pos = loop && loop.position(now);
-    const playing = Boolean(rolling || strokes.length || answerAt);
+    const playing = Boolean(rolling || strokes.length || answerAt || player.pending('invite'));
     const firstPass = rolling && pos.pass === 0;
     const ready = loop && !rolling;
     flag($('play'), 'disabled', !playing && (!memory.length || loop));
@@ -83,6 +85,7 @@
       rolling && pos.pass < 0 ? 'Count in · ' + (-pos.beat) :
       firstPass ? 'Recording' : layer ? 'Layering' :
       partner && now >= partner.start ? name + (asking ? ' leads' : ' answers') :
+      player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
       writing() ? 'Hold to sustain. Slide to bend.' :
       yourTurn ? 'Your turn' : 'Tap a note. Slide up or down to bend it.';
@@ -110,10 +113,13 @@
       const active = lit[i] || ((i-7)%5 === 0 ? 'root' : '');
       if (el.className !== active) el.className = active;
     }
+    if (!$('thumbs').hidden) {
+      for (const {key, pitch} of thumbKeys) key.classList.toggle('lit', !!lit[7-pitch]);
+    }
   }
 
-  function strokeAt(line, start, voice = flower(line.path[0], direction()), answer = false, live = false) {
-    const stroke = {line, start, voice, direction: direction(), answer, live};
+  function strokeAt(line, start, voice = flower(line.path[0], direction()), answer = false, live = false, strength = 1) {
+    const stroke = {line, start, voice, direction: direction(), answer, live, strength};
     strokes.push(stroke);
     if (live) {
       stroke.scheduled = true;
@@ -125,6 +131,7 @@
 
   // The flower can finish a phrase, but always yields to a new touch.
   function hushPartner() {
+    player.cancel();
     partner = null;
     answerAt = 0;
     strokes = strokes.filter(s => {
@@ -134,8 +141,9 @@
     yourTurn = false;
   }
 
-  function question(now, source, voice, room = 2100) {
-    const notes = SkyDuet.question(source, room, loop?.beat);
+  function question(now, source, voice, room = 2100, learned = null) {
+    const notes = learned || SkyDuet.question(source, room, loop?.beat);
+    $('engine').dataset.last = learned ? 'quartet' : 'original';
     const flowerPos = toScreen(flowers[voice], scene.portrait);
     const sign = direction();
     const step = garden.clientHeight / 15;
@@ -143,7 +151,7 @@
     // Each phrase unfurls from its own flower toward the drop. The height
     // of every moving pearl matches the pitch the player can answer with.
     let end = now;
-    notes.forEach(({pitch, offset, duration, bend}, i) => {
+    notes.forEach(({pitch, offset, duration, bend, strength}, i) => {
       const x = flowerPos.x * scene.fit * sign * (1 - i / notes.length) + Math.sin(i*1.8)*width*.075;
       const y = -pitch * step;
       const point = (dx, dy) => toPaper((x+dx)/scene.fit, (y+dy)/scene.fit, scene.portrait);
@@ -153,22 +161,31 @@
         add(line, point(bend*width*.07*u, Math.sin(Math.PI*u)*step*.36), pitch, u*duration, true);
       }
       finish(line, duration);
-      strokeAt(line, now + offset, voice, true);
+      strokeAt(line, now + offset, voice, true, false, strength);
       end = now + offset + duration;
     });
     return end;
   }
 
-  function invite(now, source) {
+  function invite(now, source, learned = null) {
     hushPartner();
     const voice = source.length ? 1-flower(source[0].line.path[0], direction()) : reversed ? 0 : 1;
     const room = loop ? Math.min(2600, loop.period*.45) : 2100;
-    partner = {voice, start: now, leadAt: now, end: question(now, source, voice, room)};
+    partner = {voice, start: now, leadAt: now, end: question(now, source, voice, room, learned)};
+    if (loop) replies = [];
   }
 
   function answer(now) {
     answerAt = 0;
     if (!duet || !memory.length) return;
+    const learned = player.take(exchanges % 2 ? 'answer' : 'lead');
+    if (learned) {
+      const voice = 1-flower(memory[0].line.path[0], direction());
+      const leadAt = exchanges++ % 2 === 0 ? now : Infinity;
+      partner = {voice, start: now, leadAt, end: question(now, memory, voice, 2100, learned)};
+      return;
+    }
+    $('engine').dataset.last = 'original';
     let end = now;
     for (const {line, offset} of memory) {
       const voice = 1-flower(line.path[0], direction());
@@ -188,12 +205,23 @@
   }
 
   function advanceLoop(now) {
+    // On the pass before the flower leads, use the stable backing part
+    // AND the most recent unrecorded human reply. The latter is context
+    // only. It never becomes a layer on the recording.
+    const pos = loop.position(now);
+    if (player.enabled() && pos.pass >= 0 && pos.pass % 2 === 0 && pos.left < 850 &&
+        loop.entries.length && duet && !partner && !writing() && !layer &&
+        !player.pending('loop') && !player.pending('invite')) {
+      player.prepare('loop', replies, loop);
+    }
     loop.due(now, now + lookAhead, (beat, at) => {
       if (beat < 0 || click) music.tick(at, beat % loop.beats === 0);
       // Listen for a whole pass first. Offer a new motif on alternate
       // passes only, keeping the second half open for a live answer.
       if (beat >= 0 && beat % (loop.beats*2) === loop.beats && loop.entries.length &&
-          duet && !partner && !writing() && !layer) invite(at, loop.entries);
+          duet && !partner && !writing() && !layer && !player.pending('invite')) {
+        invite(at, loop.entries, player.take('loop'));
+      }
     }, ({line}, at) => strokeAt(line, at));
   }
 
@@ -211,7 +239,7 @@
       if (s.live) return true;
       if (!s.scheduled && s.start <= now + lookAhead) {
         s.scheduled = true;
-        if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85 : 1);
+        if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85*s.strength : 1);
       }
       return now < s.start + s.line.duration + (s.answer ? 1900 : 1000);
     });
@@ -284,6 +312,8 @@
       memory = loop.entries.map(({line,offset}) => ({line,offset})).sort((a,b) => a.offset-b.offset);
     }
     music.stop();
+    player.reset();
+    replies = [];
     fingers.clear();
     strokes = [];
     answerAt = 0;
@@ -304,7 +334,11 @@
   }
 
   function replay() {
-    if (strokes.length || answerAt || loop) { stop(); return; }
+    if (strokes.length || answerAt || loop || player.pending('invite')) {
+      stop();
+      recorder.finish();
+      return;
+    }
     wake();
     const now = performance.now();
     for (const {line,offset} of memory) strokeAt(line, now + offset);
@@ -333,11 +367,17 @@
       phraseStart = now;
       memory = [];
     }
+    player.cancel();
     if (partner) hushPartner();
     answerAt = 0;
     yourTurn = false;
     if (loop) {
       p.entry = loop.record(line, now, layer);
+      if (!p.entry && loop.position(now).pass >= 1) {
+        const {pass,elapsed} = loop.position(now);
+        if (pass !== replies[0]?.pass) replies = [];
+        replies.push({line,offset:elapsed,pass});
+      }
     } else {
       memory.push({line, offset: now-phraseStart});
       // Keep only a short musical memory, even for uninterrupted playing.
@@ -361,10 +401,14 @@
     if (cancelled) {
       s.audio?.cancel();
       memory = memory.filter(entry => entry.line !== s.line);
+      replies = replies.filter(entry => entry.line !== s.line);
       if (p.entry) loop.entries.splice(loop.entries.indexOf(p.entry),1);
       strokes = strokes.filter(stroke => stroke !== s);
     } else s.audio?.release();
-    if (!loop && !writing() && memory.length) answerAt = now + 1100;
+    if (!loop && !writing() && memory.length) {
+      answerAt = now + 1100;
+      if (duet) player.prepare(exchanges % 2 ? 'answer' : 'lead', memory, null);
+    }
     onFrame();
   }
 
@@ -417,25 +461,53 @@
     }
   }
 
-  function keyNote(key, pitch) {
+  function keyNote(key, pitch, side = -1) {
     if (fingers.has(key) || fingers.size >= 4 || diving) return;
-    const p = {x:-garden.clientWidth*.21, y:-pitch*garden.clientHeight/15};
+    const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15};
     fingers.set(key,p);
     startNote(p);
   }
 
-  function releaseKey(key) {
+  function releaseKey(key, cancelled = false) {
     const p = fingers.get(key);
     if (!p) return;
     fingers.delete(key);
-    endNote(p, performance.now());
+    endNote(p, performance.now(), cancelled);
+  }
+
+  // A short landscape screen has little vertical pitch resolution. Each
+  // hand gets eight fixed keys, with middle D available to both thumbs.
+  function buildKeys() {
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < 8; n++) {
+        const pitch = side < 0 ? n-7 : n;
+        const key = document.createElement('button');
+        key.textContent = SkyMusic.name(pitch);
+        if (!pitch) key.className = 'root';
+        key.onpointerdown = e => {
+          if (e.button !== 0) return;
+          key.setPointerCapture(e.pointerId);
+          keyNote(e.pointerId, pitch, side);
+        };
+        key.onpointerup = e => { wake(); releaseKey(e.pointerId); };
+        key.onlostpointercapture = key.onpointercancel = e => releaseKey(e.pointerId, true);
+        key.oncontextmenu = e => e.preventDefault();
+        key.onclick = e => {
+          if (e.detail !== 0) return;
+          keyNote('thumb', pitch, side);
+          releaseKey('thumb');
+        };
+        $(side < 0 ? 'low' : 'high').appendChild(key);
+        thumbKeys.push({key, pitch});
+      }
+    }
   }
 
   function keydown(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || guide.open || e.repeat || e.target.closest('select')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || guide.open || $('library').open || e.repeat || e.target.closest('select,audio')) return;
     const key = e.key.toLowerCase();
     const degree = 'asdfghjk'.indexOf(key);
-    if (key === 'escape') { stop(); dive(false); }
+    if (key === 'escape') { stop(); dive(false); recorder.finish(); }
     else if (key === 't') turn();
     else if (key === 'z') dive(!diving);
     else if (key === 'm') toggleSound();
@@ -453,12 +525,28 @@
   }
 
   function resize() {
-    scene.resize(garden.clientWidth, garden.clientHeight);
+    const w = garden.clientWidth, h = garden.clientHeight;
+    scene.resize(w, h);
+    const required = Math.min(68, Math.max(32, innerWidth*.06)) +
+      Math.min(116, Math.max(88, innerWidth*.12)) + 4;
+    const compact = h < 176;
+    $('pitch').classList.toggle('tight', h < 165);
+    $('thumbs').classList.toggle('compact', compact);
+    flag($('thumbs'), 'hidden', !matchMedia('(any-pointer: coarse)').matches ||
+      h < 132 || h > 425 || scene.portrait || w/2 - 770*scene.fit < (compact ? 168 : required));
     onFrame();
   }
 
   function init() {
     scene = SkyGlass.renderer(garden.querySelector('canvas'), image);
+    player = SkyPlayer.player($('engine'));
+    recorder = SkyRecorder.attach(music);
+    buildKeys();
+    $('engine').onchange = () => {
+      hushPartner();
+      player.reset();
+      onFrame();
+    };
     for (let i = 7; i >= -7; i--) {
       const mark = document.createElement('span');
       mark.textContent = SkyMusic.name(i);
@@ -500,7 +588,12 @@
     };
     $('invite').onclick = () => {
       wake();
-      invite(performance.now(), loop ? loop.entries : memory);
+      hushPartner();
+      player.prepare('invite', loop ? replies : memory, loop, notes => {
+        invite(performance.now()+20, loop ? loop.entries : memory, notes);
+        onFrame();
+      });
+      onFrame();
     };
     $('duet').onclick = () => {
       duet = !duet;
@@ -528,6 +621,7 @@
       if (document.hidden) {
         cancelAnimationFrame(frame);
         frame = null;
+        recorder.finish(false);
         stop();
         dive(false);
         music.rest();

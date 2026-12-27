@@ -1,0 +1,836 @@
+{
+  "split": "test",
+  "model_step": 13400,
+  "parameters": 65649,
+  "cross_entropy_wins": {
+    "other_passage": 17,
+    "rhythm_only_control": 17,
+    "solo": 17
+  },
+  "summary": {
+    "paired": {
+      "steps": 2273376,
+      "onsets": 586068,
+      "bits_per_step": 0.913265,
+      "pitch_accuracy": 0.441691,
+      "bits_per_attack_pitch": 2.246985,
+      "onset_brier": 0.059659
+    },
+    "other_passage": {
+      "steps": 2273376,
+      "onsets": 586068,
+      "bits_per_step": 1.058214,
+      "pitch_accuracy": 0.390045,
+      "bits_per_attack_pitch": 2.429485,
+      "onset_brier": 0.076381
+    },
+    "rhythm_only_control": {
+      "steps": 2273376,
+      "onsets": 586068,
+      "bits_per_step": 0.980807,
+      "pitch_accuracy": 0.384774,
+      "bits_per_attack_pitch": 2.490771,
+      "onset_brier": 0.060518
+    },
+    "solo": {
+      "steps": 2273376,
+      "onsets": 586068,
+      "bits_per_step": 1.020274,
+      "pitch_accuracy": 0.405946,
+      "bits_per_attack_pitch": 2.375223,
+      "onset_brier": 0.072266
+    },
+    "original_f32": {
+      "steps": 2273376,
+      "onsets": 586068,
+      "bits_per_step": 0.913148,
+      "pitch_accuracy": 0.441544,
+      "bits_per_attack_pitch": 2.247212,
+      "onset_brier": 0.059632
+    }
+  },
+  "scores": [
+    {
+      "score": "sq7313978.mxl",
+      "composer": "Andrée,_Elfrida",
+      "metrics": {
+        "paired": {
+          "steps": 113568,
+          "onsets": 24030,
+          "bits_per_step": 0.866297,
+          "pitch_accuracy": 0.403371,
+          "bits_per_attack_pitch": 2.353457,
+          "onset_brier": 0.066965
+        },
+        "other_passage": {
+          "steps": 113568,
+          "onsets": 24030,
+          "bits_per_step": 0.96475,
+          "pitch_accuracy": 0.3665,
+          "bits_per_attack_pitch": 2.478256,
+          "onset_brier": 0.078277
+        },
+        "rhythm_only_control": {
+          "steps": 113568,
+          "onsets": 24030,
+          "bits_per_step": 0.903362,
+          "pitch_accuracy": 0.36804,
+          "bits_per_attack_pitch": 2.519405,
+          "onset_brier": 0.067168
+        },
+        "solo": {
+          "steps": 113568,
+          "onsets": 24030,
+          "bits_per_step": 0.932265,
+          "pitch_accuracy": 0.389263,
+          "bits_per_attack_pitch": 2.429332,
+          "onset_brier": 0.074151
+        },
+        "original_f32": {
+          "steps": 113568,
+          "onsets": 24030,
+          "bits_per_step": 0.86617,
+          "pitch_accuracy": 0.404203,
+          "bits_per_attack_pitch": 2.353708,
+          "onset_brier": 0.066938
+        }
+      }
+    },
+    {
+      "score": "sq7295726.mxl",
+      "composer": "Bartók,_Béla",
+      "metrics": {
+        "paired": {
+          "steps": 132384,
+          "onsets": 29445,
+          "bits_per_step": 0.825786,
+          "pitch_accuracy": 0.442316,
+          "bits_per_attack_pitch": 2.255373,
+          "onset_brier": 0.060935
+        },
+        "other_passage": {
+          "steps": 132384,
+          "onsets": 29445,
+          "bits_per_step": 1.027874,
+          "pitch_accuracy": 0.336729,
+          "bits_per_attack_pitch": 2.637436,
+          "onset_brier": 0.081517
+        },
+        "rhythm_only_control": {
+          "steps": 132384,
+          "onsets": 29445,
+          "bits_per_step": 0.944345,
+          "pitch_accuracy": 0.333164,
+          "bits_per_attack_pitch": 2.736108,
+          "onset_brier": 0.06295
+        },
+        "solo": {
+          "steps": 132384,
+          "onsets": 29445,
+          "bits_per_step": 1.005142,
+          "pitch_accuracy": 0.339888,
+          "bits_per_attack_pitch": 2.599341,
+          "onset_brier": 0.07881
+        },
+        "original_f32": {
+          "steps": 132384,
+          "onsets": 29445,
+          "bits_per_step": 0.825461,
+          "pitch_accuracy": 0.442486,
+          "bits_per_attack_pitch": 2.254784,
+          "onset_brier": 0.060923
+        }
+      }
+    },
+    {
+      "score": "sq8741475.mxl",
+      "composer": "Bartók,_Béla",
+      "metrics": {
+        "paired": {
+          "steps": 121632,
+          "onsets": 27969,
+          "bits_per_step": 0.823714,
+          "pitch_accuracy": 0.498623,
+          "bits_per_attack_pitch": 2.116039,
+          "onset_brier": 0.062118
+        },
+        "other_passage": {
+          "steps": 121632,
+          "onsets": 27969,
+          "bits_per_step": 1.0196,
+          "pitch_accuracy": 0.400908,
+          "bits_per_attack_pitch": 2.465846,
+          "onset_brier": 0.081889
+        },
+        "rhythm_only_control": {
+          "steps": 121632,
+          "onsets": 27969,
+          "bits_per_step": 0.932355,
+          "pitch_accuracy": 0.395295,
+          "bits_per_attack_pitch": 2.556642,
+          "onset_brier": 0.063254
+        },
+        "solo": {
+          "steps": 121632,
+          "onsets": 27969,
+          "bits_per_step": 0.992371,
+          "pitch_accuracy": 0.412206,
+          "bits_per_attack_pitch": 2.421651,
+          "onset_brier": 0.078931
+        },
+        "original_f32": {
+          "steps": 121632,
+          "onsets": 27969,
+          "bits_per_step": 0.823374,
+          "pitch_accuracy": 0.498266,
+          "bits_per_attack_pitch": 2.115983,
+          "onset_brier": 0.062052
+        }
+      }
+    },
+    {
+      "score": "sq8811375.mxl",
+      "composer": "Borodin,_Alexander",
+      "metrics": {
+        "paired": {
+          "steps": 177408,
+          "onsets": 46635,
+          "bits_per_step": 0.946972,
+          "pitch_accuracy": 0.435424,
+          "bits_per_attack_pitch": 2.29159,
+          "onset_brier": 0.060992
+        },
+        "other_passage": {
+          "steps": 177408,
+          "onsets": 46635,
+          "bits_per_step": 1.058802,
+          "pitch_accuracy": 0.40178,
+          "bits_per_attack_pitch": 2.428062,
+          "onset_brier": 0.070218
+        },
+        "rhythm_only_control": {
+          "steps": 177408,
+          "onsets": 46635,
+          "bits_per_step": 1.001372,
+          "pitch_accuracy": 0.394167,
+          "bits_per_attack_pitch": 2.488882,
+          "onset_brier": 0.061249
+        },
+        "solo": {
+          "steps": 177408,
+          "onsets": 46635,
+          "bits_per_step": 1.018496,
+          "pitch_accuracy": 0.419106,
+          "bits_per_attack_pitch": 2.363117,
+          "onset_brier": 0.066377
+        },
+        "original_f32": {
+          "steps": 177408,
+          "onsets": 46635,
+          "bits_per_step": 0.94686,
+          "pitch_accuracy": 0.435038,
+          "bits_per_attack_pitch": 2.291834,
+          "onset_brier": 0.060969
+        }
+      }
+    },
+    {
+      "score": "sq10675759.mxl",
+      "composer": "Borodin,_Alexander",
+      "metrics": {
+        "paired": {
+          "steps": 167328,
+          "onsets": 34449,
+          "bits_per_step": 0.738733,
+          "pitch_accuracy": 0.434875,
+          "bits_per_attack_pitch": 2.306816,
+          "onset_brier": 0.046238
+        },
+        "other_passage": {
+          "steps": 167328,
+          "onsets": 34449,
+          "bits_per_step": 0.81222,
+          "pitch_accuracy": 0.40216,
+          "bits_per_attack_pitch": 2.429346,
+          "onset_brier": 0.05344
+        },
+        "rhythm_only_control": {
+          "steps": 167328,
+          "onsets": 34449,
+          "bits_per_step": 0.77522,
+          "pitch_accuracy": 0.398067,
+          "bits_per_attack_pitch": 2.472372,
+          "onset_brier": 0.046704
+        },
+        "solo": {
+          "steps": 167328,
+          "onsets": 34449,
+          "bits_per_step": 0.784913,
+          "pitch_accuracy": 0.413568,
+          "bits_per_attack_pitch": 2.3697,
+          "onset_brier": 0.049906
+        },
+        "original_f32": {
+          "steps": 167328,
+          "onsets": 34449,
+          "bits_per_step": 0.738679,
+          "pitch_accuracy": 0.434672,
+          "bits_per_attack_pitch": 2.30729,
+          "onset_brier": 0.046241
+        }
+      }
+    },
+    {
+      "score": "sq7108150.mxl",
+      "composer": "Brahms,_Johannes",
+      "metrics": {
+        "paired": {
+          "steps": 131712,
+          "onsets": 32415,
+          "bits_per_step": 0.913031,
+          "pitch_accuracy": 0.41416,
+          "bits_per_attack_pitch": 2.384545,
+          "onset_brier": 0.057744
+        },
+        "other_passage": {
+          "steps": 131712,
+          "onsets": 32415,
+          "bits_per_step": 1.0531,
+          "pitch_accuracy": 0.364399,
+          "bits_per_attack_pitch": 2.555029,
+          "onset_brier": 0.074332
+        },
+        "rhythm_only_control": {
+          "steps": 131712,
+          "onsets": 32415,
+          "bits_per_step": 0.968485,
+          "pitch_accuracy": 0.364461,
+          "bits_per_attack_pitch": 2.600837,
+          "onset_brier": 0.058316
+        },
+        "solo": {
+          "steps": 131712,
+          "onsets": 32415,
+          "bits_per_step": 1.009181,
+          "pitch_accuracy": 0.382416,
+          "bits_per_attack_pitch": 2.497602,
+          "onset_brier": 0.069699
+        },
+        "original_f32": {
+          "steps": 131712,
+          "onsets": 32415,
+          "bits_per_step": 0.912946,
+          "pitch_accuracy": 0.414345,
+          "bits_per_attack_pitch": 2.38439,
+          "onset_brier": 0.057732
+        }
+      }
+    },
+    {
+      "score": "sq7302602.mxl",
+      "composer": "Brahms,_Johannes",
+      "metrics": {
+        "paired": {
+          "steps": 141792,
+          "onsets": 35418,
+          "bits_per_step": 0.963583,
+          "pitch_accuracy": 0.382179,
+          "bits_per_attack_pitch": 2.492244,
+          "onset_brier": 0.06132
+        },
+        "other_passage": {
+          "steps": 141792,
+          "onsets": 35418,
+          "bits_per_step": 1.113,
+          "pitch_accuracy": 0.326501,
+          "bits_per_attack_pitch": 2.662023,
+          "onset_brier": 0.08015
+        },
+        "rhythm_only_control": {
+          "steps": 141792,
+          "onsets": 35418,
+          "bits_per_step": 1.027747,
+          "pitch_accuracy": 0.324468,
+          "bits_per_attack_pitch": 2.72821,
+          "onset_brier": 0.062367
+        },
+        "solo": {
+          "steps": 141792,
+          "onsets": 35418,
+          "bits_per_step": 1.072428,
+          "pitch_accuracy": 0.347959,
+          "bits_per_attack_pitch": 2.612911,
+          "onset_brier": 0.075293
+        },
+        "original_f32": {
+          "steps": 141792,
+          "onsets": 35418,
+          "bits_per_step": 0.963426,
+          "pitch_accuracy": 0.382602,
+          "bits_per_attack_pitch": 2.492237,
+          "onset_brier": 0.061296
+        }
+      }
+    },
+    {
+      "score": "sq8928855.mxl",
+      "composer": "Brahms,_Johannes",
+      "metrics": {
+        "paired": {
+          "steps": 100128,
+          "onsets": 32835,
+          "bits_per_step": 1.252938,
+          "pitch_accuracy": 0.360621,
+          "bits_per_attack_pitch": 2.627228,
+          "onset_brier": 0.073101
+        },
+        "other_passage": {
+          "steps": 100128,
+          "onsets": 32835,
+          "bits_per_step": 1.447977,
+          "pitch_accuracy": 0.315365,
+          "bits_per_attack_pitch": 2.79691,
+          "onset_brier": 0.098219
+        },
+        "rhythm_only_control": {
+          "steps": 100128,
+          "onsets": 32835,
+          "bits_per_step": 1.328528,
+          "pitch_accuracy": 0.31372,
+          "bits_per_attack_pitch": 2.844554,
+          "onset_brier": 0.074051
+        },
+        "solo": {
+          "steps": 100128,
+          "onsets": 32835,
+          "bits_per_step": 1.396573,
+          "pitch_accuracy": 0.330471,
+          "bits_per_attack_pitch": 2.738459,
+          "onset_brier": 0.092758
+        },
+        "original_f32": {
+          "steps": 100128,
+          "onsets": 32835,
+          "bits_per_step": 1.252871,
+          "pitch_accuracy": 0.360682,
+          "bits_per_attack_pitch": 2.627544,
+          "onset_brier": 0.073074
+        }
+      }
+    },
+    {
+      "score": "sq8661306.mxl",
+      "composer": "Debussy,_Claude",
+      "metrics": {
+        "paired": {
+          "steps": 131040,
+          "onsets": 41844,
+          "bits_per_step": 0.934771,
+          "pitch_accuracy": 0.482315,
+          "bits_per_attack_pitch": 1.988424,
+          "onset_brier": 0.055233
+        },
+        "other_passage": {
+          "steps": 131040,
+          "onsets": 41844,
+          "bits_per_step": 1.084146,
+          "pitch_accuracy": 0.429572,
+          "bits_per_attack_pitch": 2.165943,
+          "onset_brier": 0.072184
+        },
+        "rhythm_only_control": {
+          "steps": 131040,
+          "onsets": 41844,
+          "bits_per_step": 1.016311,
+          "pitch_accuracy": 0.423573,
+          "bits_per_attack_pitch": 2.223775,
+          "onset_brier": 0.056282
+        },
+        "solo": {
+          "steps": 131040,
+          "onsets": 41844,
+          "bits_per_step": 1.042295,
+          "pitch_accuracy": 0.444078,
+          "bits_per_attack_pitch": 2.108426,
+          "onset_brier": 0.067236
+        },
+        "original_f32": {
+          "steps": 131040,
+          "onsets": 41844,
+          "bits_per_step": 0.934811,
+          "pitch_accuracy": 0.482124,
+          "bits_per_attack_pitch": 1.988452,
+          "onset_brier": 0.055269
+        }
+      }
+    },
+    {
+      "score": "sq7224846.mxl",
+      "composer": "Mendelssohn,_Felix",
+      "metrics": {
+        "paired": {
+          "steps": 138432,
+          "onsets": 31935,
+          "bits_per_step": 0.757942,
+          "pitch_accuracy": 0.474558,
+          "bits_per_attack_pitch": 2.103697,
+          "onset_brier": 0.049163
+        },
+        "other_passage": {
+          "steps": 138432,
+          "onsets": 31935,
+          "bits_per_step": 0.931122,
+          "pitch_accuracy": 0.393174,
+          "bits_per_attack_pitch": 2.378147,
+          "onset_brier": 0.069121
+        },
+        "rhythm_only_control": {
+          "steps": 138432,
+          "onsets": 31935,
+          "bits_per_step": 0.847195,
+          "pitch_accuracy": 0.380272,
+          "bits_per_attack_pitch": 2.465742,
+          "onset_brier": 0.050162
+        },
+        "solo": {
+          "steps": 138432,
+          "onsets": 31935,
+          "bits_per_step": 0.905222,
+          "pitch_accuracy": 0.407421,
+          "bits_per_attack_pitch": 2.331993,
+          "onset_brier": 0.066957
+        },
+        "original_f32": {
+          "steps": 138432,
+          "onsets": 31935,
+          "bits_per_step": 0.757846,
+          "pitch_accuracy": 0.474339,
+          "bits_per_attack_pitch": 2.10411,
+          "onset_brier": 0.049128
+        }
+      }
+    },
+    {
+      "score": "sq8885571.mxl",
+      "composer": "Mendelssohn,_Felix",
+      "metrics": {
+        "paired": {
+          "steps": 136416,
+          "onsets": 36705,
+          "bits_per_step": 0.921188,
+          "pitch_accuracy": 0.459638,
+          "bits_per_attack_pitch": 2.168201,
+          "onset_brier": 0.059364
+        },
+        "other_passage": {
+          "steps": 136416,
+          "onsets": 36705,
+          "bits_per_step": 1.053895,
+          "pitch_accuracy": 0.419262,
+          "bits_per_attack_pitch": 2.307759,
+          "onset_brier": 0.075477
+        },
+        "rhythm_only_control": {
+          "steps": 136416,
+          "onsets": 36705,
+          "bits_per_step": 0.97512,
+          "pitch_accuracy": 0.412178,
+          "bits_per_attack_pitch": 2.356942,
+          "onset_brier": 0.059981
+        },
+        "solo": {
+          "steps": 136416,
+          "onsets": 36705,
+          "bits_per_step": 1.015776,
+          "pitch_accuracy": 0.436535,
+          "bits_per_attack_pitch": 2.255403,
+          "onset_brier": 0.071722
+        },
+        "original_f32": {
+          "steps": 136416,
+          "onsets": 36705,
+          "bits_per_step": 0.921162,
+          "pitch_accuracy": 0.459447,
+          "bits_per_attack_pitch": 2.168188,
+          "onset_brier": 0.059357
+        }
+      }
+    },
+    {
+      "score": "sq25717423.mxl",
+      "composer": "Mendelssohn,_Felix",
+      "metrics": {
+        "paired": {
+          "steps": 184128,
+          "onsets": 40458,
+          "bits_per_step": 0.809713,
+          "pitch_accuracy": 0.438133,
+          "bits_per_attack_pitch": 2.212684,
+          "onset_brier": 0.05573
+        },
+        "other_passage": {
+          "steps": 184128,
+          "onsets": 40458,
+          "bits_per_step": 0.957932,
+          "pitch_accuracy": 0.386129,
+          "bits_per_attack_pitch": 2.391402,
+          "onset_brier": 0.076393
+        },
+        "rhythm_only_control": {
+          "steps": 184128,
+          "onsets": 40458,
+          "bits_per_step": 0.865899,
+          "pitch_accuracy": 0.376267,
+          "bits_per_attack_pitch": 2.457417,
+          "onset_brier": 0.056217
+        },
+        "solo": {
+          "steps": 184128,
+          "onsets": 40458,
+          "bits_per_step": 0.920329,
+          "pitch_accuracy": 0.403826,
+          "bits_per_attack_pitch": 2.340421,
+          "onset_brier": 0.072283
+        },
+        "original_f32": {
+          "steps": 184128,
+          "onsets": 40458,
+          "bits_per_step": 0.8093,
+          "pitch_accuracy": 0.437515,
+          "bits_per_attack_pitch": 2.212559,
+          "onset_brier": 0.055636
+        }
+      }
+    },
+    {
+      "score": "sq8623643.mxl",
+      "composer": "Mendelssohn,_Felix",
+      "metrics": {
+        "paired": {
+          "steps": 156576,
+          "onsets": 44112,
+          "bits_per_step": 0.886229,
+          "pitch_accuracy": 0.463003,
+          "bits_per_attack_pitch": 2.109425,
+          "onset_brier": 0.049056
+        },
+        "other_passage": {
+          "steps": 156576,
+          "onsets": 44112,
+          "bits_per_step": 1.00518,
+          "pitch_accuracy": 0.421133,
+          "bits_per_attack_pitch": 2.266925,
+          "onset_brier": 0.062783
+        },
+        "rhythm_only_control": {
+          "steps": 156576,
+          "onsets": 44112,
+          "bits_per_step": 0.945409,
+          "pitch_accuracy": 0.420135,
+          "bits_per_attack_pitch": 2.305635,
+          "onset_brier": 0.049811
+        },
+        "solo": {
+          "steps": 156576,
+          "onsets": 44112,
+          "bits_per_step": 0.961196,
+          "pitch_accuracy": 0.442941,
+          "bits_per_attack_pitch": 2.199863,
+          "onset_brier": 0.058764
+        },
+        "original_f32": {
+          "steps": 156576,
+          "onsets": 44112,
+          "bits_per_step": 0.886423,
+          "pitch_accuracy": 0.463162,
+          "bits_per_attack_pitch": 2.110528,
+          "onset_brier": 0.049027
+        }
+      }
+    },
+    {
+      "score": "sq8561633.mxl",
+      "composer": "Mendelssohn,_Felix",
+      "metrics": {
+        "paired": {
+          "steps": 141120,
+          "onsets": 32979,
+          "bits_per_step": 0.79011,
+          "pitch_accuracy": 0.470148,
+          "bits_per_attack_pitch": 2.129999,
+          "onset_brier": 0.051999
+        },
+        "other_passage": {
+          "steps": 141120,
+          "onsets": 32979,
+          "bits_per_step": 0.939895,
+          "pitch_accuracy": 0.418933,
+          "bits_per_attack_pitch": 2.304808,
+          "onset_brier": 0.071941
+        },
+        "rhythm_only_control": {
+          "steps": 141120,
+          "onsets": 32979,
+          "bits_per_step": 0.847333,
+          "pitch_accuracy": 0.41296,
+          "bits_per_attack_pitch": 2.35259,
+          "onset_brier": 0.053006
+        },
+        "solo": {
+          "steps": 141120,
+          "onsets": 32979,
+          "bits_per_step": 0.901891,
+          "pitch_accuracy": 0.43364,
+          "bits_per_attack_pitch": 2.254261,
+          "onset_brier": 0.06645
+        },
+        "original_f32": {
+          "steps": 141120,
+          "onsets": 32979,
+          "bits_per_step": 0.789991,
+          "pitch_accuracy": 0.469693,
+          "bits_per_attack_pitch": 2.130518,
+          "onset_brier": 0.05197
+        }
+      }
+    },
+    {
+      "score": "sq7555331.mxl",
+      "composer": "Smyth,_Ethel",
+      "metrics": {
+        "paired": {
+          "steps": 127008,
+          "onsets": 37557,
+          "bits_per_step": 1.317181,
+          "pitch_accuracy": 0.367654,
+          "bits_per_attack_pitch": 2.557205,
+          "onset_brier": 0.100779
+        },
+        "other_passage": {
+          "steps": 127008,
+          "onsets": 37557,
+          "bits_per_step": 1.484927,
+          "pitch_accuracy": 0.334105,
+          "bits_per_attack_pitch": 2.699692,
+          "onset_brier": 0.120857
+        },
+        "rhythm_only_control": {
+          "steps": 127008,
+          "onsets": 37557,
+          "bits_per_step": 1.383905,
+          "pitch_accuracy": 0.327502,
+          "bits_per_attack_pitch": 2.759194,
+          "onset_brier": 0.10223
+        },
+        "solo": {
+          "steps": 127008,
+          "onsets": 37557,
+          "bits_per_step": 1.435997,
+          "pitch_accuracy": 0.345475,
+          "bits_per_attack_pitch": 2.650208,
+          "onset_brier": 0.115054
+        },
+        "original_f32": {
+          "steps": 127008,
+          "onsets": 37557,
+          "bits_per_step": 1.316971,
+          "pitch_accuracy": 0.367788,
+          "bits_per_attack_pitch": 2.557389,
+          "onset_brier": 0.10074
+        }
+      }
+    },
+    {
+      "score": "sq11246134.mxl",
+      "composer": "Viotti,_Giovanni_Battista",
+      "metrics": {
+        "paired": {
+          "steps": 108864,
+          "onsets": 34467,
+          "bits_per_step": 0.933916,
+          "pitch_accuracy": 0.513303,
+          "bits_per_attack_pitch": 2.007563,
+          "onset_brier": 0.051692
+        },
+        "other_passage": {
+          "steps": 108864,
+          "onsets": 34467,
+          "bits_per_step": 1.079998,
+          "pitch_accuracy": 0.464415,
+          "bits_per_attack_pitch": 2.162782,
+          "onset_brier": 0.066191
+        },
+        "rhythm_only_control": {
+          "steps": 108864,
+          "onsets": 34467,
+          "bits_per_step": 1.018809,
+          "pitch_accuracy": 0.455827,
+          "bits_per_attack_pitch": 2.256491,
+          "onset_brier": 0.05278
+        },
+        "solo": {
+          "steps": 108864,
+          "onsets": 34467,
+          "bits_per_step": 1.036939,
+          "pitch_accuracy": 0.47985,
+          "bits_per_attack_pitch": 2.109786,
+          "onset_brier": 0.062929
+        },
+        "original_f32": {
+          "steps": 108864,
+          "onsets": 34467,
+          "bits_per_step": 0.934036,
+          "pitch_accuracy": 0.512664,
+          "bits_per_attack_pitch": 2.008255,
+          "onset_brier": 0.051677
+        }
+      }
+    },
+    {
+      "score": "sq11572051.mxl",
+      "composer": "Viotti,_Giovanni_Battista",
+      "metrics": {
+        "paired": {
+          "steps": 63840,
+          "onsets": 22815,
+          "bits_per_step": 1.142744,
+          "pitch_accuracy": 0.471006,
+          "bits_per_attack_pitch": 2.128057,
+          "onset_brier": 0.068496
+        },
+        "other_passage": {
+          "steps": 63840,
+          "onsets": 22815,
+          "bits_per_step": 1.308023,
+          "pitch_accuracy": 0.431558,
+          "bits_per_attack_pitch": 2.271344,
+          "onset_brier": 0.089045
+        },
+        "rhythm_only_control": {
+          "steps": 63840,
+          "onsets": 22815,
+          "bits_per_step": 1.219552,
+          "pitch_accuracy": 0.425553,
+          "bits_per_attack_pitch": 2.329675,
+          "onset_brier": 0.069585
+        },
+        "solo": {
+          "steps": 63840,
+          "onsets": 22815,
+          "bits_per_step": 1.253303,
+          "pitch_accuracy": 0.453649,
+          "bits_per_attack_pitch": 2.206084,
+          "onset_brier": 0.083764
+        },
+        "original_f32": {
+          "steps": 63840,
+          "onsets": 22815,
+          "bits_per_step": 1.142587,
+          "pitch_accuracy": 0.469822,
+          "bits_per_attack_pitch": 2.128406,
+          "onset_brier": 0.068437
+        }
+      }
+    }
+  ]
+}

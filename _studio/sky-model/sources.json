@@ -1,0 +1,985 @@
+{
+  "revision": "2614b0b2958dd1ce3f52e172a43e5f4d0e29570f",
+  "scores": [
+    {
+      "path": "scores/Andrée,_Elfrida/String_Quartet_in_A_major/sq7313978.mxl",
+      "size": 192248,
+      "sha": "304f10a0bda9445a65c9e72a3a56603a97de9213"
+    },
+    {
+      "path": "scores/Arriaga,_Juan_Crisóstomo_de/String_Quartet_No.1_in_D_minor/sq13744399.mxl",
+      "size": 227674,
+      "sha": "735bc4a734947b90289687e336c2bf837f7baa16"
+    },
+    {
+      "path": "scores/Arriaga,_Juan_Crisóstomo_de/String_Quartet_No.2_in_A_major/sq34038344.mxl",
+      "size": 233727,
+      "sha": "3b98d8e09699a2e1250a2a6abbba162a8d06668b"
+    },
+    {
+      "path": "scores/Arriaga,_Juan_Crisóstomo_de/String_Quartet_No.3_in_E-flat_Major/sq7383977.mxl",
+      "size": 218264,
+      "sha": "4c62ea6e1c00ba330813eee093b6eac87e98a9eb"
+    },
+    {
+      "path": "scores/Bartók,_Béla/String_Quartet_No.1,_Op.7_(Sz.40)/sq7295726.mxl",
+      "size": 279319,
+      "sha": "171bf3f8caa050a2e14590c0c80103352e7c1aa8"
+    },
+    {
+      "path": "scores/Bartók,_Béla/String_Quartet_No.2,_Op.17_(Sz.67)/sq8741475.mxl",
+      "size": 265089,
+      "sha": "cb806c9e8f0c0df01b87d64c187dd0526c3ae69a"
+    },
+    {
+      "path": "scores/Beach,_Amy/String_Quartet,_Op._89/sq14387632.mxl",
+      "size": 108267,
+      "sha": "02c2438977f5cc88ab902e97ec151c23126ebca9"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/Grosse_Fuge_in_B-flat_major,_Op.133/sq10502527.mxl",
+      "size": 184239,
+      "sha": "7e369b01dd149b8629c127868da62d9a10bcd5ca"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.1,_Op.18_No.1/sq8071278.mxl",
+      "size": 240096,
+      "sha": "f285580cf1d6507e60fa737158238d4e33a3b193"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.12,_Op.127/sq10527526.mxl",
+      "size": 359583,
+      "sha": "11530591bb974c7865f5155e211210a491367dd7"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.13_in_B♭_major,_Op.130/sq11539384.mxl",
+      "size": 378084,
+      "sha": "0ca628fb8accbaabf15023a8eb85439c251d92bc"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.14_in_C♯_minor,_Op.131/sq20090908.mxl",
+      "size": 444394,
+      "sha": "7f8fdcfa0a64ad446aaf1329f22f19653a4e7c3f"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.16_in_F_major,_Op.135/sq12397213.mxl",
+      "size": 235822,
+      "sha": "a3c0dc5090da28152cdea8c8cdeff112b4081f39"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.2,_Op.18_No.2/sq8853405.mxl",
+      "size": 192188,
+      "sha": "e67a43d42843afb2212e5da1bea3f91b5abe3d5c"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.3,_Op.18_No.3/sq8907120.mxl",
+      "size": 214438,
+      "sha": "8734f9b0ee1c5215500a138d77a35dc754229dcf"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.4,_Op.18_No.4/sq8913219.mxl",
+      "size": 198526,
+      "sha": "66132f16a1407e9d33486b6785d5df8b81af005d"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.5,_Op.18_No.5/sq9396439.mxl",
+      "size": 188455,
+      "sha": "3695cf0f0fc5e2dc1a42044ce698d5681d5a6ded"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.6,_Op.18_No.6/sq9719026.mxl",
+      "size": 183020,
+      "sha": "4e490e1520050c2691b357b9c002c8780d751920"
+    },
+    {
+      "path": "scores/Beethoven,_Ludwig_van/String_Quartet_No.9,_Op.59_No.3/sq7872392.mxl",
+      "size": 262803,
+      "sha": "6b0c587bc63e0ec6031b817d1f2fb63262bea894"
+    },
+    {
+      "path": "scores/Berg,_Alban/String_Quartet,_Op.3/sq8955300.mxl",
+      "size": 335079,
+      "sha": "2b7edd4cd1fff88feacc17335ac65bb398447c1e"
+    },
+    {
+      "path": "scores/Boccherini,_Luigi/String_Quartet_in_A_major,_G.213_(Op.39)/sq8454356.mxl",
+      "size": 131223,
+      "sha": "0f27ba7c2cbd5fb652a4a1560c20bbb21f1c5a98"
+    },
+    {
+      "path": "scores/Borodin,_Alexander/String_Quartet_No.1/sq8811375.mxl",
+      "size": 393321,
+      "sha": "f7c80515d8db11381c2022ef9fcd16ec4169778a"
+    },
+    {
+      "path": "scores/Borodin,_Alexander/String_Quartet_No.2/sq10675759.mxl",
+      "size": 276712,
+      "sha": "835317d19827458945040b48f24670134ddaa3cf"
+    },
+    {
+      "path": "scores/Brahms,_Johannes/String_Quartet_No.1,_Op.51_No.1/sq7108150.mxl",
+      "size": 258221,
+      "sha": "9d795c5c32cb716a6da564e071facf9165d5407e"
+    },
+    {
+      "path": "scores/Brahms,_Johannes/String_Quartet_No.2,_Op.51_No.2/sq7302602.mxl",
+      "size": 290629,
+      "sha": "919ed82b630799da5ce7d9ba38e4d5e199733997"
+    },
+    {
+      "path": "scores/Brahms,_Johannes/String_Quartet_No.3,_Op.67/sq8928855.mxl",
+      "size": 271559,
+      "sha": "aa4a7081646b47c109c6b96491e5497995e3f62a"
+    },
+    {
+      "path": "scores/Bridge,_Frank/String_Quartet_No.1,_H.70/sq8938822.mxl",
+      "size": 279601,
+      "sha": "b08834b8d1067843adf244e2be45f825a4369b78"
+    },
+    {
+      "path": "scores/Bridge,_Frank/String_Quartet_No.2,_H.115/sq9094235.mxl",
+      "size": 304843,
+      "sha": "79c9b2a598190661047468c00cc4db8b917c7478"
+    },
+    {
+      "path": "scores/Busoni,_Ferruccio/String_Quartet_No.1,_Op.19,_BV_208/sq11154985.mxl",
+      "size": 254772,
+      "sha": "16dafa35268e99427082d6e9a9381b255b0f83ae"
+    },
+    {
+      "path": "scores/Busoni,_Ferruccio/String_Quartet_No.2,_Op.26,_BV_225/sq22638631.mxl",
+      "size": 372085,
+      "sha": "ebea31c89b37df20a23b8cfdff444a2417dea28b"
+    },
+    {
+      "path": "scores/Carreño,_Teresa/String_Quartet/sq7330550.mxl",
+      "size": 211049,
+      "sha": "0f75e874f88af5da0ae6e73c7004a26b7ffc493d"
+    },
+    {
+      "path": "scores/Cherubini,_Luigi/String_Quartet_No.1/sq11164006.mxl",
+      "size": 291673,
+      "sha": "b28bc7b55a5897059611f22a0d85d030bb13422f"
+    },
+    {
+      "path": "scores/Cras,_Jean/String_Quartet/sq25403263.mxl",
+      "size": 527678,
+      "sha": "29728159d5e57fcbb193aa26a0063a38e2acb92c"
+    },
+    {
+      "path": "scores/Debussy,_Claude/String_Quartet_in_G_minor,_Op.10/sq8661306.mxl",
+      "size": 327874,
+      "sha": "7ecbe4ff139f9939a97456528ad159f7768eb8ea"
+    },
+    {
+      "path": "scores/Delius,_Frederick/String_Quartet_in_E_minor/sq9790696.mxl",
+      "size": 233349,
+      "sha": "c924d97e3d0b7278ed911223f4d04349d74aec92"
+    },
+    {
+      "path": "scores/Dittersdorf,_Carl_Ditters_von/String_Quartet_in_B-flat_major,_Kr.192/sq19626475.mxl",
+      "size": 131006,
+      "sha": "dd3f0ff38ed916bcb0c032e841a73518a25cf1d0"
+    },
+    {
+      "path": "scores/Dittersdorf,_Carl_Ditters_von/String_Quartet_in_D_major,_Kr.191/sq27449398.mxl",
+      "size": 115054,
+      "sha": "8d7d04374b5b95511ef6c771082500cf37caaeb1"
+    },
+    {
+      "path": "scores/Dittersdorf,_Carl_Ditters_von/String_Quartet_in_G_major,_Kr.193/sq35678303.mxl",
+      "size": 127638,
+      "sha": "df1373cb1d21700c61d046dbb222e68d0bcfb839"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq24409123.mxl",
+      "size": 40409,
+      "sha": "e7d0bbabaddcaff44e44213efb30be7db78aafba"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq24602446.mxl",
+      "size": 37421,
+      "sha": "42a56e79ed016ddfaf7d9f71d5605f38686b038c"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq24619027.mxl",
+      "size": 20458,
+      "sha": "ec46b1dceab1e1496cda0acebc07e3000a43a45e"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq24838828.mxl",
+      "size": 33348,
+      "sha": "51fceab92fc67be4cce2813a172f1d62e1aa9a20"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq24883141.mxl",
+      "size": 18612,
+      "sha": "d84627ec8d750bfd2a8160f3e51b5010f48e250a"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq25022848.mxl",
+      "size": 29388,
+      "sha": "f012a661cea24a2d5b9789f235ee694cea50de78"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq25601941.mxl",
+      "size": 27483,
+      "sha": "0b1d2c1e490811c97e271b5d70e99afcde9e6cc9"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq25820692.mxl",
+      "size": 29469,
+      "sha": "e8c058b879dfdb7596527c03a620a5b7108bb3fc"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq26037754.mxl",
+      "size": 13612,
+      "sha": "ac16691004bec027b5afc3ceac345027d8b04e71"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq26040274.mxl",
+      "size": 21804,
+      "sha": "8277aab18764a6c4eb9cf22f13cfcd38b938a35c"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq26052745.mxl",
+      "size": 25280,
+      "sha": "9d08fd6fc31e78d94af3e47fb7ee7b6f70dec039"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/Echo_of_Songs,_B.152/sq26052757.mxl",
+      "size": 43355,
+      "sha": "b8d605020d0e151a4fe1bce6abb8b5ec2dfb0a5c"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.10,_Op.51/sq9137469.mxl",
+      "size": 290831,
+      "sha": "83b994bc306fa9ad311b836b493882a5633f7377"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.11,_Op.61/sq27306844.mxl",
+      "size": 463368,
+      "sha": "daa275bfe0055e4f11e4a5402695f9c2ff4a5cad"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.12,_Op.96_(“American”)/sq8885439.mxl",
+      "size": 246552,
+      "sha": "435ae17c1ed93192589d8eecfa5b648338c1efd9"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.14,_Op.105/sq23996920.mxl",
+      "size": 417616,
+      "sha": "42e4ef9145f31828fbce0bdf3c5799133fe1eb91"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.8,_Op.80/sq24807751.mxl",
+      "size": 392235,
+      "sha": "bc8544492f6db0ca49e573f5a095a2d498686aeb"
+    },
+    {
+      "path": "scores/Dvořák,_Antonín/String_Quartet_No.9,_Op.34/sq28001095.mxl",
+      "size": 353122,
+      "sha": "7aae709aa133ac4712ba5681071270052debe51f"
+    },
+    {
+      "path": "scores/Elgar,_Edward/String_Quartet,_Op.83/sq7362818.mxl",
+      "size": 276051,
+      "sha": "2e8230bd175fe124071ea8c9e0ffd3a8cec78fde"
+    },
+    {
+      "path": "scores/Fauré,_Gabriel/String_Quartet,_Op.121/sq7358708.mxl",
+      "size": 165515,
+      "sha": "df046ee543161bc2110db68b983a379e946c11ec"
+    },
+    {
+      "path": "scores/Franck,_César/String_Quartet/sq26652775.mxl",
+      "size": 512008,
+      "sha": "bf02b3f72227ff9b0206441df1fb89a7f4c56314"
+    },
+    {
+      "path": "scores/Glazunov,_Alexander/String_Quartet_No.1,_Op.1/sq7358579.mxl",
+      "size": 210149,
+      "sha": "df6e1a6be9f28d544ab432024ec35d2ea731832c"
+    },
+    {
+      "path": "scores/Glinka,_Mikhail/String_Quartet/sq14720995.mxl",
+      "size": 169954,
+      "sha": "bc27d720cc0a4fa2662ce8a7ef65a518864ddf3a"
+    },
+    {
+      "path": "scores/Gossec,_François_Joseph/String_Quartet_in_C_minor,_RH_189/sq27571393.mxl",
+      "size": 83375,
+      "sha": "590ecdc6373ccff01fadabe83dda2c63d53d10dd"
+    },
+    {
+      "path": "scores/Gounod,_Charles/String_Quartet_No.3_in_A_minor/sq7434431.mxl",
+      "size": 134643,
+      "sha": "dfe6d929d7d442566e91c0756db4fd541fca434d"
+    },
+    {
+      "path": "scores/Gouvy,_Théodore/String_Quartet,_Op.16_No.1/sq10406164.mxl",
+      "size": 237383,
+      "sha": "f2e2bd6e1ab33c74cb00b5806f42851dd8af840f"
+    },
+    {
+      "path": "scores/Grieg,_Edvard/String_Quartet_No.1,_Op.27/sq9631717.mxl",
+      "size": 421495,
+      "sha": "082f67213ed5fbe60393e9e8c4abf2e8bc15e9df"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/Die_Worte_des_Erlösers_am_Kreuze,_Hob.III50–56,_Op.51/sq19815031.mxl",
+      "size": 370398,
+      "sha": "a9fae1f2403c3fec6e196dcf04fb93d0653b2958"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_A_major,_Hob.III24,_Op.9_No.6/sq9146376.mxl",
+      "size": 85118,
+      "sha": "14c077a0e2738a4217ca96484e3c711089ef6b7f"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_A_major,_Hob.III36,_Op.20_No.6/sq8796660.mxl",
+      "size": 116649,
+      "sha": "b6ef95062c415939e1b242d881f7373ca2203ae0"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_A_major,_Hob.III7,_Op.2_No.1/sq25463992.mxl",
+      "size": 106882,
+      "sha": "966a85d63063f7772ff22a5211693830dad4356b"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III12,_Op.2_No.6/sq34642829.mxl",
+      "size": 97353,
+      "sha": "388152df34b34a34f1297cce870da8f473f81418"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III23,_Op.9_No.5/sq9647458.mxl",
+      "size": 118257,
+      "sha": "787cf1020bb2ff9e31c247478ab36705771e19eb"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III5,_Op.1_No.5/sq8556926.mxl",
+      "size": 80595,
+      "sha": "a0e75c857d645b6dad978e5534e5a3ac262b7f8f"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III67,_Op.64_No.3/sq7123582.mxl",
+      "size": 152152,
+      "sha": "0104607920a62f57bd2780b8573f03381464442b"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major,_Hob.III78,_Op.76_No.4/sq17317312.mxl",
+      "size": 189736,
+      "sha": "17adb106be2b06f8456a8d038a99a5957b6788a7"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B-flat_major_(“La_Chasse”),_Hob._III1,_Op.1_No.1/sq8461409.mxl",
+      "size": 68414,
+      "sha": "ed51c03c798c3f5be3254177d0d791a203a3aec6"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_B_minor,_Hob.III68,_Op.64_No.2/sq7114183.mxl",
+      "size": 115836,
+      "sha": "14559304c797a1cd2292a3929a39f3939450aad8"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III19,_Op.9_No.1/sq9961690.mxl",
+      "size": 98634,
+      "sha": "919624f57d88a5e23835a23d1e17ff8df32d1841"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III32,_Op.20_No.2/sq8088531.mxl",
+      "size": 142515,
+      "sha": "0809da492d8e232006715f900d79cb22526e8878"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III6,_Op.1_No.6/sq8806134.mxl",
+      "size": 72464,
+      "sha": "c2e386706ab290a82fc20064ecdb861316640141"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III65,_Op.64_No.1/sq7127785.mxl",
+      "size": 133404,
+      "sha": "24314f1cc9593b324119509e323f8a3c5e572833"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III72,_Op.74_No.1/sq10372717.mxl",
+      "size": 164230,
+      "sha": "c6efaadef4257e490102882b7cf1e8667d541d65"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_C_major,_Hob.III77,_Op.76_No.3/sq20428156.mxl",
+      "size": 197968,
+      "sha": "24ec1fc3988ba690ddf65bd54751f7708e061445"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III3,_Op.1_No.3/sq8806746.mxl",
+      "size": 80051,
+      "sha": "43227a35cd9d61245cd9930f9acc6f4d561a7ec1"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III34,_Op.20_No.4/sq8509238.mxl",
+      "size": 155743,
+      "sha": "bc7379d8af7408d9a2079fedb27d15e37da17815"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III63,_Op.64_No.5/sq7284122.mxl",
+      "size": 120133,
+      "sha": "43db09b4a2f24c4d16a5f728c111593c0b9315ef"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_major,_Hob.III79,_Op.76_No.5/sq22641487.mxl",
+      "size": 171770,
+      "sha": "d744e2f3a8e87b1da7fbbc4c19743ce6654b96d3"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_minor,_Hob.III22,_Op.9_No.4/sq10414906.mxl",
+      "size": 106420,
+      "sha": "cea536b162956b5d08a3de246b16b7ee686cac7a"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_D_minor,_Hob.III76,_Op.76_No.2/sq12772795.mxl",
+      "size": 147612,
+      "sha": "0cdb441d3dd2bad20f813a1ae3ec151470114fdf"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III2,_Op.1_No.2/sq8806881.mxl",
+      "size": 74519,
+      "sha": "5fbd1f5f21a83008b2fced547dc207fdf1fa8c64"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III20,_Op.9_No.2/sq10328092.mxl",
+      "size": 92487,
+      "sha": "96d7ba0103ccc9a740ad61d32352a16c1ae400f3"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III31,_Op.20_No.1/sq8075304.mxl",
+      "size": 98075,
+      "sha": "b709d913efee12e647a8f285ee44f3ad51a7ac18"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III64,_Op.64_No.6/sq7300376.mxl",
+      "size": 120765,
+      "sha": "21ca31dcc83f185fdb65328d36321cb5463cf374"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III80,_Op.76_No.6/sq22779031.mxl",
+      "size": 173526,
+      "sha": "71c66886e797a3830f0a6ffb435b20367fcc926f"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E-flat_major,_Hob.III9,_Op.2_No.3/sq26595778.mxl",
+      "size": 98101,
+      "sha": "a3c0eb67884e2eb6e51f77d970c0ddb2e065031e"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_E_major,_Hob.III8,_Op.2_No.2/sq26380840.mxl",
+      "size": 111154,
+      "sha": "1cc80e254210bbf4f8f3d590b960cbe431cc1edc"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_F_major,_Hob.III73,_Op.74_No.2/sq10307350.mxl",
+      "size": 156057,
+      "sha": "bb71037c7e8ee0e94f758d18afb1924d3a486ff3"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_F_minor,_Hob.III35,_Op.20_No.5/sq8807040.mxl",
+      "size": 132381,
+      "sha": "cec3e3830a55a436ca6d3ea0d993954822c59c39"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_major,_Hob.III21,_Op.9_No.3/sq10381459.mxl",
+      "size": 99985,
+      "sha": "fb0a3cd4295c4bcc66462ef0a278ad54c6c4c621"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_major,_Hob.III4,_Op.1_No.4/sq8807667.mxl",
+      "size": 92386,
+      "sha": "8c2102de5ac64351c35f788c5bb07b866affa7be"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_major,_Hob.III66,_Op.64,_No.4/sq7249986.mxl",
+      "size": 126850,
+      "sha": "ada94c8d351724ad55fc71efb9b8f39b7c0f19d4"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_major,_Hob.III75,_Op.76_No.1/sq15049456.mxl",
+      "size": 161984,
+      "sha": "d953a676d15d4837b9b992daa5ce2263e57bb0b4"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_minor,_Hob.III33,_Op.20_No.3/sq8455808.mxl",
+      "size": 127916,
+      "sha": "7d295fd30253810dee4824145bc5d11e2d2a2c14"
+    },
+    {
+      "path": "scores/Haydn,_Joseph/String_Quartet_in_G_minor,_Hob.III74,_Op.74_No.3_(The_Horseman)/sq10313029.mxl",
+      "size": 134583,
+      "sha": "bc805dcc835db77eee8533d21d6387729f635187"
+    },
+    {
+      "path": "scores/Hensel,_Fanny_(Mendelssohn)/String_Quartet_in_E-flat_major,_Op._277/sq7577795.mxl",
+      "size": 191378,
+      "sha": "62ecc25dcf7d151f4946f8571c1bd72e58f514e6"
+    },
+    {
+      "path": "scores/Hoffmeister,_Franz_Anton/String_Quartet_No.9_in_D_major/sq12701461.mxl",
+      "size": 108008,
+      "sha": "1db71ec59cd8a72559f8a87c3746d32b5f3b84ea"
+    },
+    {
+      "path": "scores/Indy,_Vincent_d’/String_Quartet_No.1,_Op.35/sq7354505.mxl",
+      "size": 428969,
+      "sha": "7d5e55f21015e9b2ede09eb2062acdebe6e11baa"
+    },
+    {
+      "path": "scores/Janáček,_Leoš/String_Quartet_No.1_“Kreutzer_Sonata”/sq7158117.mxl",
+      "size": 186863,
+      "sha": "1eb0e2ec8d8a5f74500a1e99dcabca7c38d8ad00"
+    },
+    {
+      "path": "scores/Janáček,_Leoš/String_Quartet_No.2_“Intimate_Letters”/sq7267316.mxl",
+      "size": 239157,
+      "sha": "8e9a120020d7d91767d3353a81f0ba382eb0864a"
+    },
+    {
+      "path": "scores/Kalliwoda,_Johann_Wenzel/String_Quartet_No.3,_Op.90/sq7384409.mxl",
+      "size": 274682,
+      "sha": "0675687c39fd696903a584556ff9ebe0c7ecd5dd"
+    },
+    {
+      "path": "scores/Koechlin,_Charles/String_Quartet_No.1,_Op.51/sq27309583.mxl",
+      "size": 264611,
+      "sha": "0e6d85a94106883399c6c3ed39d8c5c0398e7061"
+    },
+    {
+      "path": "scores/Krzyżanowska,_Halina/String_Quartet,_Op.44/sq7524617.mxl",
+      "size": 158947,
+      "sha": "43516674898cf7b57db84c652b313f764899a031"
+    },
+    {
+      "path": "scores/Lalo,_Edouard/String_Quartet,_Op.19/sq14619670.mxl",
+      "size": 371013,
+      "sha": "98d662772caf46fde2629a8ff6555ba7c67c3ec0"
+    },
+    {
+      "path": "scores/Maier,_Amanda/String_Quartet_in_A_major/sq7551068.mxl",
+      "size": 74328,
+      "sha": "23a4dc57174a64b5f60575ad070f226ca71869b1"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_A_Major/sq8818128.mxl",
+      "size": 212862,
+      "sha": "646d95c37979ad994d481bd314611375b90b0ea2"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_D_Major/sq7588853.mxl",
+      "size": 197931,
+      "sha": "aa6f2e20e3a6a78b40cac85f9fc174d6918d1292"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_D_Minor/sq7643891.mxl",
+      "size": 253927,
+      "sha": "cf065c0a3c50aa7576d26cc549af522199b406db"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_E_minor/sq7556360.mxl",
+      "size": 205308,
+      "sha": "597fc00412212bd9abaf828c671367fb7709f9da"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_F_Major/sq8915514.mxl",
+      "size": 269356,
+      "sha": "d6bedf23d178a85554722fd6b86f62f2c37dd5cc"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_G_minor,_Op.14/sq7070319.mxl",
+      "size": 26535,
+      "sha": "a3d499cbc8023f26b5378eb7ef60fc72ffae173c"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_G_minor,_Op.14/sq7082029.mxl",
+      "size": 38422,
+      "sha": "3d6a20eaf5edd90c554bd8f69e4a229c6ef70f11"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_G_minor,_Op.14/sq7095930.mxl",
+      "size": 79560,
+      "sha": "7dbbe53905375f8b3011497e3558302d7c488dbc"
+    },
+    {
+      "path": "scores/Mayer,_Emilie/String_Quartet_in_G_minor,_Op.14/sq7236909.mxl",
+      "size": 89270,
+      "sha": "8752e460bbdeda340c2fe4a1d97eebe51560c1eb"
+    },
+    {
+      "path": "scores/Mendelssohn,_Felix/String_Quartet_No.1,_Op.12/sq7224846.mxl",
+      "size": 235048,
+      "sha": "19c80da155561115363e0b82bd7b945e257350a7"
+    },
+    {
+      "path": "scores/Mendelssohn,_Felix/String_Quartet_No.2,_Op.13/sq8885571.mxl",
+      "size": 268493,
+      "sha": "9ff68bb38c8bf1b6cc526b2d9de348d61c4934d8"
+    },
+    {
+      "path": "scores/Mendelssohn,_Felix/String_Quartet_No.3,_Op.44_No.1/sq25717423.mxl",
+      "size": 355706,
+      "sha": "3775702a194724ebdb5297f3636c07eb99e08930"
+    },
+    {
+      "path": "scores/Mendelssohn,_Felix/String_Quartet_No.4_in_E_minor,_Op.44_No.2/sq8623643.mxl",
+      "size": 276061,
+      "sha": "504f5cdaf31dfa477a94bf4076c124fdbf3fe821"
+    },
+    {
+      "path": "scores/Mendelssohn,_Felix/String_Quartet_No.6_in_F_Minor,_Op.80/sq8561633.mxl",
+      "size": 232486,
+      "sha": "1c10a1ed8195bbec0e87141e6133e30117a2ce56"
+    },
+    {
+      "path": "scores/Moeran,_Ernest_John/String_Quartet_in_A_minor/sq9071492.mxl",
+      "size": 256321,
+      "sha": "6c7778a1e9c7bd421d8ef6df900f5e52a05c2653"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.14_in_G_major,_K.387_(Op._10,_No._1)/sq7103818.mxl",
+      "size": 177409,
+      "sha": "90ec5005ca1310dbe09626efd7f8df3cc08a0baa"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.15_in_D_minor,_K.421417b_(Op._10,_No._2)/sq7294793.mxl",
+      "size": 146629,
+      "sha": "0117a1b8717b29394018832d5b64c02c99bae7d3"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.16_in_E-flat_major,_K.428421b_(Op._10,_No._4)/sq7302710.mxl",
+      "size": 160378,
+      "sha": "9e49034282d0a3a223a6c63a0ba116167e7514c1"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.17_in_B-flat_major,_K.458_(Op._10,_No._3)/sq7353137.mxl",
+      "size": 174739,
+      "sha": "63c3f3a58db71289c01456e74ab6399f8f26a84b"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.18_in_A_major,_K.464_(Op._10,_No._5)/sq7070781.mxl",
+      "size": 21934,
+      "sha": "c2a9a8145f383de44d9c552b849005e979f136bd"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.18_in_A_major,_K.464_(Op._10,_No._5)/sq7075297.mxl",
+      "size": 53580,
+      "sha": "a68c51544e646f61ce100ab258dc55cb471b71fe"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.18_in_A_major,_K.464_(Op._10,_No._5)/sq7078259.mxl",
+      "size": 60971,
+      "sha": "ff2d9b9d7a55d017cb1eeb80a7575c1bec309fd4"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.18_in_A_major,_K.464_(Op._10,_No._5)/sq7093885.mxl",
+      "size": 51455,
+      "sha": "e954f97eef121613bbf3f25053dabaa5a5b9bad7"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.19_in_C_major,_K.465_(Op._10,_No._6)/sq7471661.mxl",
+      "size": 206291,
+      "sha": "22ff1b5c9fc81a49f9575f08e09de1851fd4b620"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.1_in_G_major,_K.8073f/sq15230467.mxl",
+      "size": 68298,
+      "sha": "8ed2e805dac5031b2f059c9116b0c10987edada2"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.20_in_D_major,_K.499/sq15308401.mxl",
+      "size": 283520,
+      "sha": "eb4e78b11115d2d715676637eb173e466bf41ada"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.21_in_D_major,_K.575/sq16138966.mxl",
+      "size": 159284,
+      "sha": "6b4f59bc78e3451d1c932bed439e00e7cca1a625"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.22_in_B-flat_major,_K.589/sq15730717.mxl",
+      "size": 149648,
+      "sha": "7dca246f03dbd67136990bc51bf81566a2d97be0"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.23_in_F_major,_K.590/sq15624112.mxl",
+      "size": 195179,
+      "sha": "41eacb518fdfcb91fee9101f69f30c5a66e18d39"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.2_in_D_major,_K.155134a/sq12113164.mxl",
+      "size": 72117,
+      "sha": "0d0c6a2a8998c76244c9b15a45ae305ae4d51018"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.3_in_G_major,_K.156_(K._134b)/sq22643731.mxl",
+      "size": 67092,
+      "sha": "f96317bf79fabc320eac5f9af45cc3aa1a546d9a"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.4_in_C_major,_K.157/sq9199617.mxl",
+      "size": 77153,
+      "sha": "409c4b5377822f40c37db7ad4037651aa7df7b6a"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.5_in_F_major,_K.158/sq22923826.mxl",
+      "size": 83320,
+      "sha": "cef490e35e41050e337c11cab4483fb6a9730602"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.6_in_B-flat_major,_K.159/sq23655934.mxl",
+      "size": 113068,
+      "sha": "e59ad4dd801d320d25f157f25a964af6a5df1dce"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.7_in_E-flat_major,_K.160159a/sq23739586.mxl",
+      "size": 98727,
+      "sha": "204e8953245569a25c1b0af9cddbf078a0db4c95"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.8_in_F_major,_K.168/sq31275512.mxl",
+      "size": 93782,
+      "sha": "e278eaebb72dfd68352aad3c3f21ac528b29bb36"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_No.9_in_A_major,_K.169/sq26846629.mxl",
+      "size": 108445,
+      "sha": "e53f2628e21e6208deda731381ad85fe7dfc16bc"
+    },
+    {
+      "path": "scores/Mozart,_Wolfgang_Amadeus/String_Quartet_in_C_major,_K.170/sq35524196.mxl",
+      "size": 90399,
+      "sha": "6262875636d3d889bbfcff2eadf7120e3e54d6e6"
+    },
+    {
+      "path": "scores/Müller-Hermann,_Johanna/String_Quartet,_Op.6/sq7541288.mxl",
+      "size": 200747,
+      "sha": "df5d20ae4b43f6e2eee37fc0a1b1b0d443937122"
+    },
+    {
+      "path": "scores/Nielsen,_Carl/String_Quartet_No.1,_Op.13/sq12536479.mxl",
+      "size": 248138,
+      "sha": "56d31a48beea15708bd52d2678f8c4a9a65126f6"
+    },
+    {
+      "path": "scores/Onslow,_George/String_Quartet_No.28_in_E-flat_major,_Op.54/sq34642727.mxl",
+      "size": 226505,
+      "sha": "94c3bf11b3c524668ce6b77494abf6e3abad626d"
+    },
+    {
+      "path": "scores/Ravel,_Maurice/String_Quartet_in_F_major/sq8482283.mxl",
+      "size": 293992,
+      "sha": "c6f9c7041983ec54a09d2736bfccb86044436a18"
+    },
+    {
+      "path": "scores/Reger,_Max/String_Quartet_No.1,_Op.54_No.1/sq8940236.mxl",
+      "size": 364535,
+      "sha": "32ae0b85f779a4cd4c2a626dcbcc2625ed3bff6c"
+    },
+    {
+      "path": "scores/Reger,_Max/String_Quartet_No.2,_Op.54_No.2/sq9811948.mxl",
+      "size": 417435,
+      "sha": "0ebba327c3825671012ebc3693af97968d9d2801"
+    },
+    {
+      "path": "scores/Reger,_Max/String_Quartet_No.3,_Op.74/sq26401096.mxl",
+      "size": 824652,
+      "sha": "6de66024b78ed79c562c4551ed81c04e1563c9d5"
+    },
+    {
+      "path": "scores/Reger,_Max/String_Quartet_No.4,_Op.109/sq31320671.mxl",
+      "size": 496238,
+      "sha": "a7711f242545ebb2e6acff3411f5a09fca2bb688"
+    },
+    {
+      "path": "scores/Reger,_Max/String_Quartet_No.5,_Op.121/sq26406961.mxl",
+      "size": 516693,
+      "sha": "7399c52f4057e249fd2d79e0d8883fdac023d63a"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_C_major,_Op.1_No.1/sq8437358.mxl",
+      "size": 51364,
+      "sha": "760084a3db2faf72a622234017f7716155f91364"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_C_minor,_Op.1_No.4/sq8437280.mxl",
+      "size": 41777,
+      "sha": "3120ee9fd469875936a826981c4ce8398a0244af"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_D_major,_Op.1_No.6/sq10490761.mxl",
+      "size": 66813,
+      "sha": "167e72873fc6cf95e6fa3ce4df7a87053136b0be"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_E-flat_major,_Op.1_No.2/sq8438840.mxl",
+      "size": 42737,
+      "sha": "9859520c1a991efb74b4ff922def735f439e2349"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_G_minor,_Op.1_No.3/sq8438915.mxl",
+      "size": 31388,
+      "sha": "dda41651b3839ddebe6522d2da3056a3bfd25969"
+    },
+    {
+      "path": "scores/Saint-Georges,_Joseph_Bologne/String_Quartet_in_G_minor,_Op.1_No.5/sq8438999.mxl",
+      "size": 46102,
+      "sha": "15b12b37fa25f87b75c0db03d38b3e18185e80e2"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_A_minor,_D.804,_No.13/sq29218964.mxl",
+      "size": 295440,
+      "sha": "cd1ec7a2885f4a42c558bcd89c09d2b3122920f8"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_B-flat_major,_D.36,_No.3/sq30897104.mxl",
+      "size": 212452,
+      "sha": "95a37189e533ed886dac40d326b0db5151e44c14"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_C_minor,_D.703,_No.12/sq7648382.mxl",
+      "size": 69401,
+      "sha": "80ecc62f2d84562f4a930270fc5c9e2b34ce0d1b"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_D_minor,_D.810,_No.14_(“Death_and_the_Maiden”)/sq7397765.mxl",
+      "size": 380491,
+      "sha": "1bd44e2520fe3bd72b2244fca59cba9f4a178a55"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_E-flat_major,_D.87,_No.10/sq26745994.mxl",
+      "size": 223030,
+      "sha": "562bed90f84da776a42b9fd6a1599a9bdd48622e"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_E_major,_D.353,_No.11/sq27306670.mxl",
+      "size": 260295,
+      "sha": "d25f1af0497fa858c3ccb0cf4f87bd53e14b74ec"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_G_major,_D.887,_No.15/sq17329942.mxl",
+      "size": 564423,
+      "sha": "81866182e74f74ffb867810a315b0038e4823100"
+    },
+    {
+      "path": "scores/Schubert,_Franz/String_Quartet_in_G_minor,_D.18,_No.1/sq26227081.mxl",
+      "size": 97829,
+      "sha": "aafcbdd718e5b7da2fcd24a8740e6d3dd698a6b1"
+    },
+    {
+      "path": "scores/Schulhoff,_Erwin/String_Quartet_No.1/sq8630159.mxl",
+      "size": 206899,
+      "sha": "10dee17c30396efe7736f2889384e364af078514"
+    },
+    {
+      "path": "scores/Schumann,_Robert/String_Quartet_No.1,_Op.41_No.1/sq9010547.mxl",
+      "size": 237621,
+      "sha": "b035a6f5b761e2fe034fb4b01a07383891d2b819"
+    },
+    {
+      "path": "scores/Schumann,_Robert/String_Quartet_No.2,_Op.41_No.2/sq9160476.mxl",
+      "size": 272821,
+      "sha": "82e5c2bf8a7792878c57f2fcb6aa7226c5239cd9"
+    },
+    {
+      "path": "scores/Schumann,_Robert/String_Quartet_No.3,_Op.41_No.3/sq9529900.mxl",
+      "size": 249438,
+      "sha": "9dbf0287bee28e45b63e2ab00e8b61c554f25370"
+    },
+    {
+      "path": "scores/Smetana,_Bedřich/String_Quartet_No.1/sq7483523.mxl",
+      "size": 309997,
+      "sha": "0033783be77e18e851642a18a875f887b6fab4c7"
+    },
+    {
+      "path": "scores/Smyth,_Ethel/String_Quartet_in_E_minor/sq7555331.mxl",
+      "size": 386954,
+      "sha": "ba8722353e5938357aebdcf2e61f741076839699"
+    },
+    {
+      "path": "scores/Spohr,_Louis/String_Quartet_No.1,_Op.4_No.1/sq27975730.mxl",
+      "size": 186564,
+      "sha": "540d03181b921f11dfe5be69668150b5747cf9bd"
+    },
+    {
+      "path": "scores/Stanford,_Charles_Villiers/String_Quartet_No.1,_Op.44/sq10517302.mxl",
+      "size": 315551,
+      "sha": "317ae062b6a2be18da815ed0093c6b50d4879460"
+    },
+    {
+      "path": "scores/Stenhammar,_Wilhelm/String_Quartet_No.1,_Op.2/sq9767416.mxl",
+      "size": 419144,
+      "sha": "a684cf08dd9b47327a0056023cfdc05067fb300b"
+    },
+    {
+      "path": "scores/Stenhammar,_Wilhelm/String_Quartet_No.4/sq26531671.mxl",
+      "size": 480164,
+      "sha": "b9c6ea2414d7865b9e271f581b2d1b5e3f380afd"
+    },
+    {
+      "path": "scores/Strauss,_Richard/String_Quartet_in_A_major,_Op.2/sq9608209.mxl",
+      "size": 268148,
+      "sha": "b33a89bde7d2ff4f20fba5c2f770ff7254d2f487"
+    },
+    {
+      "path": "scores/Suk,_Josef/String_Quartet_No.1,_Op.11/sq22759075.mxl",
+      "size": 460698,
+      "sha": "427bfea9a831a1078a7be2a712ac53e1713e0345"
+    },
+    {
+      "path": "scores/Tchaikovsky,_Pyotr_Ilyich/String_Quartet_No.1,_Op.11/sq11738245.mxl",
+      "size": 333129,
+      "sha": "4034c828bd706fc31aeb02da55fb04d7403e5248"
+    },
+    {
+      "path": "scores/Verdi,_Giuseppe/String_Quartet/sq22948888.mxl",
+      "size": 308418,
+      "sha": "d589d49ce5e9eb014a688628405fda40437a8349"
+    },
+    {
+      "path": "scores/Vieuxtemps,_Henri/String_Quartet_No.1,_Op.44/sq13541194.mxl",
+      "size": 468334,
+      "sha": "e1f9c9207a2eff66f4edf903d3a4f13da59a1641"
+    },
+    {
+      "path": "scores/Viotti,_Giovanni_Battista/String_Quartet_in_E_minor,_W_2a.2/sq11246134.mxl",
+      "size": 270358,
+      "sha": "6318e3de589e753e66ab393d81f69c7028270d1c"
+    },
+    {
+      "path": "scores/Viotti,_Giovanni_Battista/String_Quartet_in_G_minor,_W_2a.1/sq11572051.mxl",
+      "size": 199313,
+      "sha": "3f338d3dcf18518ff16e2404f7b8f598f57fde03"
+    },
+    {
+      "path": "scores/Wolf,_Hugo/Italian_Serenade/sq8812200.mxl",
+      "size": 116552,
+      "sha": "9242db2ad2eccb5dff1f28026590f4a98e7b34b3"
+    },
+    {
+      "path": "scores/Wolf,_Hugo/String_Quartet/sq8823783.mxl",
+      "size": 461339,
+      "sha": "1b8d9eb37ed7b1da68c78175d2e678484a0294c7"
+    },
+    {
+      "path": "scores/Zemlinsky,_Alexander_von/String_Quartet_No.1,_Op.4/sq8944152.mxl",
+      "size": 309894,
+      "sha": "9e4390a96e171ca76a2505d00c90ab2c024d1fe2"
+    },
+    {
+      "path": "scores/Zemlinsky,_Alexander_von/String_Quartet_No.2,_Op.15/sq10439083.mxl",
+      "size": 520685,
+      "sha": "0c6ac6eb7a6aec6dde6248f79d46a08b42d4807f"
+    },
+    {
+      "path": "scores/Zemlinsky,_Alexander_von/String_Quartet_No.3,_Op.19/sq26269501.mxl",
+      "size": 311049,
+      "sha": "68439a697cda2aee5863b853916ca207156a95d0"
+    }
+  ]
+}
