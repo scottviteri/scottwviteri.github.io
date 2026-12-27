@@ -1,7 +1,7 @@
 // One isolated worker owns weights, inference and short-lived note state.
 // The optional Cache Storage entry contains only verified public weight files.
 'use strict';
-importScripts('../music.js?v=7', '../harmony.js?v=8', 'network.js?v=4', 'line.js?v=8', 'session.js?v=4');
+importScripts('../music.js?v=7', '../harmony.js?v=8', 'network.js?v=4', 'line.js?v=10', 'continuation.js?v=10', 'session.js?v=10');
 let active,
   scheduled = false,
   started = false,
@@ -96,7 +96,7 @@ async function load(cacheName) {
     offset += part.bytes;
   }
   if (offset !== SkyNetwork.bytes) throw Error('Missing weights');
-  active = SkySession.session(network());
+  active = SkySession.session(network(), {singleTrack: true});
   postMessage({ready: true, cached, saved: !!cache});
 }
 

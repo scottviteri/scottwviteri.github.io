@@ -4,7 +4,11 @@ const SkySession = (() => {
   'use strict';
   const network = typeof require === 'function' ? require('./network.js') : SkyNetwork;
   const music = typeof require === 'function' ? require('./line.js') : SkyLine;
-  function session(net) {
+  const continuation = typeof require === 'function' ? require('./continuation.js') : SkyContinuation;
+  // The published listening examples used separate piano and celesta parts.
+  // A live hand-off is one continuous piano part, with density left open.
+  function session(net, {singleTrack = false} = {}) {
+    if (singleTrack) net.condition([0], 0);
     let start, score, base, through, hidden, draft, high;
     function reset() {
       net.clear();
@@ -18,7 +22,7 @@ const SkySession = (() => {
       if (start === null) start = base = through = from;
       if (from < base || from > base + score.length) throw Error('Non-contiguous score');
       score.length = from - base;
-      for (const note of notes) score.push(note);
+      for (const note of notes) score.push(singleTrack && note[4] !== 0 ? [...note.slice(0, 4), 0] : note);
       if (score.length > network.windowSize) {
         base += score.length - network.windowSize;
         score = score.slice(-network.windowSize);
@@ -33,7 +37,9 @@ const SkySession = (() => {
       if (draft) plan(draft.id, draft.input);
     }
     function plan(id, input) {
-      draft = {id, input, line: music.line(input), count: 0};
+      const follow = singleTrack && input.response !== 'free' && score.length;
+      const line = follow ? continuation.line(input) : music.line(input, singleTrack ? 0 : 8);
+      draft = {id, input, line, count: 0};
     }
     function cancel() {
       draft = null;

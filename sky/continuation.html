@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#071e1b">
+  <title>Finish the phrase · Now You Be the Sky</title>
+  <meta name="description" content="Hear how MusicAr-L continues the same unfinished melody with two different ways of choosing the next note.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="memory.css?v=4">
+  <script defer src="music.js?v=7"></script>
+  <script defer src="continuation-example.js?v=10"></script>
+  <script defer src="memory.js?v=10"></script>
+</head>
+<body>
+  <main>
+    <nav><a href="./"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg>Play the garden</a>
+      <span>Now You Be the Sky</span></nav>
+    <div class="intro">
+      <h1>Finish the phrase</h1>
+      <p>A melody repeats twice, then breaks off six notes into the next round. The violet notes are the same in both takes. Listen for where MusicAr-L goes in gold.</p>
+    </div>
+    <div class="controls">
+      <button id="both" class="listen" disabled><span class="icon"></span><span id="play-label">Play both</span></button>
+      <fieldset><legend>How much to play</legend>
+        <label><input type="radio" name="extent" value="short" checked><span>Last six</span></label>
+        <label><input type="radio" name="extent" value="long"><span>Full phrase</span></label>
+      </fieldset>
+    </div>
+    <div id="lines">
+      <button class="line" id="low" disabled aria-label="Play A, the earlier version">
+        <span class="caption"><span class="icon"></span>A <span>Earlier version</span></span>
+        <svg aria-hidden="true"></svg><span class="notes"></span>
+      </button>
+      <button class="line" id="high" disabled aria-label="Play B, Continue">
+        <span class="caption"><span class="icon"></span>B <span>Continue</span></span>
+        <svg aria-hidden="true"></svg><span class="notes"></span>
+      </button>
+    </div>
+    <p id="now" role="status">Choose Full phrase to hear what came before.</p>
+    <details>
+      <summary>What changed between takes?</summary>
+      <p>Both takes use the same 38 written notes, the same MusicAr-L weights and the garden’s Melody setting. You can hear these saved results without downloading the model.</p>
+      <p>In A, the garden asked for a different instrument, treated the listening pause as part of the rhythm and sampled notes with extra rules. The reply had 2.1 seconds to play.</p>
+      <p>In B, the model continues a single part. The garden takes the highest-ranked playable choice at each step and gives the reply more time. The two flowers still sound different.</p>
+      <p>On this repeating example B follows the pattern for 16 more notes, down to the model’s 20 ms timing steps. With a less predictable phrase, several different continuations can be plausible.</p>
+      <p>Try <b>MusicAr-L → Duet → Continue</b> in the <a href="./">garden</a>. Choose <b>Melody</b> to hear just the line.</p>
+      <p class="credit"><a href="https://huggingface.co/Dimitri-206265/musicar-L" rel="noopener noreferrer" target="_blank">MusicAr-L</a> by Dmytro Hilei · <a href="https://github.com/scottviteri/scottwviteri.github.io/blob/main/_studio/sky-model/large/continuation.cjs" rel="noopener noreferrer" target="_blank">Reproduce the comparison</a></p>
+    </details>
+  </main>
+</body>
+</html>

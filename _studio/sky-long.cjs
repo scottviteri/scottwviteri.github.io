@@ -141,6 +141,7 @@ async function verify(browser) {
     const input = await p.evaluate(() => sends.filter(s => s.large && s.data.input).at(-1).data.input);
     assert.deepEqual(input.keys, [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]);
     assert.equal(input.scaleSize, 7);
+    assert.equal(input.response, 'continue');
     await p.waitForTimeout(210);
     await image('first-answer');
     await heard('Your turn');
@@ -178,7 +179,12 @@ async function verify(browser) {
     await tap('#garden');
     await heard('leads');
     await p.waitForTimeout(100);
-    const second = await p.evaluate(() => received.filter(x => x.done).at(-1));
+    // A streamed reply can already be playing while later notes are
+    // being predicted. Inspect this turn's draft before interrupting it.
+    const second = await p.evaluate(() => {
+      const id = sends.filter(s => s.large && s.data.input).at(-1).data.id;
+      return received.filter(x => x.id === id && x.notes).at(-1);
+    });
     assert.equal(second.context, 6 + first.notes.length + 1);
     await tap('#garden');
     await tap('#play');

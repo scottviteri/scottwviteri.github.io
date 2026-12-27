@@ -108,7 +108,7 @@ const SkyChoice = (() => {
       select.dataset.state = 'loading';
       progress(0);
       try {
-        const task = (worker = new Worker('large/worker.js?v=8'));
+        const task = (worker = new Worker('large/worker.js?v=10'));
         remove.hidden = true;
         task.onmessage = ({data}) => {
           if (task !== worker) return;

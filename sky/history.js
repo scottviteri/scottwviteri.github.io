@@ -37,7 +37,7 @@ const SkyHistory = (() => {
           e.key,
           e.velocity,
           clamp(Math.round(e.duration / 20), 1, 511),
-          clamp(Math.round(dt / 20), 0, 511),
+          e.entrance ?? clamp(Math.round(dt / 20), 0, 511),
           e.flower ? 8 : 0,
         ]);
       }
@@ -48,14 +48,16 @@ const SkyHistory = (() => {
       const ids = [];
       let at = events.length;
       const velocity = clamp(Math.round(18 * strength), 4, 28);
-      for (const {pitch, t, duration} of list) {
+      for (const {pitch, t, duration, entrance} of list) {
         const id = ++serial;
         ids.push(id);
         let i = events.length;
         while (i && events[i - 1].t > t) i--;
         // Keep the contour in scale degrees for motif recall, and the
         // pitch actually heard for later syncs to the transformer.
-        events.splice(i, 0, {pitch, key: music.midi(pitch), t, duration, flower, velocity, id});
+        // A generated first gap belongs to the model's musical time.
+        // Keep the actual time for playback, interruptions and recall.
+        events.splice(i, 0, {pitch, key: music.midi(pitch), t, duration, flower, velocity, id, entrance});
         at = Math.min(at, i);
         total++;
       }

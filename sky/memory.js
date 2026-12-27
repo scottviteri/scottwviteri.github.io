@@ -4,6 +4,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const buttons = [$('low'), $('high')];
+  const titles = buttons.map(b => b.getAttribute('aria-label'));
+  const continuation = typeof SkyPrompt !== 'undefined';
+  const replyAt = continuation ? SkyPrompt.length : 40;
+  const pickup = continuation ? replyAt - 6 : 36;
   const plots = buttons.map(b => b.querySelector('svg'));
   const labels = ['A', 'B'];
   const both = $('both'),
@@ -17,7 +21,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tracks = [];
   const long = () => document.querySelector('input:checked').value === 'long';
-  const first = () => (long() ? 0 : 36);
+  const first = () => (long() ? 0 : pickup);
   let turn, frame, playing, start, next;
 
   function element(parent, name, attrs) {
@@ -33,9 +37,11 @@
       const line = SkyExamples[index];
       const from = line[first()][0],
         end = line.at(-1)[0] + line.at(-1)[2];
-      const radius = long() ? Math.min(3.5, w / 230) : Math.min(5, w / 65);
-      const x = t => 10 + ((w - 20) * (t - from)) / (end - from);
-      const y = d => h / 2 - ((d - (long() ? 0 : 1)) * (h - 25)) / (long() ? 13 : 8);
+      const radius = long() ? Math.min(3.5, w / 180) : Math.min(5, w / (continuation ? 96 : 65));
+      const axisEnd = continuation ? Math.max(...SkyExamples.map(s => s.at(-1)[0] + s.at(-1)[2])) : end;
+      const x = t => 10 + ((w - 20) * (t - from)) / (axisEnd - from);
+      const y = d => continuation ? h / 2 - ((d - 2) * (h - 25)) / 7 :
+        h / 2 - ((d - (long() ? 0 : 1)) * (h - 25)) / (long() ? 13 : 8);
       svg.replaceChildren();
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       for (const d of [-4, -2, 0, 2, 4, 6])
@@ -79,7 +85,7 @@
       const cursor = element(svg, 'line', {class: 'cursor', x1: -10, x2: -10, y1: 3, y2: h - 3});
       tracks[index] = {from, end, x, dots, cursor};
       buttons[index].querySelector('.notes').textContent = line
-        .slice(40)
+        .slice(replyAt)
         .map(n => SkyMusic.name(n[1]))
         .join('   ');
     });
@@ -92,16 +98,17 @@
     $('play-label').textContent = 'Play both';
     buttons.forEach((button, i) => {
       button.classList.remove('on');
-      button.setAttribute(
-        'aria-label',
-        'Play ' + labels[i] + (i ? ' with the high opening' : ' with the low opening')
-      );
+      button.setAttribute('aria-label', titles[i]);
       tracks[i].dots.forEach(({group}) => group.classList.remove('active'));
       tracks[i].cursor.setAttribute('transform', 'translate(0 0)');
     });
   }
   function stop() {
     reset();
+    if (continuation) {
+      now.textContent = long() ? 'The 38 notes in violet are identical.' : 'Choose Full phrase to hear what came before.';
+      return;
+    }
     now.textContent = long()
       ? 'The openings differ. The next 24 notes match.'
       : 'Choose Full duets to hear both openings.';
@@ -137,9 +144,9 @@
     const status =
       labels[turn] +
       ' · ' +
-      (t >= line[40][0]
+      (t >= line[replyAt][0]
         ? 'The flower answers'
-        : t >= line[36][0]
+        : t >= line[pickup][0]
           ? 'Same last call'
           : t >= line[16][0]
             ? 'Same middle'

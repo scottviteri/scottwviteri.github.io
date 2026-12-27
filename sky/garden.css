@@ -443,10 +443,10 @@ dialog .actions { display: flex; align-items: center; justify-content: space-bet
 }
 .openers input:focus-visible + span { outline: 2px solid var(--honey); outline-offset: 2px; }
 .openers input:checked + span { color: #ecd9ff; background: #ce8ffd1c; border-color: #e1c2ff88; }
-#opener-help, #harmony-help { font-size: 14px; }
-#harmony-row { display: flex; align-items: center; justify-content: space-between; color: var(--paper); margin-top: 16px; }
-#harmony { color: #e4cbff; font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #e4cbff55; border-radius: 8px; }
-#harmony-help { margin-top: 6px; }
+#opener-help, #harmony-help, #response-help { font-size: 14px; }
+#harmony-row, #response-row { display: flex; align-items: center; justify-content: space-between; color: var(--paper); margin-top: 16px; }
+#harmony, #response { color: #e4cbff; font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #e4cbff55; border-radius: 8px; }
+#harmony-help, #response-help { margin-top: 6px; }
 #session { padding-block: 7px 12px; margin-top: 16px; border-block: 1px solid #badccd33; }
 #session .actions { margin: 0; }
 #session p, .model-credit, #storage-model, #last-partner, #reading { font-size: 14px; color: #b5c9c2; }
@@ -547,6 +547,8 @@ kbd:first-child { margin: 0; }
   #partners :is(#free-opening,#loop-opening) { grid-area: 2/1/4/2; }
   #harmony-row { grid-area: 2/2; margin-top: 6px; }
   #harmony-help { grid-area: 3/2; }
+  #response-row { grid-area: 4/1; margin-top: 6px; }
+  #response-help { grid-area: 4/2; align-self: center; }
   #partners p { font-size: 13px; }
   #partners legend { margin-bottom: 4px; }
   #tuning { width: min(644px,94vw); }

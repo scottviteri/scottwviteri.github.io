@@ -160,6 +160,10 @@
   function question(now, source, voice, room = 2100, learned = null) {
     const notes = learned || SkyDuet.question(source, room, loop?.beat);
     player.announce(learned);
+    return playNotes(now, voice, notes);
+  }
+
+  function playNotes(now, voice, notes) {
     const flowerPos = toScreen(flowers[voice], scene.portrait);
     const sign = direction();
     const step = garden.clientHeight / 15;
@@ -167,7 +171,7 @@
     // Each phrase unfurls from its own flower toward the drop. The height
     // of every moving pearl matches the pitch the player can answer with.
     let end = now;
-    notes.forEach(({pitch, offset, duration, bend, strength}, i) => {
+    notes.forEach(({pitch, offset, duration, bend, strength, entrance}, i) => {
       const x = flowerPos.x * scene.fit * sign * (1 - i / notes.length) + Math.sin(i*1.8)*width*.075;
       const y = -pitch * step;
       const point = (dx, dy) => toPaper((x+dx)/scene.fit, (y+dy)/scene.fit, scene.portrait);
@@ -177,7 +181,7 @@
         add(line, point(bend*width*.07*u, Math.sin(Math.PI*u)*step*.36), pitch, u*duration, true);
       }
       finish(line, duration);
-      strokeAt(line, now + offset, voice, true, false, strength);
+      strokeAt(line, now + offset, voice, true, false, strength).entrance = entrance;
       end = Math.max(end, now + offset + duration);
     });
     return end;
@@ -194,7 +198,11 @@
   function answer(now) {
     answerAt = 0;
     if (!duet || !memory.length) return;
-    const learned = player.take(exchanges % 2 ? 'answer' : 'lead');
+    const learned = player.take(exchanges % 2 ? 'answer' : 'lead', notes => {
+      if (!partner || partner.start !== now || now + notes[0].offset < performance.now()) return false;
+      partner.end = Math.max(partner.end, playNotes(now, partner.voice, notes));
+      return true;
+    });
     if (learned) {
       const voice = 1-flower(memory[0].line.path[0], direction());
       const leadAt = exchanges++ % 2 === 0 ? now : Infinity;
@@ -621,13 +629,21 @@
     const dialog = $('partners');
     const opener = () => dialog.querySelector('input[name=opener]:checked').value;
     function describeOpener() {
+      const follow = player.selected() && $('response').value !== 'free';
+      $('response-row').hidden = $('response-help').hidden = !player.selected();
+      text($('response-help'), {
+        continue: 'Follow your phrase with the most likely timing and notes in your scale.',
+        vary: 'Follow the predicted rhythm and explore other likely notes.',
+        free: 'Take more chances with both melody and rhythm.',
+      }[$('response').value]);
       text($('opener-help'), {
         either: 'A coin toss decides who plays first. Then take turns.',
         me: 'Play a phrase. The flower answers when you pause.',
         flower: 'The flower plays first. Listen, then play your reply.',
       }[opener()]);
       text($('harmony-help'), {
-        auto: 'Light harmony for a melody, fuller chords when you play several notes together.',
+        auto: follow ? 'The model decides when notes sound together.' :
+          'Light harmony for a melody, fuller chords when you play several notes together.',
         chords: 'The flower weaves three-note chords into its melody.',
         melody: 'The flower plays one line at a time.',
       }[$('harmony').value]);

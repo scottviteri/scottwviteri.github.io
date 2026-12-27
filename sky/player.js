@@ -10,22 +10,35 @@ const SkyPlayer = (() => {
     let worker,
       sequence = 0,
       waiting = null,
+      streaming = null,
       last = [],
       source = null;
     const enabled = () => select.value !== 'original';
     const history = SkyHistory.session(sync => {
-      choice.send({sync});
+      // Sending an edit while the decoder is still completing a reply
+      // rewinds its draft. Commit the audible prefix together at the end.
+      if (streaming) streaming.from = Math.min(streaming.from, sync.from);
+      else choice.send({sync});
       describeMemory();
     });
     const choice = SkyChoice.attach(
       select,
       history,
       result => {
+        if (streaming?.id === result.id) {
+          const extra = result.notes.slice(streaming.count);
+          streaming.count = result.notes.length;
+          if (extra.length && !streaming.extend(extra)) cancel();
+          else if (result.done) finishStream();
+          return;
+        }
         if (!waiting?.large || result.id !== waiting.id) return;
         waiting.proposal = result.notes;
+        waiting.done = result.done;
         if (result.done) finish();
       },
       () => {
+        streaming = null;
         if (waiting) waiting.large = false;
         if (waiting?.small || !worker) finish();
       }
@@ -37,7 +50,16 @@ const SkyPlayer = (() => {
       $('forget').disabled = !count;
       $('last-partner').textContent = source ? 'Last reply · ' + labels[source] : '';
     }
+    function finishStream() {
+      const from = streaming.from;
+      streaming = null;
+      if (Number.isFinite(from)) choice.send({sync: history.delta(from)});
+    }
     function cancel() {
+      if (streaming) {
+        choice.send({cancel: true});
+        finishStream();
+      }
       if (waiting) {
         clearTimeout(waiting.timer);
         clearTimeout(waiting.launch);
@@ -78,6 +100,7 @@ const SkyPlayer = (() => {
       const events = (stroke.events ||= flatten([{line: stroke.line, offset: stroke.start}]));
       while (events.length && events[0].t <= now) {
         const e = events.shift();
+        if (stroke.entrance !== undefined) e.entrance = stroke.entrance;
         [stroke.latest] = history.add([e], true, stroke.strength);
         last.push(e.pitch);
         if (last.length > 16) last.shift();
@@ -122,17 +145,27 @@ const SkyPlayer = (() => {
       if (waiting.large) {
         // Feed the history immediately but avoid drafting an entire reply
         // between every two fast taps. Never hold up the next downbeat.
+        const response = $('response').value;
+        // A longer call can earn a longer turn. Leave the loop clock and
+        // the concurrent Quartet fallback on their original budgets.
+        const span = current.reduce((end, n) => Math.max(end, n.t + n.duration), 0);
+        const room = loop || response === 'free' ? input.room : Math.min(8000, Math.max(2100, span));
         const delay = label === 'invite' || label === 'loop' ? 0 : 145;
         waiting.launch = setTimeout(() => {
-          if (waiting?.id === id) choice.send({input, id});
+          if (waiting?.id === id) choice.send({input: {...input, response, room}, id});
         }, delay);
       } else if (!worker) finish();
     }
-    function take(label) {
+    function take(label, extend) {
       const plan = enabled() && waiting?.label === label ? waiting : null;
       const notes = plan?.proposal || plan?.small || null;
       source = plan?.proposal ? 'musicar' : plan?.small ? 'quartet' : 'original';
-      cancel();
+      // Let a slow device finish the same phrase as it plays. Only notes
+      // arriving ahead of their onsets may join it. A touch cancels both.
+      if (plan?.proposal && !plan.done && extend) {
+        streaming = {id: plan.id, count: notes.length, extend, from: Infinity};
+        waiting = null;
+      } else cancel();
       describeMemory();
       return notes;
     }

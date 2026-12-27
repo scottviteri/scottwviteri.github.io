@@ -8,7 +8,7 @@ const SkyLine = (() => {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const range = (a, b) => Array.from({length: 1 + b - a}, (_, i) => a + i);
 
-  function line(input) {
+  function line(input, program = 8) {
     // The worker has its own realm. Use the exact keys from this turn,
     // including custom scales, for both pitch logits and token feedback.
     const keys = input.keys || music.scale.keys;
@@ -52,7 +52,7 @@ const SkyLine = (() => {
       const last = melody[i - 1];
       let offset = adding ? last.offset : 0;
       const token = net.sample(hidden, (name, logits, partial) => {
-        if (name === 'program') return 8;
+        if (name === 'program') return program;
         if (name === 'delta_time') {
           // The first attack belongs to the live clock. Later attacks
           // follow the network. Coalesce nearby 20 ms bins on a loop.
