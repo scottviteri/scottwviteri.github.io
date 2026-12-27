@@ -46,6 +46,7 @@ node _studio/shadows.cjs
 node _studio/aftergrowth.cjs
 node _studio/hotel.cjs
 node _studio/murmur.cjs
+node _studio/sky.cjs
 ```
 
 The browser checks also need the Playwright package and Chromium. With the local server running, run the following commands from a second terminal. Set `CHROMIUM_PATH` and `CHROMIUM_BIN` if you use a system copy of Chromium. Omit them to use Playwright’s installed browser.

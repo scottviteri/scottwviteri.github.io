@@ -121,20 +121,51 @@ async function sky(browser){
   await p.tap('#directory');
   await p.tap('#all a[href="sky/"]');
   await p.waitForURL(url('sky/'));
-  await p.locator('#garden img').evaluate(img=>img.decode());
+  await p.waitForSelector('body.ready');
+  assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
   const touch=await p.context().newCDPSession(p);
+  const fingers=(type,...touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const surface=p.locator('#garden canvas');
   for(const [width,height] of [[820,1180],[1180,820],[390,844]]){
     await p.setViewportSize({width,height});
-    await p.waitForFunction(()=>document.querySelector('#garden img').getBoundingClientRect().width<=innerWidth);
+    await p.waitForFunction(()=>document.querySelector('#garden canvas').width===innerWidth*devicePixelRatio);
     await p.tap('#garden');
     await until(p,'#position','The lantana is below.');
-    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width/2,y:height/2}]});
+    await fingers('touchStart',{x:width/2,y:height/2});
     await until(p,'#position','The lantana is below. The drop is magnified.');
-    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await fingers('touchEnd');
     await until(p,'#position','The lantana is below.');
     await p.tap('#garden');
     await until(p,'#position','The daisy is below.');
   }
+  await p.tap('#help');await p.waitForSelector('#guide[open]');
+  await p.tap('#dismiss');
+  await p.tap('#sound');assert.equal(await p.getAttribute('#sound','aria-pressed'),'true');
+  const box=await surface.boundingBox();
+  const x=box.x+box.width/2, y=box.y+box.height/2;
+  await fingers('touchStart',{id:1,x:x-70,y:y+90},{id:2,x:x+70,y:y-90});
+  for(let i=1;i<=6;i++){
+    await fingers('touchMove',{id:1,x:x-70+i*6,y:y+90-i*13},{id:2,x:x+70+i*5,y:y-90+i*8});
+  }
+  await fingers('touchEnd');
+  await until(p,'#play span','Stop');
+  await p.waitForSelector('#score:visible');
+  await check(p,'#position','The daisy is below.');
+  await until(p,'#play span','Replay');
+  await p.tap('#loop');
+  assert.equal(await p.getAttribute('#loop','aria-pressed'),'true');
+  await until(p,'#play span','Stop');
+  await p.tap('#turn');await until(p,'#position','The lantana is below.');
+  await p.tap('#play');
+  assert.equal(await p.getAttribute('#loop','aria-pressed'),'false');
+  await p.tap('#dive');await until(p,'#dive span','Return');
+  await fingers('touchStart',{x,y});
+  await fingers('touchMove',{x,y:y-90});
+  await fingers('touchEnd');
+  await check(p,'#position','The lantana is below. The drop is magnified.');
+  await p.keyboard.press('Escape');
+  await until(p,'#position','The lantana is below.');
+  await p.keyboard.press('s');assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
   await p.focus('header a');
   await p.keyboard.press('Enter');
   await p.waitForSelector('#sky.active');
