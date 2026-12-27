@@ -13,6 +13,7 @@ Explore independent worlds from the illustrated homepage. Use the arrow keys, sw
 | [Aftergrowth](https://scottwviteri.com/aftergrowth/) | Change a single instruction and compare two generations of a growing colony. |
 | [The Last Hotel](https://scottwviteri.com/hotel/) | Leave a message for the next guest. You have five minutes. |
 | [Murmur](https://scottwviteri.com/murmur/) | Call a flock of 347 birds across two browser windows or split one screen. |
+| [Now You Be the Sky](https://scottwviteri.com/sky/) | Tap to turn the garden over. Hold to look inside the drop. |
 
 The homepage reads its catalog from the articles in [index.html](index.html). Each destination occupies its own folder and runs without a build step. The [studio guide](_studio/README.md) explains how to add a world, preview the site and run the model and browser tests. The [illustration log](_studio/plates.md) records the prompts for the homepage and hotel.
 

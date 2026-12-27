@@ -30,6 +30,15 @@ main{height:auto;isolation:isolate;touch-action:pan-y pinch-zoom}
 article{display:flex;align-items:center;padding:0 calc(var(--edge) + 2.2vw);--shade:5,16,22;isolation:isolate}
 .ready article{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .65s}
 .ready article.active{opacity:1;pointer-events:auto;z-index:1}
+#sky{--shade:5,26,24}
+#sky .plate{object-position:50% 50%}
+@media (min-width:761px) and (min-aspect-ratio:10/12){
+ #sky::before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(90deg,rgba(var(--shade),.75),rgba(var(--shade),.68) 30%,transparent 53%)}
+ #sky h2 em{display:block}
+}
+@media (max-width:760px),(max-aspect-ratio:10/12){
+ #sky h2{font-size:clamp(34px,min(11vw,6.8svh),70px)}
+}
 #murmur{--shade:16,9,26}#undertow{--shade:5,12,25}#estuary{--shade:4,20,20}#aftergrowth{--shade:4,19,12}#umbra{--shade:5,12,29}#hotel{--shade:22,6,15}
 .plate,article::after{position:absolute;inset:0;width:100%;height:100%;z-index:-2;user-select:none;pointer-events:none}
 .plate{object-fit:cover;object-position:64% 50%}
@@ -159,10 +168,16 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #tabs.many{overflow:auto;scrollbar-width:thin;scrollbar-color:#d9bd85 transparent}
-.many .tab{flex:0 0 max(14vw,174px);margin-bottom:5px}
+.many .tab{flex:1 0 auto;margin-bottom:5px}
 .many .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96%}
 .commands [hidden]{display:none}
-@media (max-width:760px),(max-aspect-ratio:10/12){.many .tab{flex:0 0 50px}}
+@media (max-width:970px),(max-aspect-ratio:10/12),(max-height:610px){
+ .many .tab{flex:1 0 44px}
+}
+@media (min-width:971px) and (max-width:1370px) and (min-height:611px) and (min-aspect-ratio:10/12){
+ .many .tab{flex:1 0 84px;flex-direction:column;align-self:stretch;justify-content:flex-start;gap:6px;padding:6px 0 12px}
+ .many .tab-label{max-width:94%;font-size:15px;white-space:normal;line-height:1.06;text-wrap:balance}
+}
 /* Leave extra room for the longer titles and darken the edge of the plates under text. */
 @media (min-width:1181px) {
  .tab{flex:1 1 auto;gap:.48em;font-size:clamp(15px,1.21vw,25px)}

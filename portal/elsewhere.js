@@ -11,6 +11,7 @@
     umbra: '<path d="m24 3 18 10v21L24 45 6 34V13L24 3zm0 21L6 13m18 11 18-11M24 24v21M6 34l18-10 18 10M15 8l18 11v21M15 40V19L33 8"/>',
     aftergrowth: '<path d="M24 44V17m0 14L9 20m15 16 15-13M24 24 15 12m9 12 8-13M13 23l-1-8m5 11-11-1m27 3 1-11m-4 14 11-2M24 18V8m-5 9-7-5m19 2 6-4M24 39l-9 3m9-3 9 3"/><circle cx="24" cy="6" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="40" cy="21" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="33" cy="9" r="2"/>',
     murmur: '<path d="M3 12q12 0 16 10Q22 9 38 7M20 28q9-1 14 5 2-9 12-12M5 35q6-1 10 5 3-7 10-8"/>',
+    sky: '<circle cx="24" cy="24" r="5"/><ellipse cx="24" cy="24" rx="6" ry="21"/><ellipse cx="24" cy="24" rx="6" ry="21" transform="rotate(45 24 24)"/><ellipse cx="24" cy="24" rx="6" ry="21" transform="rotate(90 24 24)"/><ellipse cx="24" cy="24" rx="6" ry="21" transform="rotate(135 24 24)"/>',
     hotel: '<path d="M4 42h40M9 42V21a15 15 0 0 1 30 0v21M14 42V21a10 10 0 0 1 20 0v21M22 42V28a4 4 0 1 1 4 0v14M24 6V2M7 7l5 5M41 7l-5 5M5 21h9m20 0h9"/>'
   };
   const arrow = '<svg class="arrow" viewBox="0 0 32 22" aria-hidden="true"><path d="M1 11h29M21 2l9 9-9 9"/></svg>';

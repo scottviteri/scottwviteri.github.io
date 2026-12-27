@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const root=new URL(process.env.ELSEWHERE_BASE||'http://127.0.0.1:8779/');
 const url=path=>new URL(path,root).href;
-const worlds=['orrery','undertow','estuary','umbra','aftergrowth','hotel','murmur'];
+const worlds=['orrery','undertow','estuary','umbra','aftergrowth','hotel','murmur','sky'];
 const heading=async p=>(await p.locator('article.active').getAttribute('id'));
 const val=(p,s)=>p.locator(s).textContent();
 const check=async (p,s,text)=>assert.equal((await val(p,s)).trim(),text,s);
@@ -113,6 +113,31 @@ async function extension(browser){
     await click(p,'article.active a.enter');await p.waitForURL(url('test-5/'));
     await click(p,'a');await p.waitForSelector('#test-5.active');await visible();
   }
+  await done();
+}
+async function sky(browser){
+  const {p,done}=await page(browser,{viewport:{width:820,height:1180},hasTouch:true,isMobile:true});
+  await p.goto(url(''));
+  await p.tap('#directory');
+  await p.tap('#all a[href="sky/"]');
+  await p.waitForURL(url('sky/'));
+  await p.locator('#garden img').evaluate(img=>img.decode());
+  const touch=await p.context().newCDPSession(p);
+  for(const [width,height] of [[820,1180],[1180,820],[390,844]]){
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(()=>document.querySelector('#garden img').getBoundingClientRect().width<=innerWidth);
+    await p.tap('#garden');
+    await until(p,'#position','The lantana is below.');
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width/2,y:height/2}]});
+    await until(p,'#position','The lantana is below. The drop is magnified.');
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await until(p,'#position','The lantana is below.');
+    await p.tap('#garden');
+    await until(p,'#position','The daisy is below.');
+  }
+  await p.focus('header a');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('#sky.active');
   await done();
 }
 async function tour(browser){
@@ -248,7 +273,7 @@ async function orrery(browser){
     args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader','--disable-background-networking','--disable-audio-output']});
   const selected=process.argv.slice(2);
   try{
-    for(const test of [portal,extension,umbra,aftergrowth,hotel,orrery,murmur,tour]){
+    for(const test of [portal,extension,umbra,aftergrowth,hotel,orrery,murmur,sky,tour]){
       if(selected.length&&!selected.includes(test.name))continue;
       try{await test(browser);console.log('PASS',test.name);}
       catch(err){console.error('FAIL',test.name,err);process.exitCode=1;}

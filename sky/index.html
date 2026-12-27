@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071513">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Which flower is watering the other? Turn a garden around a single drop of water.">
+<meta property="og:title" content="Now You Be the Sky">
+<meta property="og:image" content="https://scottwviteri.com/sky/garden.png">
+<title>Now You Be the Sky</title>
+<style>
+  :root { color-scheme: dark; background: #071513; }
+  body { margin: 0; overflow: hidden; }
+  header { position: fixed; inset: 0 0 auto; padding: env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #c2d1c9;
+    font: 14px/1.3 system-ui, sans-serif; background: #071513; z-index: 1; }
+  header a { display: flex; align-items: center; gap: 7px; min-height: 44px; color: #fff3d9; text-decoration: none; }
+  header a:hover,header a:focus-visible { color: #ffd486; }
+  header span { text-align: right; }
+  @media (max-width: 480px) { header { font-size: 12px; } }
+  #garden { border: none; padding: 0; margin: 0; display: block; position: fixed;
+    inset: calc(44px + env(safe-area-inset-top)) 0 0; width: 100%; height: calc(100% - 44px - env(safe-area-inset-top)); overflow: hidden; border-radius: 0; cursor: pointer;
+    background: radial-gradient(ellipse at center, #132923 0, #091817 70%, #05100f 100%);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #garden:focus-visible { outline: 2px solid #c1dbcc; outline-offset: -4px; }
+  img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .ready img { position: absolute; top: 50%; left: 50%; max-width: none;
+    width: 1536px; height: 1024px; transform-origin: 0 0; }
+  #garden.looking { cursor: zoom-out; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+  @page { size: 6in 4in; margin: 0; }
+  @media print {
+    :root, body { background: white; height: 4in; width: 6in; }
+    #garden { position: static; display: block; width: 6in; height: 4in; outline: none; background: none; }
+    #garden img { position: static; width: 6in; height: 4in; transform-origin: center;
+      transform: none !important; }
+    #garden.reverse img { transform: rotate(180deg) !important; }
+    header, .sr { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../#sky"><svg width="21" height="16" viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg>Elsewhere</a>
+  <span>Tap to turn · Hold to look closer</span>
+</header>
+<button type="button" id="garden" aria-label="Give the painting a half turn" aria-describedby="about" aria-keyshortcuts="Enter Space Z Escape">
+  <img width="1536" height="1024" alt="A lavender African daisy and a cluster of golden and coral lantana grow toward each other from opposite sides of a curving forest. One suspended drop holds the two flowers, with a smaller drop between them." draggable="false" src="garden.png">
+</button>
+<span class="sr" id="about">A valley is also a canopy. Turn the picture with a tap, a click, Space or Enter. Press and hold for a closer view of the drop, or toggle that view with Z. Escape returns to the full painting.</span>
+<span class="sr" id="position" role="status">The daisy is below.</span>
+<script>
+(() => {
+  'use strict';
+  const garden = document.querySelector('#garden');
+  const art = garden.querySelector('img');
+  const state = document.querySelector('#position');
+  const quiet = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The center of the painted drop is a little above the center of the paper.
+  const cx = 767, cy = 465, dx = 769, dy = 559;
+  let angle = 0, detail = 0, targetAngle = 0, close = false;
+  let frame, timer, held = false, suppressTap = false, pointer = null;
+  let w, h;
+  function paint() {
+    const a = Math.abs(Math.sin(angle)), b = Math.abs(Math.cos(angle));
+    const roomX = 0.485 * w, roomY = 0.464 * h;
+    const full = Math.min(roomX / dx, roomY / dy);
+    // Hold the framing steady between the two sweeps of the far corner.
+    // This avoids a second, distracting zoom at a quarter turn.
+    const radius = Math.hypot(dx, dy);
+    const spanX = a * dx >= b * dy ? radius : dx * b + dy * a;
+    const spanY = a * dy >= b * dx ? radius : dy * b + dx * a;
+    const safe = Math.min(roomX / spanX, roomY / spanY);
+    const near = Math.max(full, Math.min(3.5, Math.min(w, h) / 370));
+    const scale = safe * (1 - detail) + near * detail;
+    art.style.transform = 'rotate(' + angle + 'rad) scale(' + scale + ') translate(' + (-cx) + 'px,' + (-cy) + 'px)';
+  }
+  function size() {
+    w = garden.clientWidth;
+    h = garden.clientHeight;
+    paint();
+  }
+  function move(duration) {
+    cancelAnimationFrame(frame);
+    const startAngle = angle, startDetail = detail;
+    const endDetail = Number(close || held);
+    const start = performance.now();
+    garden.classList.toggle('looking', Boolean(endDetail));
+    function update(t) {
+      const u = quiet.matches ? 1 : Math.min(1, Math.max(0, (t - start) / duration));
+      const eased = u * u * (3 - 2 * u);
+      angle = startAngle + (targetAngle - startAngle) * eased;
+      detail = startDetail + (endDetail - startDetail) * eased;
+      if (u < 1) frame = requestAnimationFrame(update);
+      else {
+        angle = targetAngle;
+        detail = endDetail;
+        state.textContent = (angle ? 'The lantana is below.' : 'The daisy is below.') +
+          (detail ? ' The drop is magnified.' : '');
+      }
+      paint();
+    }
+    update(start);
+  }
+  function turn() {
+    targetAngle = targetAngle ? 0 : Math.PI;
+    garden.classList.toggle('reverse', Boolean(targetAngle));
+    move(1050);
+  }
+  function release() {
+    clearTimeout(timer);
+    pointer = null;
+    if (held) {
+      held = false;
+      move(360);
+    }
+  }
+  garden.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) { release(); suppressTap = true; return; }
+    suppressTap = false;
+    pointer = e.pointerId;
+    garden.setPointerCapture(e.pointerId);
+    timer = setTimeout(() => {
+      suppressTap = true;
+      held = true;
+      move(440);
+    }, 360);
+  });
+  garden.addEventListener('pointerup', e => { if (e.pointerId === pointer) release(); });
+  garden.addEventListener('pointercancel', () => { suppressTap = true; release(); });
+  garden.addEventListener('contextmenu', e => { if (held || e.pointerType === 'touch') e.preventDefault(); });
+  window.addEventListener('blur', release);
+  garden.addEventListener('click', e => {
+    if (suppressTap && e.detail) { suppressTap = false; return; }
+    if (close) { close = false; move(360); }
+    else turn();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('a')) return;
+    if (e.repeat) {
+      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      turn();
+    } else if (e.key.toLowerCase() === 'z' || e.key === 'Escape') {
+      e.preventDefault();
+      close = e.key !== 'Escape' && !close;
+      move(420);
+    }
+  });
+  window.addEventListener('resize', size);
+  size();
+  garden.classList.add('ready');
+})();
+</script>
+</body>
+</html>

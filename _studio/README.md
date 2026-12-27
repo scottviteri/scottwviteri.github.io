@@ -56,11 +56,11 @@ ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs
 node _studio/undertow-browser.cjs --full
 ```
 
-To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `extension`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, and `hotel` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. The extension check appends six temporary entries in the test browser and confirms that returning to the last one keeps its tab visible. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
+To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `extension`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, `hotel`, and `sky` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. The extension check appends six temporary entries in the test browser and confirms that returning to the last one keeps its tab visible. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
 
 ## Materials
 
-- [Illustrations](plates.md) records the final prompts and published paths for the seven portal plates and the four fictional hotel scenes.
+- [Illustrations](plates.md) records the final prompts and published paths for the original seven portal plates and the four fictional hotel scenes.
 - [Texture generator](orrery-pigments.cpp) paints the star surface and sky used by A Single Sun.
 - [Instrument notes](undertow.md) explain Undertow’s controls, string synthesis and WAV exports.
 - The font licenses live next to the fonts in each site. The scripts in this directory are for testing and making assets. Visitors do not load them.
