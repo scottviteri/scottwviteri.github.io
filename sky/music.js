@@ -56,26 +56,112 @@ const SkyMusic = (() => {
   let scale = tuning();
   const midi = d => scale.midi(d), pitch = d => scale.pitch(d), name = d => scale.name(d);
 
-  function instrument() {
+  function instrument(onBlocked = () => {}) {
     let audio, bus, monitor, limiter;
     let capturing = false, previewing = false;
     const Context = window.AudioContext || window.webkitAudioContext;
     let enabled = Boolean(Context);
     const playing = new Set();
+    let blocked = false, check, stale = false, session;
+    let media = false, speaker;
+    const canStream = Boolean(Context?.prototype.createMediaStreamDestination &&
+      window.HTMLMediaElement && 'srcObject' in HTMLMediaElement.prototype);
+
+    // On iPadOS an ambient Web Audio session can be running silently.
+    // Request music playback on the first gesture, never at page load.
+    function playback(on) {
+      try {
+        if (on && !session) {
+          const current = navigator.audioSession;
+          if (current && current.type !== 'playback') {
+            const previous = current.type;
+            current.type = 'playback';
+            session = {current, previous};
+          }
+        } else if (!on && session) {
+          const {current, previous} = session;
+          session = null;
+          if (current.type === 'playback') current.type = previous;
+        }
+      } catch { /* Audio Session is optional. Web Audio can work without it. */ }
+    }
+
+    function report(value) {
+      if (blocked === value) return;
+      blocked = value;
+      onBlocked(value);
+    }
+    function cancelCheck() {
+      clearTimeout(check);
+      check = null;
+      report(false);
+    }
+    function verify() {
+      if (check || !audio || stale || !enabled || document.hidden) return;
+      const start = audio.currentTime;
+      // Some browsers leave resume() pending or say "running" with a
+      // frozen render clock. Don't wait for that promise to settle.
+      check = setTimeout(() => {
+        check = null;
+        if (!enabled || document.hidden) return;
+        report(audio.state !== 'running' || audio.currentTime <= start ||
+          Boolean(speaker && (speaker.paused || speaker.error)));
+      }, 800);
+    }
+
+    function discard() {
+      cancelCheck();
+      if (speaker) {
+        speaker.pause();
+        for (const track of speaker.srcObject?.getTracks() || []) track.stop();
+        speaker.srcObject = null;
+        speaker = null;
+      }
+      if (audio) {
+        stop();
+        audio.onstatechange = null;
+        if (audio.state !== 'closed') audio.close().catch(() => {});
+        audio = bus = monitor = limiter = null;
+      }
+      stale = false;
+    }
 
     // Construct only inside a gesture. In particular, opening Loop or
     // changing its settings must not audition any notes.
-    function wake() {
-      if (!enabled && !capturing) return;
+    function wake(forCapture = false) {
+      if (!enabled && !capturing && !forCapture) return;
+      if (!capturing && (stale || blocked || audio?.state === 'closed')) discard();
+      if (enabled) playback(true);
       if (!audio) {
-        audio = new Context();
+        try {
+          audio = new Context();
+        } catch (error) {
+          playback(false);
+          report(true);
+          throw error;
+        }
+        audio.onstatechange = verify;
         limiter = audio.createDynamicsCompressor();
         limiter.threshold.value = -17;
         limiter.knee.value = 9;
         limiter.ratio.value = 5;
         monitor = audio.createGain();
         monitor.gain.value = enabled && !previewing ? 1 : 0;
-        limiter.connect(monitor).connect(audio.destination);
+        limiter.connect(monitor);
+        // Optional output through an HTML audio element for devices
+        // where the direct speaker path stays silent. Only one output
+        // is connected. The stream comes entirely from this instrument.
+        if (media) {
+          try {
+            const sink = audio.createMediaStreamDestination();
+            const player = new Audio();
+            player.setAttribute('playsinline', '');
+            player.srcObject = sink.stream;
+            monitor.connect(sink);
+            speaker = player;
+          } catch { media = false; }
+        }
+        if (!speaker) monitor.connect(audio.destination);
         const volume = audio.createGain();
         volume.gain.value = .83;
         bus = audio.createGain();
@@ -90,7 +176,16 @@ const SkyMusic = (() => {
         tail.connect(echo);
         tail.connect(volume);
       }
-      if (audio.state !== 'running') return audio.resume().catch(()=>{});
+      return resume();
+    }
+
+    function resume() {
+      verify();
+      // Both calls must be made in the gesture itself. The release can
+      // grant permission even while a press-time request is pending.
+      const ready = audio.state === 'running' ? undefined : audio.resume().catch(verify);
+      if (enabled && speaker?.paused) speaker.play().catch(verify);
+      return ready;
     }
 
     function stop() {
@@ -107,17 +202,34 @@ const SkyMusic = (() => {
     function set(on) {
       enabled = on && Boolean(Context);
       if (enabled) wake();
-      else if (!capturing) stop();
+      else {
+        cancelCheck();
+        if (!capturing) stop();
+        speaker?.pause();
+        playback(false);
+      }
       updateMonitor();
     }
 
     // Record the complete post-effects instrument, upstream of the optional
     // click and speaker mute. No microphone or system audio enters this graph.
     function capture(on) {
-      capturing = on;
-      if (!on) return;
-      const ready = wake();
+      if (!on) { capturing = false; return; }
+      const ready = wake(true);
+      capturing = true;
       return {audio, source: limiter, ready};
+    }
+
+    // A real click can replace a wedged output without losing the score.
+    // Audition one note outside the recording, loop, echo and AI history.
+    function test(useMedia = media) {
+      if (capturing) return;
+      discard();
+      enabled = Boolean(Context);
+      media = useMedia && canStream;
+      wake();
+      note(0, {tones: [{pitch: 0, t: 0}], duration: 580, pan: 0},
+        performance.now() + 140, false, .85, scale);
     }
 
     // Give a held note a quiet sustained core underneath its attack. Slides
@@ -128,7 +240,9 @@ const SkyMusic = (() => {
 
     function note(voice, line, start, live, strength = 1, audition = null) {
       if ((!enabled && !capturing) || !audio || audio.state === 'closed') return;
-      const t = when(start);
+      // Leave the audio device a few render frames on a cold start.
+      // Subsequent live attacks still start immediately.
+      const t = Math.max(.025, when(start));
       const pan = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain();
       if (pan.pan) pan.pan.value = line.pan * .68;
       // Audition the uncommitted scale through the monitor only. Keep
@@ -150,12 +264,14 @@ const SkyMusic = (() => {
         return {osc, env, ratio};
       });
 
-      function bend(degree, at = audio.currentTime) {
+      function bend(degree, at = pan.context.currentTime) {
+        if (!playing.has(handle)) return;
         for (const {osc, ratio} of partials) {
           osc.frequency.setTargetAtTime(tuning.pitch(degree) * ratio, Math.max(t + .026, at), .022);
         }
       }
-      function release(at = Math.max(t + .065, audio.currentTime)) {
+      function release(at = Math.max(t + .065, pan.context.currentTime)) {
+        if (!playing.has(handle)) return;
         for (const {osc, env} of partials) {
           env.gain.setTargetAtTime(0, at, voice === 0 ? .125 : .084);
           osc.stop(at + .87);
@@ -195,9 +311,29 @@ const SkyMusic = (() => {
       playing.add(handle);
     }
     return {
-      supported: Boolean(Context), set, note, tick, wake, stop, capture,
+      supported: Boolean(Context), set, note, tick, wake, stop, capture, test, canStream,
+      get media() { return media; },
+      get blocked() { return blocked; },
+      get capturing() { return capturing; },
+      unlock() {
+        // A long press may outlast the startup check. Keep the queued
+        // note on this context while retrying at touch release.
+        if (!enabled || !audio || stale || audio.state === 'closed') return;
+        if (audio.state !== 'running' || speaker?.paused) {
+          playback(true);
+          resume();
+        }
+      },
       preview(on) { previewing = on; updateMonitor(); },
-      rest() { if (audio && audio.state === 'running') audio.suspend().catch(()=>{}); }
+      rest() {
+        cancelCheck();
+        speaker?.pause();
+        playback(false);
+        // A mobile audio unit can be invalid after screen lock even if it
+        // claims to be running. Reopen it only on the next musical gesture.
+        if (audio && navigator.maxTouchPoints) stale = true;
+        if (audio?.state === 'running') audio.suspend().catch(()=>{});
+      }
     };
   }
   return {instrument, pitch, name, midi, tuning,

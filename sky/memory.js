@@ -8,7 +8,12 @@
   const labels = ['A', 'B'];
   const both = $('both'),
     now = $('now');
-  const music = SkyMusic.instrument();
+  const music = SkyMusic.instrument(blocked => {
+    if (blocked) {
+      stop();
+      now.textContent = 'Sound paused. Tap Play again to reconnect.';
+    }
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const tracks = [];
   const long = () => document.querySelector('input:checked').value === 'long';
@@ -152,7 +157,12 @@
   function play(which) {
     if (playing !== null && (which === 'both' || which === turn)) return stop();
     reset();
-    music.wake();
+    try {
+      music.wake();
+    } catch {
+      now.textContent = 'Sound unavailable. Tap Play to retry.';
+      return;
+    }
     playing = which;
     begin(which === 'both' ? 0 : which);
   }
@@ -178,6 +188,9 @@
     if (e.key === 'Escape') stop();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
+    if (document.hidden) {
+      stop();
+      music.rest();
+    }
   });
 })();

@@ -11,18 +11,18 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=6">
+  <link rel="stylesheet" href="garden.css?v=7">
   <script defer src="rain.js?v=3"></script>
   <script defer src="duet.js?v=5"></script>
-  <script defer src="music.js?v=5"></script>
+  <script defer src="music.js?v=7"></script>
   <script defer src="scale.js?v=5"></script>
   <script defer src="glass.js?v=3"></script>
   <script defer src="history.js?v=5"></script>
   <script defer src="choice.js?v=5"></script>
   <script defer src="player.js?v=5"></script>
   <script defer src="wave-worklet.js?v=3"></script>
-  <script defer src="recorder.js?v=3"></script>
-  <script defer src="garden.js?v=6"></script>
+  <script defer src="recorder.js?v=7"></script>
+  <script defer src="garden.js?v=7"></script>
 </head>
 <body>
   <header>
@@ -59,6 +59,7 @@
   </header>
   <main>
     <div id="model-notice" role="status" hidden></div>
+    <button id="retry-sound" hidden>Tap to restore sound</button>
     <button id="garden" aria-label="Play the garden" aria-describedby="painting about" aria-keyshortcuts="Enter Space">
       <img id="painting" width="1536" height="1024" alt="A lavender African daisy and a cluster of golden and coral lantana grow toward each other from opposite sides of a curving forest. One suspended drop holds both flowers and a smaller drop between them." draggable="false" src="garden.png">
       <canvas aria-hidden="true"></canvas>
@@ -182,6 +183,13 @@
     <button id="dismiss" aria-label="Close guide" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="guide-title">A duet in rain</h2>
     <a class="guide-back" href="../#sky">← Back to Elsewhere</a>
+    <section id="sound-check" aria-label="Sound check">
+      <div class="actions">
+        <button id="test-sound">Restart &amp; test sound</button>
+        <button id="switch-output">Try media output</button>
+      </div>
+      <p id="sound-status" role="status"></p>
+    </section>
     <section id="session" aria-label="Musical memory">
       <div class="actions">
         <b id="memory-count">0 notes in memory</b>

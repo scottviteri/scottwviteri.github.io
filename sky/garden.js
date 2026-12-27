@@ -3,7 +3,10 @@
   const $ = id => document.getElementById(id);
   const garden = $('garden'), image = $('painting'), guide = $('guide');
   const score = $('score'), staff = score.getContext('2d');
-  const music = SkyMusic.instrument();
+  const music = SkyMusic.instrument(blocked => {
+    $('retry-sound').hidden = !blocked;
+    if (guide.open) describeSound();
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('screen and (any-pointer: coarse) and (orientation: landscape) ' +
     'and (min-width: 480px) and (max-height: 520px)');
@@ -25,15 +28,13 @@
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
-  function wake() {
+  function wake(release = false) {
     if (!sound) return;
-    try { music.wake(); }
-    catch {
-      sound = false;
-      $('sound').disabled = true;
-      $('sound').querySelector('span').textContent = 'No audio';
-      pressed($('sound'), false);
+    try {
+      if (release) music.unlock();
+      else music.wake();
     }
+    catch { $('retry-sound').hidden = false; }
   }
 
   function text(el, value) {
@@ -360,13 +361,50 @@
     yourTurn = false;
   }
 
+  function soundLabel() {
+    pressed($('sound'), sound);
+    text($('sound').querySelector('span'), sound ? 'Sound on' : 'Sound off');
+  }
+
   function toggleSound() {
     if (!music.supported) return;
     sound = !sound;
-    wake();
-    music.set(sound);
-    pressed($('sound'), sound);
-    text($('sound').querySelector('span'), sound ? 'Sound on' : 'Sound off');
+    try { music.set(sound); }
+    catch { $('retry-sound').hidden = false; }
+    soundLabel();
+  }
+
+  function describeSound(tested = false) {
+    const test = $('test-sound'), output = $('switch-output');
+    test.textContent = sound ? 'Restart & test sound' : 'Enable & test sound';
+    output.hidden = !music.canStream || !sound;
+    output.textContent = music.media ? 'Use direct output' : 'Try media output';
+    test.disabled = output.disabled = music.capturing || writing();
+    const status = music.capturing ? 'Finish recording before restarting sound.' :
+      writing() ? 'Release the held note to test sound.' :
+      !sound ? 'The garden is muted.' :
+      music.blocked ? 'Audio did not start. Tap to retry or check the volume and audio output on your device.' :
+      music.media ? 'Media output is on for this visit. It may add a little delay.' :
+      music.canStream ? 'If the test note is silent, try media output.' :
+      'If the test note is silent, check your volume, Silent Mode and headphones.';
+    text($('sound-status'), (tested ? 'Listen for ' + SkyMusic.name(0) + '. ' : '') + status);
+  }
+
+  function testSound(media = music.media) {
+    if (music.capturing || writing()) return;
+    sound = true;
+    soundLabel();
+    try {
+      const now = performance.now();
+      music.test(media);
+      reschedule(now);
+      onFrame();
+      describeSound(true);
+      if (media && !music.media) text($('sound-status'), 'Media output unavailable. Trying direct sound.');
+    } catch {
+      $('retry-sound').hidden = false;
+      text($('sound-status'), 'Couldn’t start audio. Tap again to retry.');
+    }
   }
 
   function startNote(p) {
@@ -474,7 +512,7 @@
     if (p.dive) {
       if (!cancelled && p.depth === undefined) dive(false);
     } else {
-      if (!cancelled) wake(); // iOS can require a touch release to resume audio.
+      if (!cancelled) wake(true);
       endNote(p, performance.now(), cancelled);
     }
   }
@@ -498,12 +536,7 @@
     for (let i = 0; i < 15; i++) $('pitch').children[i].textContent = SkyMusic.name(7-i);
   }
 
-  function applyScale(next) {
-    const now = performance.now(), reply = answerAt, waiting = yourTurn;
-    hushPartner();
-    yourTurn = waiting;
-    SkyMusic.use(next);
-    labelKeys();
+  function reschedule(now) {
     // Keep the transport and layers intact. Only reschedule attacks that
     // were already handed to Web Audio but haven't happened yet.
     for (const s of strokes) {
@@ -512,6 +545,15 @@
         s.scheduled = false;
       }
     }
+  }
+
+  function applyScale(next) {
+    const now = performance.now(), reply = answerAt, waiting = yourTurn;
+    hushPartner();
+    yourTurn = waiting;
+    SkyMusic.use(next);
+    labelKeys();
+    reschedule(now);
     if (reply > now) {
       answerAt = reply;
       if (duet) player.prepare(exchanges % 2 ? 'answer' : 'lead', memory, null);
@@ -532,7 +574,7 @@
           key.setPointerCapture(e.pointerId);
           keyNote(e.pointerId, pitch, side);
         };
-        key.onpointerup = e => { wake(); releaseKey(e.pointerId); };
+        key.onpointerup = e => { wake(true); releaseKey(e.pointerId); };
         key.onlostpointercapture = key.onpointercancel = e => releaseKey(e.pointerId, true);
         key.oncontextmenu = e => e.preventDefault();
         key.onclick = e => {
@@ -697,6 +739,11 @@
       garden.addEventListener(name, e => up(e, true));
     }
     garden.addEventListener('contextmenu', e => e.preventDefault());
+    // A tablet may grant audio on the native touchend or click but not
+    // the initial pointerdown. Retry the same context without a new note.
+    for (const el of [garden, $('thumbs')]) {
+      for (const event of ['touchend', 'click']) el.addEventListener(event, () => wake(true), {passive: true});
+    }
     // Assistive technologies may activate the button without pointer events.
     garden.addEventListener('click', e => {
       if (e.detail !== 0) return;
@@ -725,8 +772,12 @@
     };
     $('sound').hidden = !music.supported;
     $('sound').onclick = toggleSound;
+    $('sound-check').hidden = !music.supported;
+    $('test-sound').onclick = $('retry-sound').onclick = () => testSound();
+    $('switch-output').onclick = () => testSound(!music.media);
     $('help').onclick = () => {
       player.describe();
+      describeSound();
       guide.showModal();
       guide.scrollTop = 0;
     };

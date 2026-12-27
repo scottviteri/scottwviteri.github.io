@@ -141,6 +141,23 @@ main { position: relative; overflow: hidden; }
   pointer-events: none;
   z-index: 1;
 }
+#retry-sound {
+  position: absolute;
+  z-index: 3;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #ffd48999;
+  border-radius: 24px;
+  padding: 0 16px;
+  background: #081c19f5;
+  color: var(--honey);
+  font-size: 14px;
+}
+#sound-check .actions { gap: 0 12px; margin-top: 8px; font-size: 14px; }
+#test-sound { color: var(--honey); }
+#switch-output { color: #e4cbff; }
+#sound-status { font-size: 14px; margin: 0; }
 #garden {
   position: absolute;
   display: block;

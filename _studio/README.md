@@ -58,6 +58,7 @@ The browser checks also need the Playwright package and Chromium. With the local
 node _studio/browser.cjs
 node _studio/sky-controls.cjs
 node _studio/sky-landscape.cjs
+node _studio/sky-sound.cjs
 node _studio/sky-audio.cjs
 node _studio/sky-long.cjs
 ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs

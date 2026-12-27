@@ -90,13 +90,14 @@ const SkyRecorder = (() => {
     };
   }
 
-  let moduleReady;
+  // A fresh AudioContext after an interruption needs its own processor.
+  const modules = new WeakMap();
   async function tap(audio, source, receive, error) {
     let node, close;
     if (audio.audioWorklet && window.AudioWorkletNode) {
       try {
-        moduleReady ||= audio.audioWorklet.addModule('wave-worklet.js?v=3');
-        await moduleReady;
+        if (!modules.has(audio)) modules.set(audio, audio.audioWorklet.addModule('wave-worklet.js?v=3'));
+        await modules.get(audio);
         node = new AudioWorkletNode(audio, 'sky-wave', {
           channelCount: 2,
           channelCountMode: 'explicit',

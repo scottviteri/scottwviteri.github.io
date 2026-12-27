@@ -77,6 +77,14 @@ node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.js
 
 The second check compares all 17 logits at each of 64 consecutive states against a quantized PyTorch reference. The maximum absolute error observed with the published weights was below 0.000002. All 64 highest-scoring actions agreed.
 
+## Tablet sound
+
+The first musical gesture requests a playback session where supported. A touch release or click retries an incomplete start without creating another note. If the audio clock stalls, the next note or **Tap to restore sound** reopens the output. Changing tabs pauses playback. On touch devices, returning to the garden opens a fresh audio context on the next musical gesture.
+
+Open **?** and choose **Restart & test sound** to hear the current root. **Try media output** sends the same stereo mix to a local HTML audio player for the rest of the visit. This can add latency. **Use direct output** switches back. The checks leave the loop and musical history intact. Finish an active take before changing outputs.
+
+The browser test in `_studio/sky-sound.cjs` checks samples at the last gain before output, exercises the media stream, and simulates a suspended or unresponsive context. It also verifies a second recording after a restart. Device volume, hardware routing and physical speaker output require a device listening test.
+
 ## Mobile recording
 
 Serve the site over HTTPS or localhost. The worklet receives the stereo mix after the delay and compressor, before the speaker mute. The metronome and count-in use a separate path. A compatibility processor covers older browsers. The recorder interleaves signed 16-bit PCM at the audio context’s native sample rate and adds a RIFF/WAVE header. The recordings panel plays the selected take and offers download, native file sharing when supported, and confirmed deletion.
