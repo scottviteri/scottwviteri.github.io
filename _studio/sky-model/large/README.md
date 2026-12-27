@@ -22,7 +22,7 @@ The [worker](../../../sky/large/worker.js) loads only after explicit confirmatio
 
 The [network](../../../sky/large/network.js) uses a fixed 410,648,576-byte WebAssembly memory, including a rolling cache of 8-bit attention keys and values. Allow additional space for the browser, decoding one file at a time, Web Audio and the painting. The [decoder](../../../sky/large/session.js) reserves 16 extra cache slots for speculative notes. An interruption discards the proposal. A deep out-of-order edit can invalidate the cache, in which case the worker rebuilds the retained history.
 
-Free play leaves 1.1 seconds of silence after release and schedules 90 ms ahead. After a 145 ms debounce the larger worker drafts a line, sharing usable prefixes as soon as two notes are available. Loop starts preparing within 850 ms of a leading pass. Flower openings and Invite once wait up to 1.1 seconds for MusicAr-L. Quartet AI prepares concurrently. If no large-model prefix is ready at the deadline the cue identifies the substitute. Original covers a missing small worker. Selecting MusicAr-L late in a long conversation requires a one-time read of earlier notes. Progress appears in the selector while the small partner keeps playing.
+Free play leaves 1.1 seconds of silence after release and schedules 90 ms ahead. After a 145 ms debounce the larger worker drafts a line, sharing usable prefixes as soon as two distinct onset times are available. Loop starts preparing within 850 ms of a leading pass. Flower openings and Invite once wait up to 1.1 seconds for MusicAr-L. Quartet AI prepares concurrently. If no large-model prefix is ready at the deadline the cue identifies the substitute. Original covers a missing small worker. Selecting MusicAr-L late in a long conversation requires a one-time read of earlier notes. Progress appears in the selector while the small partner keeps playing.
 
 ## A controlled listening test
 
@@ -58,6 +58,10 @@ SKY_FULL=1 ELSEWHERE_BASE=http://127.0.0.1:8779/ node "$D/browsers.cjs"
 ```
 
 The long browser tests each load a complete model through the local server. `browsers.cjs` times real MusicAr-L replies. Its separate shape comparison measures only the dense projections with synthetic values at the widths and layer counts of [Aria](https://huggingface.co/loubb/aria-medium-base) and [AMT large](https://huggingface.co/stanford-crfm/music-large-800k). It budgets three token passes per note for those architectures. Treat those comparisons as workload estimates. They are not end-to-end measurements of either alternative.
+
+## Simultaneous notes
+
+Duet’s [harmony setting](../README.md#playing-chords) controls which melody attacks get accompanying notes. The decoder sets the onset gap to zero within a chord. The network generates each extra pitch conditioned on the preceding notes, with a preference for compatible intervals and a quieter velocity. A draft contains up to eight melody notes plus four accompanying notes, within the sixteen positions reserved for speculative generation. Only played notes enter the score. The existing single-line examples and benchmarks use Melody. Run `node _studio/sky-harmony.cjs` from the site root to check simultaneous output with the shipped weights.
 
 ## Rebuild the weights and kernels
 

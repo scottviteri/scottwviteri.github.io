@@ -11,6 +11,7 @@
   const phone = matchMedia('screen and (any-pointer: coarse) and (orientation: landscape) ' +
     'and (min-width: 480px) and (max-height: 520px)');
   const fingers = new Map();
+  const maxVoices = 12;
   const thumbKeys = [];
   const {begin, add, finish, toPaper, toScreen, flower, flowers, smooth} = SkyRain;
   const direction = () => reversed ? -1 : 1;
@@ -22,7 +23,7 @@
   let loop = null, layer = false, click = false;
   let strokes = [], memory = [], phraseStart = 0, answerAt = 0, exchanges = 0;
   let partner = null, yourTurn = false;
-  let player, recorder, replies = [];
+  let player, recorder, keys, replies = [];
 
   function onFrame() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
@@ -92,8 +93,9 @@
       partner && now >= partner.start ? name + (asking ? ' leads' : ' answers') :
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
-      writing() ? 'Hold to sustain. Slide to bend.' :
+      writing() ? (!$('keyboard').hidden ? 'Hold Shift to sustain · ↑ accent · ↓ soft' : 'Hold to sustain. Slide to bend.') :
       yourTurn ? 'Your turn' :
+      !$('keyboard').hidden ? 'Hold a chord on 1–8. Play over it on A–K.' :
       duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
       'Tap a note. Slide up or down to bend it.';
     const fallback = player.selected() && partner && now >= partner.start &&
@@ -125,6 +127,7 @@
     if (!$('thumbs').hidden) {
       for (const {key, pitch} of thumbKeys) key.classList.toggle('lit', !!lit[7-pitch]);
     }
+    keys.highlight(lit);
   }
 
   function strokeAt(line, start, voice = flower(line.path[0], direction()), answer = false, live = false, strength = 1) {
@@ -132,7 +135,7 @@
     strokes.push(stroke);
     if (live) {
       stroke.scheduled = true;
-      stroke.audio = music.note(voice, line, start, true);
+      stroke.audio = music.note(voice, line, start, true, strength);
     }
     onFrame();
     return stroke;
@@ -239,8 +242,11 @@
   }
 
   function update(now) {
-    for (const p of fingers.values()) {
-      if (p.stroke && now >= p.limit) endNote(p, p.limit);
+    for (const [id,p] of fingers) {
+      if (p.stroke && now >= p.limit) {
+        if (typeof id === 'symbol') keys.expire(id);
+        else endNote(p, p.limit);
+      }
     }
     if (loop) advanceLoop(now);
     else if (answerAt && answerAt <= now + lookAhead) answer(answerAt);
@@ -252,7 +258,7 @@
       if (s.live) return true;
       if (!s.scheduled && s.start <= now + lookAhead) {
         s.scheduled = true;
-        if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85*s.strength : 1);
+        if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85*s.strength : s.line.strength);
         else s.missed = true;
       }
       if (s.answer) player.sounded(s,now);
@@ -331,6 +337,7 @@
     player.reset();
     replies = [];
     fingers.clear();
+    keys.clear();
     strokes = [];
     answerAt = 0;
     partner = null;
@@ -407,15 +414,16 @@
     }
   }
 
-  function startNote(p) {
+  function startNote(p, onset, strength = 1) {
     wake();
     turnMotion = zoomMotion = null;
     angle = reversed ? Math.PI : 0;
     zoom = 0;
-    const now = performance.now();
+    const now = onset ?? performance.now();
     const origin = toPaper(p.x / scene.fit, p.y / scene.fit, scene.portrait);
     const pitch = SkyRain.degree(p.y, garden.clientHeight);
     const line = begin(origin, pitch, 2*p.x/garden.clientWidth);
+    line.strength = strength;
     if (!loop && !writing() && !answerAt) {
       phraseStart = now;
       memory = [];
@@ -442,7 +450,7 @@
       }
     }
     p.limit = now + (loop ? loop.period - 150 : 16000);
-    p.stroke = strokeAt(line, now, undefined, false, true);
+    p.stroke = strokeAt(line, now, undefined, false, true, strength);
   }
 
   function endNote(p, now, cancelled = false) {
@@ -474,7 +482,7 @@
   }
 
   function down(e) {
-    if (e.button !== 0 || fingers.size >= 4) return;
+    if (e.button !== 0 || fingers.size >= maxVoices) return;
     const p = {...point(e), dive: diving};
     fingers.set(e.pointerId, p);
     garden.setPointerCapture(e.pointerId);
@@ -517,11 +525,11 @@
     }
   }
 
-  function keyNote(key, pitch, side = -1) {
-    if (fingers.has(key) || fingers.size >= 4 || diving) return;
+  function keyNote(key, pitch, side = -1, onset, strength) {
+    if (fingers.has(key) || fingers.size >= maxVoices || diving) return;
     const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15};
     fingers.set(key,p);
-    startNote(p);
+    startNote(p, onset, strength);
   }
 
   function releaseKey(key, cancelled = false) {
@@ -532,6 +540,7 @@
   }
 
   function labelKeys() {
+    keys.label();
     for (const {key, pitch} of thumbKeys) key.textContent = SkyMusic.name(pitch);
     for (let i = 0; i < 15; i++) $('pitch').children[i].textContent = SkyMusic.name(7-i);
   }
@@ -602,13 +611,18 @@
 
   function setupDuet() {
     const dialog = $('partners');
-    const opener = () => dialog.querySelector('input:checked').value;
+    const opener = () => dialog.querySelector('input[name=opener]:checked').value;
     function describeOpener() {
       text($('opener-help'), {
         either: 'A coin toss decides who plays first. Then take turns.',
         me: 'Play a phrase. The flower answers when you pause.',
         flower: 'The flower plays first. Listen, then play your reply.',
       }[opener()]);
+      text($('harmony-help'), {
+        auto: 'Light harmony for a melody, fuller chords when you play several notes together.',
+        chords: 'The flower weaves three-note chords into its melody.',
+        melody: 'The flower plays one line at a time.',
+      }[$('harmony').value]);
     }
     function setDuet(on) {
       dialog.close();
@@ -631,6 +645,7 @@
       if (writing()) return;
       $('free-opening').hidden = Boolean(loop);
       $('loop-opening').hidden = !loop;
+      $('harmony-row').hidden = $('harmony-help').hidden = !player.enabled();
       $('solo').hidden = !duet;
       $('invite').hidden = duet && !loop;
       $('invite').disabled = !canInvite();
@@ -651,10 +666,12 @@
   }
 
   function keydown(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') || e.repeat || e.target.closest('select,audio')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('dialog[open]') ||
+        e.repeat || e.target.closest('select,audio,input,textarea,[contenteditable]')) return;
     const key = e.key.toLowerCase();
-    const degree = 'asdfghjk'.indexOf(key);
+    if (!diving && keys.down(e)) return;
     if (key === 'escape') { stop(); dive(false); recorder.finish(); }
+    else if (key === 'b' && !$('keys-toggle').hidden) $('keys-toggle').click();
     else if (key === 't') turn();
     else if (key === 'z') dive(!diving);
     else if (key === 'm') toggleSound();
@@ -664,7 +681,6 @@
     else if (key === 'v') $('duet').click();
     else if (key === 'r') $('play').click();
     else if (key === '?') $('help').click();
-    else if (degree >= 0) keyNote(key, degree-3);
     else if ((key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
       e.preventDefault();
       if (diving) dive(false);
@@ -675,6 +691,7 @@
   function resize() {
     const body = document.body;
     body.classList.toggle('side-play', phone.matches);
+    keys.show();
     const w = garden.clientWidth, h = garden.clientHeight;
     scene.resize(w, h);
     if (phone.matches) {
@@ -713,9 +730,18 @@
     scene = SkyGlass.renderer(garden.querySelector('canvas'), image);
     player = SkyPlayer.player($('engine'));
     recorder = SkyRecorder.attach(music);
+    keys = SkyKeys.attach(keyNote, releaseKey, () => diving ? 0 : maxVoices - fingers.size);
     SkyScale.attach(music, applyScale);
     setupDuet();
     buildKeys();
+    // Return to playing after choosing the tempo or partner with a mouse.
+    // Leave native arrow-key navigation intact for keyboard users.
+    for (const select of [$('engine'), $('tempo'), $('beats')]) {
+      let clicked = false;
+      select.addEventListener('pointerdown', () => clicked = true);
+      select.addEventListener('keydown', () => clicked = false);
+      select.addEventListener('change', () => { if (clicked) select.blur(); });
+    }
     $('engine').onchange = () => {
       hushPartner();
       player.choose();
@@ -741,7 +767,7 @@
     garden.addEventListener('contextmenu', e => e.preventDefault());
     // A tablet may grant audio on the native touchend or click but not
     // the initial pointerdown. Retry the same context without a new note.
-    for (const el of [garden, $('thumbs')]) {
+    for (const el of [garden, $('thumbs'), $('keyboard')]) {
       for (const event of ['touchend', 'click']) el.addEventListener(event, () => wake(true), {passive: true});
     }
     // Assistive technologies may activate the button without pointer events.
@@ -790,13 +816,17 @@
       });
     }
     document.addEventListener('keydown', keydown);
-    document.addEventListener('keyup', e => releaseKey(e.key.toLowerCase()));
+    document.addEventListener('keyup', e => {
+      keys.up(e);
+      releaseKey(e.key.toLowerCase());
+    });
     window.addEventListener('resize', resize);
     phone.addEventListener('change', resize);
     new ResizeObserver(resize).observe(garden);
     window.addEventListener('blur', () => {
       for (const p of fingers.values()) endNote(p, performance.now());
       fingers.clear();
+      keys.clear();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {

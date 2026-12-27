@@ -77,6 +77,18 @@ node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.js
 
 The second check compares all 17 logits at each of 64 consecutive states against a quantized PyTorch reference. The maximum absolute error observed with the published weights was below 0.000002. All 64 highest-scoring actions agreed.
 
+## Playing chords
+
+The desktop keyboard puts chords on **1–8** and individual notes on **A S D F G H J K**. Left and right arrows move the melody between three overlapping ranges that cover all fifteen pitches. Both hands can play at once. Hold Shift to sustain released keys or click Sustain to build up a chord with the mouse. Hold Up to accent new attacks and Down to soften them. B shows or hides the keys on desktop. The instrument accepts up to twelve live voices. Releasing a key only releases the notes it started. Loop and Replay retain the attacks, dynamics and durations.
+
+Number keys play three notes at the same instant. For seven-note scales the keys stack alternate scale degrees. Other scales use compact voicings from the available pitches. Hover over a key to see the octaves. In C major, try **1, 6, 4, 5** under a melody on **F, H, J, K**.
+
+Duet offers three AI harmony choices. Melody uses the earlier single line. Chords asks for three voices on selected attacks. Auto adds a light harmony to a single line and brings out fuller chords in response to simultaneous or sustained notes. The [shared harmony code](../../sky/harmony.js) chooses how many voices enter together and favors intervals from the call, consonance in the current tuning, nearby motion and space around the backing part.
+
+For Quartet AI, each added part runs the same trained network with its own state, paired with the chosen melody. Its pitch scores inform each supporting note. The melody supplies the rhythm. MusicAr-L uses a separate token per pitch, including zero time gaps for chord tones. Both keep their original weights. Original retains its mirrored response. The two saved listening examples retain their original melody settings.
+
+Run `node _studio/sky-harmony.cjs` for both local networks and `node _studio/sky-keys.cjs` for the keyboard, loop, recorder and sounding replies in a browser.
+
 ## Tablet sound
 
 The first musical gesture requests a playback session where supported. A touch release or click retries an incomplete start without creating another note. If the audio clock stalls, the next note or **Tap to restore sound** reopens the output. Changing tabs pauses playback. On touch devices, returning to the garden opens a fresh audio context on the next musical gesture.

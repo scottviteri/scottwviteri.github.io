@@ -121,6 +121,7 @@ async function verify(browser) {
     await p.selectOption('#pattern', 'major');
     await tap('#apply-scale');
     await tap('#duet');
+    await p.selectOption('#harmony', 'chords');
     await tap('input[value=me] + span');
     await tap('#start-duet');
     await heard('Your turn');
@@ -145,6 +146,8 @@ async function verify(browser) {
     await heard('Your turn');
     const first = await p.evaluate(() => received.filter(x => x.done).at(-1));
     assert.equal(first.context, 6);
+    assert.equal(input.harmony, 'chords');
+    assert.equal(new Set(first.notes.filter(n => n.offset === 0).map(n => n.pitch)).size, 3);
     assert.equal(await count(), 6 + first.notes.length);
     assert(first.notes.length >= 2);
     await tap('#record');

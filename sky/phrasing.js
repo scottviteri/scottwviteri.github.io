@@ -4,6 +4,7 @@
 const SkyPhrasing = (() => {
   'use strict';
   const Q = typeof require === 'function' ? require('./quartet.js') : Quartet;
+  const harmony = typeof require === 'function' ? require('./harmony.js') : SkyHarmony;
   const {clamp, stateOf, degree} = Q;
   function dice(seed) {
     return () => {
@@ -237,6 +238,44 @@ const SkyPhrasing = (() => {
     );
   }
 
+  // Quartet learned ordered pairs of instruments. Let another part
+  // listen to the chosen line tick by tick, including its rests and ties.
+  // Each accompanying player keeps a separate recurrent state.
+  function accompany(net, request, c, best, melody, random) {
+    const voices = harmony.voicing(request);
+    const result = melody.slice();
+    const other = new Uint8Array(c.count);
+    for (const {pitch, t, ticks} of best) {
+      other[t] = pitch + 8;
+      other.fill(pitch + 23, t + 1, t + ticks);
+    }
+    // A low melody is paired with upper strings, a high one with lower.
+    const low = best[0].pitch < 0;
+    const parts = (low ? [3, 8] : [15, 10]).map(role => prime(net, c, role));
+    let i = 0;
+    for (let t = 0; t < c.count && i < best.length; t++) {
+      const hit = best[i].t === t;
+      const width = hit ? voices.size(i) : 1;
+      const stack = [best[i].pitch];
+      for (const [j, part] of parts.entries()) {
+        const z = net.step(part.m, part.prev, other[t], (c.phase + t) % 16, part.role);
+        if (j + 1 >= width) {
+          part.prev = t < part.until ? part.pitch + 23 : 0;
+          continue;
+        }
+        const n = melody[i];
+        const pitch = voices.choose(stack, n.offset, part.pitch, d => z[d + 9], random);
+        stack.push(pitch);
+        part.pitch = pitch;
+        part.prev = pitch + 8;
+        part.until = t + best[i].ticks;
+        result.push({...n, pitch, bend: j ? n.bend : -n.bend, strength: n.strength * (j ? 0.58 : 0.68)});
+      }
+      if (hit) i++;
+    }
+    return result.sort((a, b) => a.offset - b.offset);
+  }
+
   function plan(net, request) {
     const c = context(request),
       random = dice(request.seed);
@@ -259,13 +298,14 @@ const SkyPhrasing = (() => {
       }
     }
     const side = random() < 0.5 ? -1 : 1;
-    return best.map(({pitch, t, ticks}, i) => ({
+    const melody = best.map(({pitch, t, ticks}, i) => ({
       pitch,
       offset: c.step * t,
       duration: Math.min(request.room - c.step * t, c.step * ticks * (i === best.length - 1 ? 0.96 : 0.84)),
       bend: side * (i % 2 ? -1 : 1),
       strength: (t % 4 === 0 ? 0.94 : 0.79) + random() * 0.09,
     }));
+    return harmony.active(request) ? accompany(net, request, c, best, melody, random) : melody;
   }
   return {plan, context, dice};
 })();

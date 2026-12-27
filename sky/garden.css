@@ -22,7 +22,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto minmax(0,1fr) auto auto;
+  grid-template-rows: auto minmax(0,1fr) auto auto auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: radial-gradient(ellipse at 16% 80%,#422b4c3b,transparent 52%),
               radial-gradient(ellipse at 82% 18%,#48482245,transparent 48%),
@@ -97,6 +97,16 @@ h1 {
   text-align: center;
 }
 .choice svg { position: absolute; width: 12px; right: 3px; top: calc(50% - 4px); pointer-events: none; }
+#keys-toggle { min-width: 44px; gap: 7px; }
+#keys-toggle[aria-expanded=true] { color: var(--honey); }
+@media (max-width: 1230px) {
+  .home { gap: 14px; }
+  #keys-toggle span { display: none; }
+}
+@media (max-width: 970px) {
+  .home { gap: 6px; }
+  .back span { display: none; }
+}
 option { background: #0a211d; }
 .tools { gap: clamp(16px,2.3vw,42px); }
 .tools:last-child { justify-self: end; }
@@ -239,6 +249,72 @@ main { position: relative; overflow: hidden; }
 #thumbs.compact button { flex-basis: 44px; }
 #thumbs.compact .root { flex-basis: 88px; }
 #thumbs button:active::before, #thumbs .lit::before { opacity: .95; box-shadow: 0 0 16px -3px, inset 0 0 12px -3px; }
+#keyboard {
+  justify-self: center;
+  display: grid;
+  width: min(96%, 1060px);
+  grid-template-columns: 102px minmax(0, 1fr) 134px;
+  align-items: center;
+  gap: 5px 16px;
+  padding-top: 10px;
+  font-size: 14px;
+  color: var(--leaf);
+}
+.bank-name {
+  font: var(--heading);
+  color: var(--paper);
+  font-size: 24px;
+  text-align: end;
+}
+#chords, #singles {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  color: #e4cbff;
+}
+#singles { color: #ffdc9d; }
+#keyboard :is(#chords,#singles) button {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  font-size: 13px;
+  line-height: 1;
+  min-height: 42px;
+  gap: 8px;
+  touch-action: none;
+  white-space: nowrap;
+}
+#keyboard kbd {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--paper);
+  font-weight: 600;
+}
+#keyboard :is(#chords,#singles) button.root { border-color: currentColor; }
+#keyboard :is(#chords,#singles) button:is(:hover,.lit) {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: currentColor;
+}
+#keyboard :is(#chords,#singles) button.held {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  border-color: currentColor;
+  box-shadow: inset 0 0 18px -9px, 0 0 16px -9px;
+}
+#keyboard :is(#chords,#singles) button.sustained { border-style: dashed; }
+#pedal { min-height: 42px; }
+#pedal kbd { border: 1px solid #badccd66; border-radius: 5px; padding: 4px 7px; }
+#pedal[aria-pressed=true] kbd { border-color: currentColor; color: var(--honey); }
+#register { display: flex; justify-content: center; align-items: center; }
+#register button { min-height: 42px; width: 42px; font-size: 20px; }
+#range { text-align: center; width: 42px; }
+@media (max-width: 1040px) {
+  #keyboard { grid-template-columns: 68px minmax(0,1fr) 112px; column-gap: 8px; font-size: 13px; }
+  #keyboard :is(#chords,#singles) button { flex-direction: column; gap: 3px; font-size: 12px; }
+  #keyboard kbd { font-size: 12px; }
+  #chords,#singles { gap: 4px; }
+  .bank-name { font-size: 21px; }
+}
 button:disabled { opacity: .42; cursor: default; }
 footer {
   min-height: clamp(72px,9vh,105px);
@@ -367,7 +443,10 @@ dialog .actions { display: flex; align-items: center; justify-content: space-bet
 }
 .openers input:focus-visible + span { outline: 2px solid var(--honey); outline-offset: 2px; }
 .openers input:checked + span { color: #ecd9ff; background: #ce8ffd1c; border-color: #e1c2ff88; }
-#opener-help { font-size: 14px; }
+#opener-help, #harmony-help { font-size: 14px; }
+#harmony-row { display: flex; align-items: center; justify-content: space-between; color: var(--paper); margin-top: 16px; }
+#harmony { color: #e4cbff; font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #e4cbff55; border-radius: 8px; }
+#harmony-help { margin-top: 6px; }
 #session { padding-block: 7px 12px; margin-top: 16px; border-block: 1px solid #badccd33; }
 #session .actions { margin: 0; }
 #session p, .model-credit, #storage-model, #last-partner, #reading { font-size: 14px; color: #b5c9c2; }
@@ -458,6 +537,18 @@ kbd:first-child { margin: 0; }
   .settings .actions, #partners fieldset { margin-top: 8px; }
   .settings .actions { padding-top: 6px; }
   .settings p { margin-top: 6px; }
+  #partners[open] {
+    width: min(650px,94vw);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
+  #partners :is(h2,.actions) { grid-column: 1/-1; }
+  #partners :is(#free-opening,#loop-opening) { grid-area: 2/1/4/2; }
+  #harmony-row { grid-area: 2/2; margin-top: 6px; }
+  #harmony-help { grid-area: 3/2; }
+  #partners p { font-size: 13px; }
+  #partners legend { margin-bottom: 4px; }
   #tuning { width: min(644px,94vw); }
   .tuning-body { display: grid; grid-template-columns: 1fr minmax(266px,1fr); align-items: center; gap: 12px; }
   .selectors { display: flex; flex-direction: column; gap: 4px; margin: 0; }

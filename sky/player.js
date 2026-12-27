@@ -58,7 +58,7 @@ const SkyPlayer = (() => {
       if (!waiting?.large) finish();
     }
     try {
-      worker = new Worker('partner.js?v=5');
+      worker = new Worker('partner.js?v=8');
       worker.onerror = fail;
       worker.onmessage = ({data}) => {
         if (data.error) return fail();
@@ -102,6 +102,7 @@ const SkyPlayer = (() => {
         loop && label === 'loop' ? loop.position(performance.now()).left : label === 'invite' ? 200 : 1100;
       const input = {
         intent: label,
+        harmony: $('harmony').value,
         keys: SkyMusic.scale.keys,
         scaleSize: SkyMusic.scale.size,
         history: current,
@@ -150,7 +151,7 @@ const SkyPlayer = (() => {
       },
       selected: choice.selected,
       heard(line, start) {
-        history.add(flatten([{line, offset: start}]));
+        history.add(flatten([{line, offset: start}]), false, line.strength);
       },
       choose() {
         cancel();

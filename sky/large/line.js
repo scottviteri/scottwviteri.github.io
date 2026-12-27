@@ -4,6 +4,7 @@
 const SkyLine = (() => {
   'use strict';
   const music = typeof require === 'function' ? require('../music.js') : SkyMusic;
+  const harmony = typeof require === 'function' ? require('../harmony.js') : SkyHarmony;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const range = (a, b) => Array.from({length: 1 + b - a}, (_, i) => a + i);
 
@@ -19,6 +20,11 @@ const SkyLine = (() => {
     const side = dice() < 0.5 ? -1 : 1;
     const grid = beat ? beat / 4 : 20;
     const notes = [];
+    const voices = harmony.active(input) ? harmony.voicing(input) : null;
+    const melody = [],
+      support = [];
+    let stack = [],
+      stop = false;
     const question = input.intent !== 'answer';
     const end = room * (0.77 + 0.17 * dice());
     const parts = input.past?.theme || [];
@@ -39,15 +45,19 @@ const SkyLine = (() => {
       return options[options.length - 1];
     }
     function next(net, hidden) {
-      const i = notes.length;
-      const last = notes[i - 1];
-      let offset = 0;
+      // A harmony note is a real transformer token with a zero onset
+      // gap. Feed it back before asking for the next note of the chord.
+      const adding = voices && stack.length && stack.length < voices.size(melody.length - 1);
+      const i = melody.length;
+      const last = melody[i - 1];
+      let offset = adding ? last.offset : 0;
       const token = net.sample(hidden, (name, logits, partial) => {
         if (name === 'program') return 8;
         if (name === 'delta_time') {
           // The first attack belongs to the live clock. Later attacks
           // follow the network. Coalesce nearby 20 ms bins on a loop.
           if (!i) return clamp(Math.round(entry / 20), 0, 511);
+          if (adding) return 0;
           const minTicks = beat ? 1 : 6;
           const maxTicks = Math.floor(
             Math.min(beat ? beat * 1.5 : 760, room - last.offset - 81) / grid + 1e-8
@@ -68,6 +78,10 @@ const SkyLine = (() => {
           return Math.round((ticks * grid) / 20);
         }
         if (name === 'pitch') {
+          if (adding) {
+            const pitch = voices.choose(stack, offset, support[stack.length], d => logits[keys[d + 7]], dice);
+            return keys[7 + pitch];
+          }
           // Keep a shared key and the flower's own register, softening
           // the likelihood of exact copies, collisions and awkward leaps.
           const other = backing.filter(n => Math.abs(n.t - offset) < 85);
@@ -76,7 +90,7 @@ const SkyLine = (() => {
             const leap = last ? Math.abs(d - last.pitch) : Math.abs(d - center);
             const same = d === last?.pitch;
             let bonus = -0.47 * Math.max(0, leap - (last ? 3 : 5)) - 0.42 * Math.max(0, Math.abs(d) - 5);
-            if (same) bonus -= notes[i - 2]?.pitch === d ? 6 : 1.8;
+            if (same) bonus -= melody[i - 2]?.pitch === d ? 6 : 1.8;
             if (previous[i] === d) bonus -= 0.48;
             if (other.some(n => n.pitch === d)) bonus -= 1.65;
             if (last && parts[i] && d - last.pitch === parts[i].pitch - parts[i - 1].pitch)
@@ -90,24 +104,36 @@ const SkyLine = (() => {
         }
         if (name === 'duration') {
           const max = Math.min(42, Math.floor((room - offset) / 20));
+          if (adding) return choose(range(4, max), k => logits[k] - 0.32 * Math.abs(k - last.duration / 20));
           return choose(range(4, max), k => logits[k] - 0.35 * Math.max(0, (k * 20) / pulse - 1.6));
         }
+        if (adding) return choose(range(5, 18), k => logits[k] - 0.12 * Math.abs(k - 11));
         return choose(range(6, 28), k => logits[k] - 0.08 * Math.abs(k - 18));
       });
       const [key, velocity, ticks] = token;
-      if (last) last.duration = Math.min(last.duration, offset - last.offset + 80);
-      notes.push({
+      const note = {
         pitch: keys.indexOf(key) - 7,
         offset,
         duration: ticks * 20,
-        strength: clamp(0.51 + velocity * 0.023, 0.68, 1.1),
-        bend: side * (i % 2 ? -1 : 1),
-      });
-      const stop =
-        notes.length >= 8 ||
-        room - offset < 81 + (beat ? grid : 120) ||
-        (i >= 2 && offset + ticks * 13 >= end);
-      return {notes, token, done: stop};
+        strength: clamp(0.51 + velocity * 0.023, 0.68, 1.1) * (adding ? 0.76 : 1),
+        bend: side * ((i + (adding ? stack.length - 1 : 0)) % 2 ? -1 : 1),
+      };
+      if (adding) {
+        support[stack.length] = note.pitch;
+      } else {
+        for (const n of notes.slice(notes.length - stack.length)) {
+          n.duration = Math.min(n.duration, offset - n.offset + 80);
+        }
+        stack = [];
+        melody.push(note);
+        stop =
+          melody.length >= 8 ||
+          room - offset < 81 + (beat ? grid : 120) ||
+          (i >= 2 && offset + ticks * 13 >= end);
+      }
+      stack.push(note.pitch);
+      notes.push(note);
+      return {notes, token, done: stop && (!voices || stack.length >= voices.size(melody.length - 1))};
     }
     return {next};
   }
