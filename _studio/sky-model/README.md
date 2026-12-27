@@ -6,7 +6,11 @@ Quartet AI is the default partner described here. The optional [MusicAr-L partne
 
 ## What the flower learns
 
-Quartet AI models a **sequence of musical events**. A small recurrent neural network predicts one of 17 actions per sixteenth note. The choices are a rest, a hold, or a new attack on one of the garden’s 15 pentatonic pitches from A2 to G5. Web Audio makes the sound. The model takes note events as input, so it has access to the exact pitches and note starts the instrument already knows.
+Quartet AI models a **sequence of musical events**. A small recurrent neural network predicts one of 17 actions per sixteenth note. The choices are a rest, a hold, or a new attack on one of 15 scale degrees. The default D garden scale spans A2 to G5. The same degree can sound at different pitches when you change scales. Web Audio makes the sound.
+
+### Choosing a scale
+
+Open **Scale** (C) to select a root and one of 15 patterns. Tap individual notes to make a custom scale of 3 to 12 notes including the root. **Listen** plays one octave through the monitor without writing to the loop, WAV or session score. **Apply** changes the pitch map for new notes, both partners, Replay and every loop layer. The loop clock and gestures keep their timing. The browser saves only the root and intervals for this preference. **Reset** followed by **Apply** restores D, E, G, A, C.
 
 The network has 65,649 learned parameters. Its inputs are the preceding state of the voice being predicted, the other part at the current tick when available, bar position, and the ordered instrumental roles. Each pitch state distinguishes starting a note from continuing it. Four embeddings of widths 24, 22, 10 and 8 feed a 96-unit LSTM and a 17-way output. During training, 30% of sampled examples omit the other part to teach continuation. [The runtime](../../sky/quartet.js) unpacks row-scaled 8-bit weight matrices and floating-point biases from [a 95,845-byte file](../../sky/weights.json). The browser only needs the static `sky/` directory.
 
@@ -14,11 +18,12 @@ The network has 65,649 learned parameters. Its inputs are the preceding state of
 
 The garden retains a rolling score of up to 2,048 notes in the open page. For Quartet AI, the current call takes priority in the 64-step input. Spare steps can hold earlier music from both sides. An earlier human motif also influences the ranking of replies. Help → Forget clears the musical history without changing recordings or an active loop.
 
-- **Lead.** On a pause of about 1.1 seconds the partner can continue your line, or you can choose Invite. A lead favors an open ending and gives the floor back to you. The partner can begin from silence.
+- **Opening.** Tap the garden to begin playing. Alternatively open Duet (V) and choose Me, Flower or Either. Either makes a fresh 50/50 draw on each Start duet. Loop reserves the first pass for you.
+- **Lead.** On a pause of about 1.1 seconds the partner can continue your line. A lead favors an open ending and gives the floor back to you. Solo → Invite once asks for a phrase and leaves Solo on. Press I to request a lead in either mode, including after the first loop pass with Layer off.
 - **Answer.** Free play alternates leads and answers. On an answering turn, six of the twelve candidates treat your phrase as a silent second voice to harmonize with. The other six continue the melody. The ranking favors your intervals and onset pattern more strongly on answering turns.
 - **Loop.** The flower first listens to one pass. It leads on alternate passes and leaves at least 55% of a pass for you. Your most recent unlayered reply provides melodic context. The repeating part is the simultaneous other voice. At a chord the model keeps a low backing note and a high live note. The audio and loop keep every played note.
 - **Timing.** [The worker](../../sky/partner.js) runs [the sampler](../../sky/phrasing.js) on the device. It draws 12 candidate lines from the model. Constraints limit leaps, repetitions, awkward unisons and collisions with backing attacks. The page chooses a candidate, plays it through the existing instrument and discards stale work if you play again. Only the partner uses the quantized grid. Live gestures and the recorded loop keep their timing and bends.
-- **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around D4. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. You can select it at any time. It also covers missed model deadlines or an unavailable worker.
+- **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around the central root. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. You can select it at any time. It also covers missed model deadlines or an unavailable worker.
 
 The network stays fixed while you play. Inference is local. There is no model service, account, microphone access or upload of notes or recordings.
 

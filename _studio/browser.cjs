@@ -153,6 +153,7 @@ async function sky(browser){
   assert.deepEqual(await attacks(),[]);
   await p.tap('#loop');
   await p.tap('#duet');
+  await p.tap('#solo');
   await until(p,'#duet span','Solo');
   for(const [width,height] of [[820,1180],[1180,820],[390,844]]){
     await p.setViewportSize({width,height});
@@ -208,7 +209,7 @@ async function sky(browser){
   await hint('First note');
   assert.equal(await p.isDisabled('#tempo'),false);
   await reset();
-  await p.tap('#duet');await p.tap('#garden');
+  await p.tap('#duet');await p.tap('#start-duet');await p.tap('#garden');
   await hint('leads');
   await hint('Your turn');
   assert.ok((await attacks()).length>=15);
@@ -222,7 +223,7 @@ async function sky(browser){
   assert.equal((await attacks()).length,3,'Replay keeps the recorded note without the partner or the live answer');
   await p.tap('#play');
 
-  await p.tap('#invite');await hint('leads');await hint('Your turn');
+  await p.keyboard.press('i');await hint('leads');await hint('Your turn');
   await p.tap('#garden');await hint('answers');await hint('leads');await hint('Your turn');
   await p.keyboard.press('Escape');
   await reset();

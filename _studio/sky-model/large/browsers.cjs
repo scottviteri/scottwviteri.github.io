@@ -24,7 +24,7 @@ async function run(name) {
     const stats = await page.evaluate(
       async history => {
         const started = performance.now();
-        const w = new Worker('large/worker.js?v=4');
+        const w = new Worker('large/worker.js?v=5');
         let ready, start, loadMs, inputMs;
         const pending = [];
         const times = [],

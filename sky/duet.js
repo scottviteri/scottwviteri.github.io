@@ -87,7 +87,12 @@ const SkyDuet = (() => {
     return {beats, bpm, beat, period, entries, start, position, record, due, get origin() {return origin;}};
   }
 
-  return {question, timeline};
+  function opening(choice, random = Math.random) {
+    if (choice === 'either') return random() < .5 ? 'flower' : 'me';
+    return choice;
+  }
+
+  return {question, timeline, opening};
 })();
 
 if (typeof module !== "undefined") module.exports = SkyDuet;

@@ -10,6 +10,7 @@
   const {begin, add, finish, toPaper, toScreen, flower, flowers, smooth} = SkyRain;
   const direction = () => reversed ? -1 : 1;
   const writing = () => [...fingers.values()].some(p => p.stroke);
+  const canInvite = () => !writing() && !layer && (!loop || loop.position(performance.now()).pass >= 1);
   const lookAhead = 90;
   let scene, frame, angle = 0, zoom = 0, turnMotion, zoomMotion;
   let reversed = false, diving = false, duet = true, sound = music.supported;
@@ -55,10 +56,11 @@
     if ($('play').title !== title) $('play').title = title;
     pressed($('loop'), Boolean(loop));
     pressed($('dive'), diving);
-    pressed($('duet'), duet);
+    flag($('scale'), 'disabled', writing());
+    flag($('duet'), 'disabled', writing());
     text($('duet').querySelector('span'), duet ? 'Duet' : 'Solo');
     text($('dive').querySelector('span'), diving ? 'Return' : 'Dive');
-    flag($('invite'), 'disabled', writing() || layer || (loop && pos.pass < 1));
+    if ($('partners').open) flag($('invite'), 'disabled', !canInvite());
     flag($('band'), 'hidden', !loop);
     if (loop) {
       flag($('tempo'), 'disabled', rolling);
@@ -88,7 +90,9 @@
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
       writing() ? 'Hold to sustain. Slide to bend.' :
-      yourTurn ? 'Your turn' : 'Tap a note. Slide up or down to bend it.';
+      yourTurn ? 'Your turn' :
+      duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
+      'Tap a note. Slide up or down to bend it.';
     const fallback = player.selected() && partner && now >= partner.start &&
       $('engine').dataset.last !== 'musicar' && !layer && !firstPass;
     text($('hint'), hint + (fallback ? ($('engine').dataset.last === 'quartet' ? ' · Quartet' : ' · Original') : ''));
@@ -112,7 +116,7 @@
     }
     for (let i = 0; i < lit.length; i++) {
       const el = $('pitch').children[i];
-      const active = lit[i] || ((i-7)%5 === 0 ? 'root' : '');
+      const active = lit[i] || ((i-7)%SkyMusic.scale.size === 0 ? 'root' : '');
       if (el.className !== active) el.className = active;
     }
     if (!$('thumbs').hidden) {
@@ -238,7 +242,7 @@
     if (loop) advanceLoop(now);
     else if (answerAt && answerAt <= now + lookAhead) answer(answerAt);
     if (partner && partner.end <= now) {
-      yourTurn = Number.isFinite(partner.leadAt);
+      yourTurn = duet || Number.isFinite(partner.leadAt);
       partner = null;
     }
     strokes = strokes.filter(s => {
@@ -487,14 +491,39 @@
     endNote(p, performance.now(), cancelled);
   }
 
+  function labelKeys() {
+    for (const {key, pitch} of thumbKeys) key.textContent = SkyMusic.name(pitch);
+    for (let i = 0; i < 15; i++) $('pitch').children[i].textContent = SkyMusic.name(7-i);
+  }
+
+  function applyScale(next) {
+    const now = performance.now(), reply = answerAt, waiting = yourTurn;
+    hushPartner();
+    yourTurn = waiting;
+    SkyMusic.use(next);
+    labelKeys();
+    // Keep the transport and layers intact. Only reschedule attacks that
+    // were already handed to Web Audio but haven't happened yet.
+    for (const s of strokes) {
+      if (s.scheduled && s.start > now) {
+        s.audio?.cancel();
+        s.scheduled = false;
+      }
+    }
+    if (reply > now) {
+      answerAt = reply;
+      if (duet) player.prepare(exchanges % 2 ? 'answer' : 'lead', memory, null);
+    }
+    onFrame();
+  }
+
   // A short landscape screen has little vertical pitch resolution. Each
-  // hand gets eight fixed keys, with middle D available to both thumbs.
+  // hand gets eight fixed keys, with the root available to both thumbs.
   function buildKeys() {
     for (const side of [-1, 1]) {
       for (let n = 0; n < 8; n++) {
         const pitch = side < 0 ? n-7 : n;
         const key = document.createElement('button');
-        key.textContent = SkyMusic.name(pitch);
         if (!pitch) key.className = 'root';
         key.onpointerdown = e => {
           if (e.button !== 0) return;
@@ -515,6 +544,68 @@
     }
   }
 
+  function requestLead() {
+    if (!canInvite()) return;
+    wake();
+    dive(false);
+    hushPartner();
+    player.prepare('invite', loop ? replies : memory, loop, notes => {
+      invite(performance.now()+20, loop ? loop.entries : memory, notes);
+      onFrame();
+    });
+    onFrame();
+  }
+
+  function setupDuet() {
+    const dialog = $('partners');
+    const opener = () => dialog.querySelector('input:checked').value;
+    function describeOpener() {
+      text($('opener-help'), {
+        either: 'A coin toss decides who plays first. Then take turns.',
+        me: 'Play a phrase. The flower answers when you pause.',
+        flower: 'The flower plays first. Listen, then play your reply.',
+      }[opener()]);
+    }
+    function setDuet(on) {
+      dialog.close();
+      hushPartner();
+      duet = on;
+      $('duet').dataset.mode = on ? 'duet' : 'solo';
+      $('duet').setAttribute('aria-label', on ? 'Duet options' : 'Solo · Open duet options');
+      if (on && !loop) {
+        // The first human phrase is always followed by an answer.
+        exchanges = 1;
+        if (SkyDuet.opening(opener()) === 'flower') requestLead();
+        else {
+          dive(false);
+          yourTurn = true;
+        }
+      }
+      onFrame();
+    }
+    $('duet').onclick = () => {
+      if (writing()) return;
+      $('free-opening').hidden = Boolean(loop);
+      $('loop-opening').hidden = !loop;
+      $('solo').hidden = !duet;
+      $('invite').hidden = duet && !loop;
+      $('invite').disabled = !canInvite();
+      $('start-duet').hidden = duet && Boolean(loop);
+      text($('start-duet'), loop ? 'Enable duet' : 'Start duet');
+      describeOpener();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+    dialog.onchange = describeOpener;
+    $('cancel-duet').onclick = () => dialog.close();
+    $('solo').onclick = () => setDuet(false);
+    $('start-duet').onclick = () => setDuet(true);
+    $('invite').onclick = () => {
+      dialog.close();
+      requestLead();
+    };
+  }
+
   function keydown(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') || e.repeat || e.target.closest('select,audio')) return;
     const key = e.key.toLowerCase();
@@ -524,7 +615,8 @@
     else if (key === 'z') dive(!diving);
     else if (key === 'm') toggleSound();
     else if (key === 'l') toggleLoop();
-    else if (key === 'i') $('invite').click();
+    else if (key === 'i') requestLead();
+    else if (key === 'c') $('scale').click();
     else if (key === 'v') $('duet').click();
     else if (key === 'r') $('play').click();
     else if (key === '?') $('help').click();
@@ -553,6 +645,8 @@
     scene = SkyGlass.renderer(garden.querySelector('canvas'), image);
     player = SkyPlayer.player($('engine'));
     recorder = SkyRecorder.attach(music);
+    SkyScale.attach(music, applyScale);
+    setupDuet();
     buildKeys();
     $('engine').onchange = () => {
       hushPartner();
@@ -567,11 +661,8 @@
       player.forget();
       onFrame();
     };
-    for (let i = 7; i >= -7; i--) {
-      const mark = document.createElement('span');
-      mark.textContent = SkyMusic.name(i);
-      $('pitch').appendChild(mark);
-    }
+    for (let i = 0; i < 15; i++) $('pitch').appendChild(document.createElement('span'));
+    labelKeys();
     resize();
     garden.addEventListener('pointerdown', down);
     garden.addEventListener('pointermove', e => move(e));
@@ -606,20 +697,6 @@
       if (layer) hushPartner();
       onFrame();
     };
-    $('invite').onclick = () => {
-      wake();
-      hushPartner();
-      player.prepare('invite', loop ? replies : memory, loop, notes => {
-        invite(performance.now()+20, loop ? loop.entries : memory, notes);
-        onFrame();
-      });
-      onFrame();
-    };
-    $('duet').onclick = () => {
-      duet = !duet;
-      if (!duet) hushPartner();
-      onFrame();
-    };
     $('sound').hidden = !music.supported;
     $('sound').onclick = toggleSound;
     $('help').onclick = () => {
@@ -628,11 +705,13 @@
       guide.scrollTop = 0;
     };
     $('dismiss').onclick = () => guide.close();
-    guide.addEventListener('click', e => {
-      const r = guide.getBoundingClientRect();
-      if (e.target === guide && (e.clientX < r.left || e.clientX > r.right ||
-          e.clientY < r.top || e.clientY > r.bottom)) guide.close();
-    });
+    for (const dialog of [guide,$('partners'),$('tuning')]) {
+      dialog.addEventListener('click', e => {
+        const r = dialog.getBoundingClientRect();
+        if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right ||
+            e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+      });
+    }
     document.addEventListener('keydown', keydown);
     document.addEventListener('keyup', e => releaseKey(e.key.toLowerCase()));
     window.addEventListener('resize', resize);

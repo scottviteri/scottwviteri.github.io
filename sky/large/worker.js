@@ -1,7 +1,7 @@
 // One isolated worker owns weights, inference and short-lived note state.
 // The optional Cache Storage entry contains only verified public weight files.
 'use strict';
-importScripts('../music.js?v=4', 'network.js?v=4', 'line.js?v=4', 'session.js?v=4');
+importScripts('../music.js?v=5', 'network.js?v=4', 'line.js?v=5', 'session.js?v=4');
 let active,
   scheduled = false,
   started = false,

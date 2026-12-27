@@ -45,7 +45,16 @@ button,a,select {
 button,a,.tools { display: flex; align-items: center; }
 a,button { min-height: 44px; justify-content: center; gap: 9px; }
 a:focus-visible,button:focus-visible,select:focus-visible { outline: 2px solid var(--honey); outline-offset: 2px; }
-button[aria-pressed=true],button.playing { color: var(--honey); }
+button[aria-pressed=true],button.playing,#duet[data-mode=duet] { color: var(--honey); }
+#tonic {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  border: 1.4px solid;
+  font: 600 12px/1 DM, sans-serif;
+}
 @media (hover:hover) {
   a:hover,button:hover { color: var(--honey); }
 }
@@ -158,7 +167,7 @@ main { position: relative; overflow: hidden; }
 #pitch {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 31px;
+  width: 35px;
   pointer-events: none;
   display: grid;
   grid-template-rows: repeat(15, minmax(0,1fr));
@@ -279,6 +288,69 @@ dialog b { font-weight: 500; color: var(--honey); }
 #take, #preview { display: block; width: 100%; margin-top: 16px; min-height: 46px; }
 #take { font-size: 16px; border-block: 1px solid #badccd33; }
 dialog .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.settings {
+  width: min(438px,94vw);
+  max-width: 94vw;
+  padding: 24px clamp(14px,5vw,28px) 18px;
+  background: radial-gradient(ellipse at top left,#17382e,#0a211d 65%);
+}
+.settings .close { position: absolute; top: 8px; right: 10px; width: 44px; }
+.settings .actions { border-top: 1px solid #badccd33; margin-top: 16px; padding-top: 13px; }
+.settings .actions button { padding: 0 6px; font-weight: 500; }
+.settings .actions .primary {
+  padding: 0 20px;
+  color: var(--honey);
+  border: 1px solid #f6c57596;
+  background: #e1b67810;
+  border-radius: 24px;
+}
+.settings .actions .primary:hover { background: #e1b67822; }
+.selectors { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin: 18px 0; }
+.selectors label { min-width: 0; font-size: 14px; }
+.selectors select {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 16px;
+  color: var(--paper);
+  background: #091f1b;
+  border-radius: 6px;
+  border: 1px solid #badccd4d;
+}
+#notes { display: grid; grid-template-columns: repeat(6,1fr); row-gap: 5px; }
+#notes button { position: relative; isolation: isolate; }
+#notes button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  height: 38px;
+  width: 38px;
+  border-radius: 50%;
+  border: 1px solid #badccd33;
+}
+#notes [aria-pressed=true]::before { border-color: #f6c57596; background: #f6c57514; }
+#notes :disabled { opacity: 1; font-weight: 600; }
+#notes :disabled::before { box-shadow: inset 0 0 0 3px #10261f, inset 0 0 0 4px #f6c57569; }
+#notes .hearing::before { box-shadow: 0 0 15px #ffd48970; background: #f6c5753d; }
+#note-help { margin: 10px 0 0; font-size: 13px; color: #e0c9f4; text-align: center; }
+.scale-info { font-size: 14px; }
+#partners fieldset { margin: 16px 0 0; border: 0; padding: 0; min-width: 0; }
+#partners legend { color: var(--paper); padding: 0; margin-bottom: 9px; }
+.openers { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+.openers input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.openers span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid #badccd33;
+  cursor: pointer;
+}
+.openers input:focus-visible + span { outline: 2px solid var(--honey); outline-offset: 2px; }
+.openers input:checked + span { color: #ecd9ff; background: #ce8ffd1c; border-color: #e1c2ff88; }
+#opener-help { font-size: 14px; }
 #session { padding-block: 7px 12px; margin-top: 16px; border-block: 1px solid #badccd33; }
 #session .actions { margin: 0; }
 #session p, .model-credit, #storage-model, #last-partner, #reading { font-size: 14px; color: #b5c9c2; }
@@ -335,7 +407,21 @@ kbd:first-child { margin: 0; }
   dialog { padding: 25px 18px 20px; }
   #download .actions { gap: 4px; font-size: 14px; }
   .cue { line-height: 1.2; font-size: 13px; }
-  #pitch { width: 27px; font-size: 10px; }
+  #pitch { width: 31px; font-size: 10px; }
+}
+@media (max-width: 365px) {
+  .settings { padding-inline: 14px; }
+  .selectors { gap: 6px; }
+  .selectors select { padding-inline: 2px; }
+  .settings .actions { font-size: 14px; gap: 4px; }
+  .settings .actions .primary { padding-inline: 12px; }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .settings { padding-block: 12px; max-height: 96dvh; }
+  .settings .actions, .selectors { margin-block: 8px 0; }
+  .settings .actions { padding-top: 8px; }
+  .selectors { margin-bottom: 8px; }
+  .settings p, #note-help { margin-top: 6px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   header,footer { min-height: 44px; font-size: 13px; --edge: 10px; padding-bottom: 0; }
@@ -348,6 +434,20 @@ kbd:first-child { margin: 0; }
   footer { grid-template-columns: 1fr 36vw 1fr; }
   footer button { flex-direction: column; font-size: 11px; gap: 2px; padding: 0; }
   svg { width: 17px; }
+  #tonic { width: 18px; height: 18px; font-size: 10px; }
+  .settings { padding: 12px 17px 10px; max-height: 96dvh; }
+  .settings h2 { font-size: 33px; }
+  .settings .close { top: 2px; }
+  .settings .actions, #partners fieldset { margin-top: 8px; }
+  .settings .actions { padding-top: 6px; }
+  .settings p { margin-top: 6px; }
+  #tuning { width: min(644px,94vw); }
+  .tuning-body { display: grid; grid-template-columns: 1fr minmax(266px,1fr); align-items: center; gap: 12px; }
+  .selectors { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  .selectors label { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .selectors select { width: calc(100% - 40px); margin: 0; padding-inline: 3px; }
+  #note-help { margin-top: 3px; }
+  .scale-info { font-size: 13px; }
   .cue { grid-area: auto; font-size: 12px; height: 48px; }
   #score { width: 34vw; height: 24px; }
   #band { flex-direction: row; gap: 12px; padding: 0; font-size: 12px; }
@@ -362,6 +462,9 @@ kbd:first-child { margin: 0; }
   #score { height: 18px; }
 }
 @page { size: 6in 4in; margin: 0; }
+@media (max-height: 305px) and (orientation: landscape) {
+  .scale-info { display: none; }
+}
 @media print {
   :root, body, main, #garden { background: white; display: block; height: 4in; width: 6in; padding: 0; }
   #garden { position: static; outline: none; }

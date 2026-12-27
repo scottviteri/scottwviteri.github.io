@@ -5,10 +5,12 @@ const SkyLine = (() => {
   'use strict';
   const music = typeof require === 'function' ? require('../music.js') : SkyMusic;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const keys = Array.from({length: 15}, (_, i) => music.midi(i - 7));
   const range = (a, b) => Array.from({length: 1 + b - a}, (_, i) => a + i);
 
   function line(input) {
+    // The worker has its own realm. Use the exact keys from this turn,
+    // including custom scales, for both pitch logits and token feedback.
+    const keys = input.keys || music.scale.keys;
     let {seed, room, beat, backing, previous, history, entry} = input;
     const dice = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

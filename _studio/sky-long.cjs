@@ -110,12 +110,20 @@ async function verify(browser) {
       await tap('#cancel-model');
     } else await tap('#cancel-model');
     await tap('#duet');
+    await tap('#solo');
     await tap('#garden');
     await p.waitForTimeout(120);
     await tap('#garden');
     await tap('#play');
     assert.equal(await count(), 2);
+    await tap('#scale');
+    await p.selectOption('#root', '0');
+    await p.selectOption('#pattern', 'major');
+    await tap('#apply-scale');
     await tap('#duet');
+    await tap('input[value=me] + span');
+    await tap('#start-duet');
+    await heard('Your turn');
     await open();
     const initial = await start();
     assert.equal(await p.getAttribute('#engine', 'data-context'), '2');
@@ -127,8 +135,11 @@ async function verify(browser) {
       await p.touchscreen.tap(box.x + box.width * 0.47, box.y + box.height * y);
       await p.waitForTimeout(220);
     }
-    await heard('leads');
+    await heard('answers');
     await large();
+    const input = await p.evaluate(() => sends.filter(s => s.large && s.data.input).at(-1).data.input);
+    assert.deepEqual(input.keys, [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]);
+    assert.equal(input.scaleSize, 7);
     await p.waitForTimeout(210);
     await image('first-answer');
     await heard('Your turn');
@@ -162,7 +173,7 @@ async function verify(browser) {
     );
     await tap('#close-library');
     await tap('#garden');
-    await heard('answers');
+    await heard('leads');
     await p.waitForTimeout(100);
     const second = await p.evaluate(() => received.filter(x => x.done).at(-1));
     assert.equal(second.context, 6 + first.notes.length + 1);
@@ -181,7 +192,7 @@ async function verify(browser) {
     assert.equal(await count(), 0);
     assert.equal(await p.textContent('#total'), '1');
     await tap('#dismiss');
-    await tap('#invite');
+    await p.keyboard.press('i');
     await heard('leads');
     await large();
     assert.equal((await p.evaluate(() => received.filter(x => x.done).at(-1))).context, 0);
@@ -189,7 +200,7 @@ async function verify(browser) {
     await p.evaluate(() => {
       window.slowModel = true;
     });
-    await tap('#invite');
+    await p.keyboard.press('i');
     await heard('Quartet');
     assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
     await tap('#play');

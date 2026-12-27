@@ -11,17 +11,18 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=4">
+  <link rel="stylesheet" href="garden.css?v=5">
   <script defer src="rain.js?v=3"></script>
-  <script defer src="duet.js?v=3"></script>
-  <script defer src="music.js?v=4"></script>
+  <script defer src="duet.js?v=5"></script>
+  <script defer src="music.js?v=5"></script>
+  <script defer src="scale.js?v=5"></script>
   <script defer src="glass.js?v=3"></script>
-  <script defer src="history.js?v=4"></script>
-  <script defer src="choice.js?v=4"></script>
-  <script defer src="player.js?v=4"></script>
+  <script defer src="history.js?v=5"></script>
+  <script defer src="choice.js?v=5"></script>
+  <script defer src="player.js?v=5"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=3"></script>
-  <script defer src="garden.js?v=4"></script>
+  <script defer src="garden.js?v=5"></script>
 </head>
 <body>
   <header>
@@ -67,7 +68,7 @@
       <div id="low" role="group" aria-label="Low notes"></div>
       <div id="high" role="group" aria-label="High notes"></div>
     </div>
-    <span class="sr" id="about">Tap high or low to play a note. Hold and slide to bend it. The keys A S D F G H J K play ascending notes. Press I to invite a flower to lead or T to turn the garden.</span>
+    <span class="sr" id="about">Tap high or low to play a note. Hold and slide to bend it. The keys A S D F G H J K play ascending notes. Press C to choose a scale, V for duet options, I to invite a flower to lead or T to turn the garden.</span>
     <span class="sr" id="position" role="status">The daisy is below.</span>
   </main>
   <section id="band" aria-label="Loop settings" hidden>
@@ -97,17 +98,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 4.6 10.7 4.6 14.5a7.4 7.4 0 0 0 14.8 0C19.4 10.7 14 6 12 2Z"/><circle cx="12" cy="14.5" r="3.3"/></svg>
         <span>Dive</span>
       </button>
-      <button id="invite" title="Ask the other flower to lead (I)" aria-keyshortcuts="I">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7C7-1 2 7 7 10-1 10 2 19 8 15c-2 8 8 8 6 0 6 5 11-4 3-5 6-5-3-10-5-3Z"/><circle cx="12" cy="11" r="2.3"/></svg>
-        Invite
+      <button id="scale" title="Choose scale (C)" aria-keyshortcuts="C" aria-haspopup="dialog" aria-controls="tuning">
+        <span id="tonic" aria-hidden="true">D</span>
+        Scale
       </button>
     </div>
     <div class="cue">
-      <div><span id="hint" role="status">Tap a note. Slide up or down to bend it.</span><span id="clock" hidden></span></div>
+      <div><span id="hint" role="status">Tap a note or let Duet choose who starts.</span><span id="clock" hidden></span></div>
       <canvas width="880" height="64" id="score" aria-hidden="true" hidden></canvas>
     </div>
     <div class="tools">
-      <button id="duet" aria-pressed="true" title="Toggle automatic replies (V)" aria-keyshortcuts="V">
+      <button id="duet" aria-haspopup="dialog" aria-controls="partners" title="Who starts the duet? (V)" aria-keyshortcuts="V" data-mode="duet">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 9l12-3"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="14.5" rx="3" ry="2.5"/></svg>
         <span>Duet</span>
       </button>
@@ -121,6 +122,47 @@
       </button>
     </div>
   </footer>
+  <dialog id="tuning" class="settings" aria-labelledby="tuning-title">
+    <button id="cancel-scale" class="close" aria-label="Cancel scale change"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <h2 id="tuning-title">Scale</h2>
+    <div class="tuning-body">
+      <div class="selectors">
+        <label>Root<select id="root" autocomplete="off"></select></label>
+        <label>Scale<select id="pattern" autocomplete="off"></select></label>
+      </div>
+      <div class="palette">
+        <div id="notes" role="group" aria-label="Notes in the scale" aria-describedby="note-help"></div>
+        <p id="note-help" role="status">Tap notes to make your own scale.</p>
+      </div>
+    </div>
+    <p class="scale-info">Both flowers, Replay and Loop change key together. Your rhythm stays the same.</p>
+    <div class="actions">
+      <button id="listen-scale">Listen</button>
+      <button id="reset-scale">Reset</button>
+      <button id="apply-scale" class="primary">Apply</button>
+    </div>
+  </dialog>
+  <dialog id="partners" class="settings" aria-labelledby="partners-title">
+    <button id="cancel-duet" class="close" aria-label="Close duet options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <h2 id="partners-title">Duet</h2>
+    <div id="free-opening">
+      <fieldset>
+        <legend>Who starts?</legend>
+        <div class="openers">
+          <label><input type="radio" name="opener" value="either" checked autocomplete="off"><span>Either</span></label>
+          <label><input type="radio" name="opener" value="me" autocomplete="off"><span>Me</span></label>
+          <label><input type="radio" name="opener" value="flower" autocomplete="off"><span>Flower</span></label>
+        </div>
+      </fieldset>
+      <p id="opener-help">A coin toss decides who plays first. Then take turns.</p>
+    </div>
+    <p id="loop-opening" hidden>In a loop duet, you play the first pass. The flower leads on alternate passes.</p>
+    <div class="actions">
+      <button id="solo">Play solo</button>
+      <button id="invite" title="Ask for one phrase (I)" aria-keyshortcuts="I">Invite once</button>
+      <button id="start-duet" class="primary" autofocus>Start duet</button>
+    </div>
+  </dialog>
   <dialog id="download" aria-labelledby="download-title" aria-describedby="download-about">
     <h2 id="download-title">MusicAr-L</h2>
     <p id="download-about">Play a longer conversation. The flower can listen back through <b>2,048 notes</b> from both of you.</p>
@@ -152,15 +194,17 @@
       <div id="storage-model" role="status"></div>
     </section>
     <p><b>Tap</b> to play. Height chooses pitch. Hold a note and slide to bend it, or tap at the same height to play a rhythm. Try several fingers together.</p>
-    <p>On a phone, turn sideways for <b>thumb keys</b> when there’s room. The left plays low notes and the right plays high ones. Both have a D4 so you can pass a rhythm between hands.</p>
-    <p><b>Duet</b> lets the other flower respond when you pause. Watch for “Your turn.” Press <b>Invite</b> to ask it to start. Play to interrupt it, or choose <b>Solo</b> for quiet.</p>
-    <p><b>Quartet AI</b> learned from <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It hears recent phrases and can bring back an earlier motif. <b>MusicAr-L</b> follows a longer sequence of notes from both players. <b>Original</b> reflects your melody around D4 and sometimes adds a little question.</p>
+    <p><b>Scale</b> lets you pick a root and a pattern or build a scale by tapping notes. Listen to it before applying. This browser remembers your choice. Reset and Apply bring back the original D garden scale.</p>
+    <p>On a phone, turn sideways for <b>thumb keys</b> when there’s room. The left plays low notes and the right plays high ones. Both hands share the middle root.</p>
+    <p>Tap the painting to start yourself. Or open <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. The flower answers when you pause. Play at any time to interrupt.</p>
+    <p>Choose <b>Play solo</b> to turn off replies. Open <b>Solo</b> for <b>Invite once</b> to hear one phrase or start another duet.</p>
+    <p><b>Quartet AI</b> learned from <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It hears recent phrases and can bring back an earlier motif. <b>MusicAr-L</b> follows a longer sequence of notes from both players. <b>Original</b> mirrors your steps around the root and sometimes adds a little question.</p>
     <p>Your notes stay here. Both models stay fixed. Reload for a fresh conversation. If MusicAr-L needs a moment, the cue will name the partner filling in.</p>
-    <p><b>Record</b> captures both flowers and all your layers, even with Sound off. It leaves out the click and never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
+    <p><b>Record</b> captures both flowers and all your layers, even with Sound off. The click and scale previews stay out of the recording. The garden never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
     <p><b>Loop</b> opens an empty score. Choose the beats and tempo. The first note starts recording, or <b>Count in</b> gives you four beats first. Turn on <b>Click</b> for a metronome.</p>
     <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. Both AI partners hear the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
     <p><b>Turn</b> swaps the flowers. Choose <b>Dive</b> to travel into the drop. Slide to change depth and tap to return.</p>
-    <p class="keys"><kbd>A S D F G H J K</kbd> Notes <kbd>Space</kbd> D4 <kbd>T</kbd> Turn <kbd>Z</kbd> Dive <kbd>I</kbd> Invite <kbd>V</kbd> Duet <kbd>M</kbd> Sound <kbd>R</kbd> Replay or stop <kbd>L</kbd> Loop <kbd>Esc</kbd> Return</p>
+    <p class="keys"><kbd>A S D F G H J K</kbd> Notes <kbd>Space</kbd> Root <kbd>C</kbd> Scale <kbd>T</kbd> Turn <kbd>Z</kbd> Dive <kbd>I</kbd> Invite once <kbd>V</kbd> Duet options <kbd>M</kbd> Sound <kbd>R</kbd> Replay or stop <kbd>L</kbd> Loop <kbd>Esc</kbd> Return</p>
   </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <button id="close-library" aria-label="Close recordings" autofocus>

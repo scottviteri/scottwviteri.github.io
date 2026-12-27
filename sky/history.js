@@ -34,7 +34,7 @@ const SkyHistory = (() => {
         const e = events[i];
         const dt = e.t - (events[i - 1]?.t ?? lastTime ?? e.t);
         notes.push([
-          music.midi(e.pitch),
+          e.key,
           e.velocity,
           clamp(Math.round(e.duration / 20), 1, 511),
           clamp(Math.round(dt / 20), 0, 511),
@@ -53,7 +53,9 @@ const SkyHistory = (() => {
         ids.push(id);
         let i = events.length;
         while (i && events[i - 1].t > t) i--;
-        events.splice(i, 0, {pitch, t, duration, flower, velocity, id});
+        // Keep the contour in scale degrees for motif recall, and the
+        // pitch actually heard for later syncs to the transformer.
+        events.splice(i, 0, {pitch, key: music.midi(pitch), t, duration, flower, velocity, id});
         at = Math.min(at, i);
         total++;
       }

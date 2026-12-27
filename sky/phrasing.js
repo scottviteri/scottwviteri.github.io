@@ -106,6 +106,7 @@ const SkyPhrasing = (() => {
     if (answering) call.set(human.slice(Math.max(from, to - count), to));
     return {
       step,
+      scaleSize: request.scaleSize || 5,
       length,
       fixed,
       human,
@@ -227,7 +228,7 @@ const SkyPhrasing = (() => {
     if (c.previous.length === n && notes.every((p, i) => p.pitch === c.previous[i])) score -= 6;
     // A lead leaves a question open. An answer has a stronger preference
     // for the rhythm and intervals the player just used.
-    if (!c.answering && end.pitch % 5 !== 0) score += 0.32;
+    if (!c.answering && end.pitch % c.scaleSize !== 0) score += 0.32;
     return (
       score +
       (c.answering ? 0.89 : 0.47) * Math.min(2, borrowed) +

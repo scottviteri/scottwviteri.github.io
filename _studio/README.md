@@ -47,6 +47,7 @@ node _studio/aftergrowth.cjs
 node _studio/hotel.cjs
 node _studio/murmur.cjs
 node _studio/sky.cjs
+node _studio/sky-scale.cjs
 node _studio/sky-memory.cjs
 node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.json
 ```
@@ -55,6 +56,7 @@ The browser checks also need the Playwright package and Chromium. With the local
 
 ```sh
 node _studio/browser.cjs
+node _studio/sky-controls.cjs
 node _studio/sky-audio.cjs
 node _studio/sky-long.cjs
 ESTUARY_BROWSER=1 node --test _studio/estuary.test.cjs

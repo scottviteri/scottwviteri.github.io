@@ -58,7 +58,7 @@ const SkyPlayer = (() => {
       if (!waiting?.large) finish();
     }
     try {
-      worker = new Worker('partner.js?v=4');
+      worker = new Worker('partner.js?v=5');
       worker.onerror = fail;
       worker.onmessage = ({data}) => {
         if (data.error) return fail();
@@ -102,6 +102,8 @@ const SkyPlayer = (() => {
         loop && label === 'loop' ? loop.position(performance.now()).left : label === 'invite' ? 200 : 1100;
       const input = {
         intent: label,
+        keys: SkyMusic.scale.keys,
+        scaleSize: SkyMusic.scale.size,
         history: current,
         past: history.recall(since, current),
         backing: loop ? flatten(loop.entries) : [],

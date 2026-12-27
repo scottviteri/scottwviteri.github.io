@@ -126,8 +126,8 @@ async function verify(browser, fallback = false) {
       assert.match(await p.textContent('#storage'), /only in this tab/);
       return;
     }
-    // One empty pass and a count-in. The click must actually play, yet
-    // every sample in the recorded stereo file must be zero.
+    // Audition, then count in an empty loop. Both are audible through
+    // the monitor. Every sample in the recorded stereo file must be zero.
     await tap('#loop');
     await hint('First note starts the loop');
     assert.equal(await p.textContent('#period'), '5.00 s loop');
@@ -136,10 +136,22 @@ async function verify(browser, fallback = false) {
     await p.waitForFunction(() => document.querySelector('#period').textContent === '2.00 s loop');
     assert.deepEqual(await p.evaluate(() => window.attacks), []);
     await begin();
+    await tap('#scale');
+    await p.selectOption('#pattern', 'major');
+    await tap('#listen-scale');
+    await p.waitForSelector('#notes .hearing');
+    assert.equal(await p.evaluate(() => window.attacks.length), 8 * 3);
+    await p.waitForTimeout(380);
+    await tap('#cancel-scale');
+    await hint('First note starts the loop');
+    assert.equal(await p.textContent('#memory-count'), '0 notes in memory');
+    await p.evaluate(() => {
+      window.attacks = [];
+    });
     await tap('#click');
     await tap('#count');
     await p.waitForFunction(() => window.attacks.length >= 2);
-    const silent = await take('click-only');
+    const silent = await take('preview-and-click');
     assert.ok(silent.seconds > 0.25);
     assert.equal(silent.peak(), 0);
     assert.equal(silent.peak(0, silent.seconds, 1), 0);
@@ -232,11 +244,14 @@ async function verify(browser, fallback = false) {
     assert.ok(loop.peak(1.95, 2.96) > 500 && loop.peak(5.95, loop.seconds) > 500);
     await tap('#close-library');
     await tap('#play');
-    await tap('#invite');
+    await tap('#duet');
+    await tap('input[value=flower] + span');
+    await tap('#start-duet');
     await hint('leads');
     await tap('#garden');
     await hint('Tap a note');
     await tap('#duet');
+    await tap('#solo');
     await p.waitForTimeout(1250);
     assert.equal(await p.textContent('#duet span'), 'Solo');
     assert.doesNotMatch(await p.textContent('#hint'), /leads|answers/);
