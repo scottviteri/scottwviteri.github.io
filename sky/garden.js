@@ -1,83 +1,222 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const garden = $('garden');
-  const image = garden.querySelector('img');
+  const garden = $('garden'), image = $('painting'), guide = $('guide');
   const score = $('score'), staff = score.getContext('2d');
   const music = SkyMusic.instrument();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const guide = $('guide');
-  const pointers = new Map();
-  const {begin, add, finish, performanceOf, phase, maxDuration, smooth} = SkyRain;
-  let scene, frame, angle = 0, zoom = 0, turnMotion, zoomMotion;
-  let reversed = false, diving = false, loop = false, sound = false;
-  let voices = [], memory = [], recordedAt = 0;
+  const fingers = new Map();
+  const {begin, add, finish, toPaper, toScreen, flower, flowers, smooth} = SkyRain;
   const direction = () => reversed ? -1 : 1;
-  const writing = () => [...pointers.values()].some(p => p.duet);
-  const pressed = (element, value) => element.setAttribute('aria-pressed', String(value));
-
-  function controls() {
-    const playing = voices.length > 0;
-    $('play').classList.toggle('playing', playing);
-    const label = playing ? 'Stop' : memory.length ? 'Replay' : 'Play';
-    $('play').querySelector('span').textContent = label;
-    $('play').title = (label === 'Play' ? 'Play a sample' : label) + ' (R)';
-    pressed($('loop'), loop);
-    pressed($('dive'), diving);
-    $('dive').querySelector('span').textContent = diving ? 'Return' : 'Dive';
-    garden.classList.toggle('looking', diving);
-    garden.classList.toggle('reverse', reversed);
-    garden.setAttribute('aria-label', diving ? 'Return to the full garden' : 'Turn the garden over');
-    $('hint').hidden = playing && !diving;
-    score.hidden = !playing || diving;
-    $('hint').textContent = diving ? 'Slide up to go deeper, down to come back.' :
-      'Draw a path and lift. The other flower will answer.';
-  }
+  const writing = () => [...fingers.values()].some(p => p.stroke);
+  const lookAhead = 90;
+  let scene, frame, angle = 0, zoom = 0, turnMotion, zoomMotion;
+  let reversed = false, diving = false, duet = true, sound = music.supported;
+  let loop = null, layer = false, click = false;
+  let strokes = [], memory = [], phraseStart = 0, answerAt = 0, exchanges = 0;
+  let partner = null, yourTurn = false;
 
   function onFrame() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
-  function replay(now) {
-    if (!memory.length) memory = [{line: SkyRain.sample(), offset: 0}];
-    voices = memory.map(({line, offset}) => performanceOf(line, now + offset, direction()));
-    controls();
+  function wake() {
+    if (!sound) return;
+    try { music.wake(); }
+    catch {
+      sound = false;
+      $('sound').disabled = true;
+      $('sound').querySelector('span').textContent = 'No audio';
+      pressed($('sound'), false);
+    }
+  }
+
+  function text(el, value) {
+    if (el.textContent !== value) el.textContent = value;
+  }
+  function pressed(el, value) {
+    if (el.getAttribute('aria-pressed') !== String(value)) el.setAttribute('aria-pressed', String(value));
+  }
+  function flag(el, property, value) {
+    if (el[property] !== Boolean(value)) el[property] = Boolean(value);
+  }
+  function controls(now) {
+    const rolling = loop && loop.origin !== null;
+    const pos = loop && loop.position(now);
+    const playing = Boolean(rolling || strokes.length || answerAt);
+    const firstPass = rolling && pos.pass === 0;
+    const ready = loop && !rolling;
+    flag($('play'), 'disabled', !playing && (!memory.length || loop));
+    $('play').classList.toggle('playing', playing);
+    text($('play').querySelector('span'), playing ? 'Stop' : 'Replay');
+    const title = playing ? 'Stop (R)' : 'Replay your last phrase (R)';
+    if ($('play').title !== title) $('play').title = title;
+    pressed($('loop'), Boolean(loop));
+    pressed($('dive'), diving);
+    pressed($('duet'), duet);
+    text($('duet').querySelector('span'), duet ? 'Duet' : 'Solo');
+    text($('dive').querySelector('span'), diving ? 'Return' : 'Dive');
+    flag($('invite'), 'disabled', writing() || layer || (loop && pos.pass < 1));
+    flag($('band'), 'hidden', !loop);
+    if (loop) {
+      flag($('tempo'), 'disabled', rolling);
+      flag($('beats'), 'disabled', rolling);
+      flag($('clear'), 'disabled', !rolling);
+      flag($('count'), 'hidden', rolling);
+      flag($('layer'), 'hidden', !rolling);
+      flag($('layer'), 'disabled', pos.pass < 1);
+      text($('layer'), firstPass ? 'Recording' : 'Layer');
+      pressed($('layer'), firstPass || layer);
+      pressed($('click'), click);
+      text($('period'), (loop.period/1000).toFixed(2) + ' s loop');
+    }
+    const ticking = rolling && pos.pass >= 0;
+    flag($('clock'), 'hidden', !ticking);
+    if (ticking) {
+      const seconds = (Math.ceil(pos.left/100)/10).toFixed(1);
+      text($('clock'), (pos.beat+1) + '/' + loop.beats + ' · ' + seconds + ' s left');
+    }
+    const asking = partner && now >= partner.leadAt;
+    const name = partner && (partner.voice ? 'Lantana' : 'Daisy');
+    const hint = diving ? 'Slide to explore. Tap to return.' :
+      ready ? 'First note starts the loop' :
+      rolling && pos.pass < 0 ? 'Count in · ' + (-pos.beat) :
+      firstPass ? 'Recording' : layer ? 'Layering' :
+      partner && now >= partner.start ? name + (asking ? ' leads' : ' answers') :
+      rolling ? (yourTurn ? 'Your turn' : 'Play along') :
+      writing() ? 'Hold to sustain. Slide to bend.' :
+      yourTurn ? 'Your turn' : 'Tap a note. Slide up or down to bend it.';
+    text($('hint'), hint);
+    const accent = partner ? String(partner.voice) : '';
+    if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
+    flag(score, 'hidden', !loop && (!playing || diving));
+    if (!score.hidden) SkyGlass.score(staff, strokes, now, loop, direction());
+  }
+
+  function highlight(now) {
+    const lit = Array(15).fill('');
+    for (const stroke of strokes) {
+      const elapsed = now - stroke.start;
+      if (elapsed < 0 || (!stroke.live && elapsed > stroke.line.duration + 155)) continue;
+      let key = 0;
+      for (const tone of stroke.line.tones) {
+        if (tone.t > elapsed) break;
+        key = tone.pitch;
+      }
+      lit[7-key] = stroke.voice === 0 ? 'purple' : 'amber';
+    }
+    for (let i = 0; i < lit.length; i++) {
+      const el = $('pitch').children[i];
+      const active = lit[i] || ((i-7)%5 === 0 ? 'root' : '');
+      if (el.className !== active) el.className = active;
+    }
+  }
+
+  function strokeAt(line, start, voice = flower(line.path[0], direction()), answer = false, live = false) {
+    const stroke = {line, start, voice, direction: direction(), answer, live};
+    strokes.push(stroke);
+    if (live) {
+      stroke.scheduled = true;
+      stroke.audio = music.note(voice, line, start, true);
+    }
     onFrame();
+    return stroke;
   }
 
-  function soundNotes(duet, clock, part) {
-    const notes = duet.line.notes;
-    while (duet.next[part] < notes.length && notes[duet.next[part]].t <= clock) {
-      const p = notes[duet.next[part]++];
-      if (clock - p.t > 130) continue;
-      const {x, y} = SkyRain.toScreen(p, scene.portrait);
-      if (part === 0) music.note(duet.lead, x, y);
-      else music.note(1 - duet.lead, -x, -y, .93);
-    }
-  }
-
-  function updateDuets(now) {
-    if (!voices.length) return;
-    for (const p of pointers.values()) {
-      if (p.duet && now - p.duet.start >= maxDuration) endLine(p, p.duet.start + maxDuration);
-    }
-    for (const duet of voices) {
-      const {elapsed, reply} = phase(duet, now);
-      soundNotes(duet, elapsed, 0);
-      if (!duet.live) soundNotes(duet, reply, 1);
-    }
-    voices = voices.filter(duet => {
-      const {elapsed, total} = phase(duet, now);
-      return duet.live || elapsed < total;
+  // The flower can finish a phrase, but always yields to a new touch.
+  function hushPartner() {
+    partner = null;
+    answerAt = 0;
+    strokes = strokes.filter(s => {
+      if (s.answer) s.audio?.cancel();
+      return !s.answer;
     });
-    if (!voices.length) {
-      if (loop && !turnMotion) replay(now);
-      else controls();
-    } else {
-      let newest = voices[0];
-      for (const duet of voices) if (duet.start <= now) newest = duet;
-      if (!diving) SkyGlass.score(staff, newest, now, scene.portrait);
+    yourTurn = false;
+  }
+
+  function question(now, source, voice, room = 2100) {
+    const notes = SkyDuet.question(source, room, loop?.beat);
+    const flowerPos = toScreen(flowers[voice], scene.portrait);
+    const sign = direction();
+    const step = garden.clientHeight / 15;
+    const width = garden.clientWidth;
+    // Each phrase unfurls from its own flower toward the drop. The height
+    // of every moving pearl matches the pitch the player can answer with.
+    let end = now;
+    notes.forEach(({pitch, offset, duration, bend}, i) => {
+      const x = flowerPos.x * scene.fit * sign * (1 - i / notes.length) + Math.sin(i*1.8)*width*.075;
+      const y = -pitch * step;
+      const point = (dx, dy) => toPaper((x+dx)/scene.fit, (y+dy)/scene.fit, scene.portrait);
+      const line = begin(point(0,0), pitch, 2*x/width);
+      for (let j=1; j<=16; j++) {
+        const u = j/16;
+        add(line, point(bend*width*.07*u, Math.sin(Math.PI*u)*step*.36), pitch, u*duration, true);
+      }
+      finish(line, duration);
+      strokeAt(line, now + offset, voice, true);
+      end = now + offset + duration;
+    });
+    return end;
+  }
+
+  function invite(now, source) {
+    hushPartner();
+    const voice = source.length ? 1-flower(source[0].line.path[0], direction()) : reversed ? 0 : 1;
+    const room = loop ? Math.min(2600, loop.period*.45) : 2100;
+    partner = {voice, start: now, leadAt: now, end: question(now, source, voice, room)};
+  }
+
+  function answer(now) {
+    answerAt = 0;
+    if (!duet || !memory.length) return;
+    let end = now;
+    for (const {line, offset} of memory) {
+      const voice = 1-flower(line.path[0], direction());
+      strokeAt(SkyRain.mirror(line), now + offset, voice, true);
+      end = Math.max(end, now + offset + line.duration);
     }
+    // Leave the first answer recognisable. Every other exchange extends
+    // the echo into an invitation, then waits indefinitely for the player.
+    const voice = 1-flower(memory[0].line.path[0], direction());
+    const leadAt = exchanges++ % 2 === 0 ? end + 430 : Infinity;
+    if (Number.isFinite(leadAt)) end = question(leadAt, memory, voice);
+    partner = {voice, start: now, leadAt, end};
+  }
+
+  function newLoop() {
+    return SkyDuet.timeline(Number($('beats').value), Number($('tempo').value));
+  }
+
+  function advanceLoop(now) {
+    loop.due(now, now + lookAhead, (beat, at) => {
+      if (beat < 0 || click) music.tick(at, beat % loop.beats === 0);
+      // Listen for a whole pass first. Offer a new motif on alternate
+      // passes only, keeping the second half open for a live answer.
+      if (beat >= 0 && beat % (loop.beats*2) === loop.beats && loop.entries.length &&
+          duet && !partner && !writing() && !layer) invite(at, loop.entries);
+    }, ({line}, at) => strokeAt(line, at));
+  }
+
+  function update(now) {
+    for (const p of fingers.values()) {
+      if (p.stroke && now >= p.limit) endNote(p, p.limit);
+    }
+    if (loop) advanceLoop(now);
+    else if (answerAt && answerAt <= now + lookAhead) answer(answerAt);
+    if (partner && partner.end <= now) {
+      yourTurn = Number.isFinite(partner.leadAt);
+      partner = null;
+    }
+    strokes = strokes.filter(s => {
+      if (s.live) return true;
+      if (!s.scheduled && s.start <= now + lookAhead) {
+        s.scheduled = true;
+        if (s.start >= now - 120) s.audio = music.note(s.voice, s.line, s.start, false, s.answer ? .85 : 1);
+      }
+      return now < s.start + s.line.duration + (s.answer ? 1900 : 1000);
+    });
+    controls(now);
+    highlight(now);
   }
 
   function draw() {
@@ -87,10 +226,7 @@
       const {start, from, to} = turnMotion;
       const u = reduced.matches ? 1 : (now - start) / 1050;
       angle = from + (to - from) * smooth(u);
-      if (u >= 1) {
-        turnMotion = null;
-        if (memory.length) replay(now);
-      }
+      if (u >= 1) turnMotion = null;
     }
     if (zoomMotion) {
       const {start, from} = zoomMotion;
@@ -112,24 +248,24 @@
         if (u >= 1) { zoomMotion = null; zoom = 0; }
       }
     }
-    updateDuets(now);
-    const waiting = [...pointers.values()].find(p => p.timer);
-    scene.render(now, angle, zoom, voices, reduced.matches, waiting);
-    if (turnMotion || zoomMotion || voices.length || waiting) onFrame();
+    update(now);
+    scene.render(now, angle, zoom, strokes, reduced.matches);
+    if (turnMotion || zoomMotion || strokes.length || answerAt || (loop && loop.origin !== null)) onFrame();
   }
 
   function describe() {
     $('position').textContent = (reversed ? 'The lantana is below.' : 'The daisy is below.') +
       (diving ? ' The drop is magnified.' : '');
+    garden.classList.toggle('looking', diving);
+    garden.classList.toggle('reverse', reversed);
+    garden.setAttribute('aria-label', diving ? 'Return to the full garden' : 'Play the garden');
   }
 
   function turn() {
     if (writing()) return;
     reversed = !reversed;
     turnMotion = {start: performance.now(), from: angle, to: reversed ? Math.PI : 0};
-    music.note(reversed ? 1 : 0, 0, 0, .52);
     describe();
-    controls();
     onFrame();
   }
 
@@ -137,77 +273,99 @@
     if (diving === on || writing()) return;
     diving = on;
     zoomMotion = {start: performance.now(), from: zoom};
-    if (on && memory.length && !voices.length) replay(zoomMotion.start);
     describe();
-    controls();
     onFrame();
   }
 
-  function releaseAll() {
-    for (const p of pointers.values()) clearTimeout(p.timer);
-    pointers.clear();
-  }
-
-  function stop() {
-    releaseAll();
-    voices = [];
-    loop = false;
-    if (turnMotion) {
-      turnMotion = null;
-      angle = reversed ? Math.PI : 0;
+  function stop(discard = false) {
+    const now = performance.now();
+    for (const p of fingers.values()) if (p.stroke) endNote(p, now);
+    if (!discard && loop?.entries.length) {
+      memory = loop.entries.map(({line,offset}) => ({line,offset})).sort((a,b) => a.offset-b.offset);
     }
-    controls();
+    music.stop();
+    fingers.clear();
+    strokes = [];
+    answerAt = 0;
+    partner = null;
+    yourTurn = layer = false;
+    loop = null;
     onFrame();
   }
 
   function toggleLoop() {
-    loop = !loop;
-    if (loop && !voices.length) replay(performance.now());
-    controls();
+    const opening = !loop;
+    stop();
+    if (opening) {
+      dive(false);
+      loop = newLoop();
+    }
+    onFrame();
+  }
+
+  function replay() {
+    if (strokes.length || answerAt || loop) { stop(); return; }
+    wake();
+    const now = performance.now();
+    for (const {line,offset} of memory) strokeAt(line, now + offset);
+    yourTurn = false;
   }
 
   function toggleSound() {
     if (!music.supported) return;
     sound = !sound;
-    try {
-      music.set(sound);
-      if (sound && !voices.length) {
-        music.note(0, -315, 150, .7);
-        music.note(1, 235, -150, .6, .28);
-      }
-    } catch {
-      sound = false;
-      $('sound').disabled = true;
-    }
+    wake();
+    music.set(sound);
     pressed($('sound'), sound);
-    $('sound').querySelector('span').textContent = $('sound').disabled ? 'No audio' : sound ? 'Sound on' : 'Sound off';
+    text($('sound').querySelector('span'), sound ? 'Sound on' : 'Sound off');
   }
 
-  function startLine(p, now) {
-    const start = Math.max(p.down, now - 75);
-    if (!writing() || now - recordedAt > maxDuration) {
-      recordedAt = start;
+  function startNote(p) {
+    wake();
+    turnMotion = zoomMotion = null;
+    angle = reversed ? Math.PI : 0;
+    zoom = 0;
+    const now = performance.now();
+    const origin = toPaper(p.x / scene.fit, p.y / scene.fit, scene.portrait);
+    const pitch = SkyRain.degree(p.y, garden.clientHeight);
+    const line = begin(origin, pitch, 2*p.x/garden.clientWidth);
+    if (!loop && !writing() && !answerAt) {
+      phraseStart = now;
       memory = [];
     }
-    const origin = SkyRain.toPaper(p.x / scene.fit, p.y / scene.fit, scene.portrait);
-    const line = begin(origin.x, origin.y);
-    memory.push({line, offset: Math.max(0, start - recordedAt)});
-    if (memory.length > 4) memory.shift();
-    p.duet = performanceOf(line, start, direction(), true);
-    voices.push(p.duet);
-    if (voices.length > 8) voices.splice(voices.findIndex(v => !v.live), 1);
-    controls();
-    onFrame();
+    if (partner) hushPartner();
+    answerAt = 0;
+    yourTurn = false;
+    if (loop) {
+      p.entry = loop.record(line, now, layer);
+    } else {
+      memory.push({line, offset: now-phraseStart});
+      // Keep only a short musical memory, even for uninterrupted playing.
+      while (memory.length > 64 || now-phraseStart > 16000) {
+        memory.shift();
+        const shift = memory[0].offset;
+        for (const entry of memory) entry.offset -= shift;
+        phraseStart += shift;
+      }
+    }
+    p.limit = now + (loop ? loop.period - 150 : 16000);
+    p.stroke = strokeAt(line, now, undefined, false, true);
   }
 
-  function endLine(p, now) {
-    finish(p.duet.line, now - p.duet.start);
-    // Time spent admiring a finished curve before lifting the pen should
-    // neither consume the reply nor leave a long silence on each loop.
-    p.duet.start = Math.max(p.duet.start, now - p.duet.line.duration);
-    p.duet.live = false;
-    p.duet = null;
-    p.completed = true;
+  function endNote(p, now, cancelled = false) {
+    const s = p.stroke;
+    if (!s) return;
+    finish(s.line, Math.min(now,p.limit) - s.start);
+    s.live = false;
+    p.stroke = null;
+    if (cancelled) {
+      s.audio?.cancel();
+      memory = memory.filter(entry => entry.line !== s.line);
+      if (p.entry) loop.entries.splice(loop.entries.indexOf(p.entry),1);
+      strokes = strokes.filter(stroke => stroke !== s);
+    } else s.audio?.release();
+    if (!loop && !writing() && memory.length) answerAt = now + 1100;
+    onFrame();
   }
 
   function point(e) {
@@ -215,37 +373,19 @@
     return {x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2};
   }
 
-  function cancelHold(p) {
-    clearTimeout(p.timer);
-    p.timer = null;
-  }
-
   function down(e) {
-    if (e.button !== 0 || pointers.size >= 4) return;
-    music.wake();
-    const p = {...point(e), down: performance.now(), multiple: pointers.size > 0};
-    if (p.multiple) {
-      for (const other of pointers.values()) {
-        other.multiple = true;
-        cancelHold(other);
-      }
-    } else if (!diving) {
-      p.timer = setTimeout(() => {
-        p.timer = null;
-        p.held = true;
-        dive(true);
-      }, 360);
-    }
-    pointers.set(e.pointerId, p);
+    if (e.button !== 0 || fingers.size >= 4) return;
+    const p = {...point(e), dive: diving};
+    fingers.set(e.pointerId, p);
     garden.setPointerCapture(e.pointerId);
-    onFrame();
+    if (!p.dive) startNote(p);
   }
 
   function move(e, final = false) {
-    const p = pointers.get(e.pointerId);
+    const p = fingers.get(e.pointerId);
     if (!p) return;
     const {x, y} = point(e);
-    if (diving) {
+    if (p.dive) {
       if (p.depth === undefined) {
         if (Math.abs(y - p.y) < 9) return;
         p.depth = zoom;
@@ -256,37 +396,60 @@
       onFrame();
       return;
     }
-    if (p.held) return;
-    const now = performance.now();
-    if (!p.duet) {
-      if (Math.hypot(x - p.x, y - p.y) < (e.pointerType === 'mouse' ? 4 : 7)) return;
-      cancelHold(p);
-      // A fresh stroke can interrupt either animation. Settle onto the
-      // intended sheet first so the pen and its painted bead agree.
-      turnMotion = zoomMotion = null;
-      angle = reversed ? Math.PI : 0;
-      zoom = 0;
-      startLine(p, now);
-    }
-    const pointOnPaper = SkyRain.toPaper(x / scene.fit, y / scene.fit, scene.portrait);
-    add(p.duet.line, pointOnPaper.x, pointOnPaper.y, now - p.duet.start, final);
-    p.x = x;
-    p.y = y;
+    if (!p.stroke) return;
+    const {line, start, audio} = p.stroke;
+    const now = Math.min(performance.now(), p.limit);
+    const pitch = SkyRain.degree(y, garden.clientHeight, line.tones[line.tones.length-1].pitch);
+    const onPaper = toPaper(x / scene.fit, y / scene.fit, scene.portrait);
+    if (add(line, onPaper, pitch, now - start, final)) audio?.bend(pitch);
   }
 
   function up(e, cancelled) {
-    const p = pointers.get(e.pointerId);
+    const p = fingers.get(e.pointerId);
     if (!p) return;
-    cancelHold(p);
-    if (!cancelled && (!p.completed || p.duet)) move(e, true);
-    pointers.delete(e.pointerId);
-    if (p.held) dive(false);
-    else if (p.duet) endLine(p, performance.now());
-    else if (!cancelled && !p.multiple && !p.completed && p.depth === undefined) {
-      if (diving) dive(false);
-      else turn();
+    if (!cancelled) move(e,true);
+    fingers.delete(e.pointerId);
+    if (p.dive) {
+      if (!cancelled && p.depth === undefined) dive(false);
+    } else {
+      if (!cancelled) wake(); // iOS can require a touch release to resume audio.
+      endNote(p, performance.now(), cancelled);
     }
-    onFrame();
+  }
+
+  function keyNote(key, pitch) {
+    if (fingers.has(key) || fingers.size >= 4 || diving) return;
+    const p = {x:-garden.clientWidth*.21, y:-pitch*garden.clientHeight/15};
+    fingers.set(key,p);
+    startNote(p);
+  }
+
+  function releaseKey(key) {
+    const p = fingers.get(key);
+    if (!p) return;
+    fingers.delete(key);
+    endNote(p, performance.now());
+  }
+
+  function keydown(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || guide.open || e.repeat || e.target.closest('select')) return;
+    const key = e.key.toLowerCase();
+    const degree = 'asdfghjk'.indexOf(key);
+    if (key === 'escape') { stop(); dive(false); }
+    else if (key === 't') turn();
+    else if (key === 'z') dive(!diving);
+    else if (key === 'm') toggleSound();
+    else if (key === 'l') toggleLoop();
+    else if (key === 'i') $('invite').click();
+    else if (key === 'v') $('duet').click();
+    else if (key === 'r') $('play').click();
+    else if (key === '?') guide.showModal();
+    else if (degree >= 0) keyNote(key, degree-3);
+    else if ((key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
+      e.preventDefault();
+      if (diving) dive(false);
+      else keyNote(key, 0);
+    }
   }
 
   function resize() {
@@ -296,6 +459,11 @@
 
   function init() {
     scene = SkyGlass.renderer(garden.querySelector('canvas'), image);
+    for (let i = 7; i >= -7; i--) {
+      const mark = document.createElement('span');
+      mark.textContent = SkyMusic.name(i);
+      $('pitch').appendChild(mark);
+    }
     resize();
     garden.addEventListener('pointerdown', down);
     garden.addEventListener('pointermove', e => move(e));
@@ -304,14 +472,41 @@
       garden.addEventListener(name, e => up(e, true));
     }
     garden.addEventListener('contextmenu', e => e.preventDefault());
-    // VoiceOver and keyboard activation send a click without a pointer.
+    // Assistive technologies may activate the button without pointer events.
     garden.addEventListener('click', e => {
-      if (e.detail === 0) diving ? dive(false) : turn();
+      if (e.detail !== 0) return;
+      if (diving) dive(false);
+      else { keyNote('activate', 0); releaseKey('activate'); }
     });
     $('turn').onclick = turn;
     $('dive').onclick = () => dive(!diving);
     $('loop').onclick = toggleLoop;
-    $('play').onclick = () => voices.length ? stop() : replay(performance.now());
+    $('play').onclick = replay;
+    $('beats').onchange = $('tempo').onchange = () => {
+      if (loop && loop.origin === null) loop = newLoop();
+      onFrame();
+    };
+    $('clear').onclick = () => {
+      stop(true);
+      loop = newLoop();
+      onFrame();
+    };
+    $('click').onclick = () => { click = !click; wake(); onFrame(); };
+    $('count').onclick = () => { wake(); loop.start(performance.now(), 4); onFrame(); };
+    $('layer').onclick = () => {
+      layer = !layer;
+      if (layer) hushPartner();
+      onFrame();
+    };
+    $('invite').onclick = () => {
+      wake();
+      invite(performance.now(), loop ? loop.entries : memory);
+    };
+    $('duet').onclick = () => {
+      duet = !duet;
+      if (!duet) hushPartner();
+      onFrame();
+    };
     $('sound').hidden = !music.supported;
     $('sound').onclick = toggleSound;
     $('help').onclick = () => guide.showModal();
@@ -321,29 +516,13 @@
       if (e.target === guide && (e.clientX < r.left || e.clientX > r.right ||
           e.clientY < r.top || e.clientY > r.bottom)) guide.close();
     });
-
-    document.addEventListener('keydown', e => {
-      if (e.altKey || e.ctrlKey || e.metaKey || guide.open || e.repeat) return;
-      const key = e.key.toLowerCase();
-      if (key === 'escape') { stop(); dive(false); }
-      else if (key === 'z') dive(!diving);
-      else if (key === 's') toggleSound();
-      else if (key === 'l') toggleLoop();
-      else if (key === 'r') $('play').click();
-      else if (key === '?') guide.showModal();
-      else if ((key === ' ' || key === 'enter') && !e.target.closest('button, a')) {
-        e.preventDefault();
-        turn();
-      }
-    });
+    document.addEventListener('keydown', keydown);
+    document.addEventListener('keyup', e => releaseKey(e.key.toLowerCase()));
     window.addEventListener('resize', resize);
     new ResizeObserver(resize).observe(garden);
     window.addEventListener('blur', () => {
-      if (pointers.size) {
-        for (const p of pointers.values()) if (p.duet) endLine(p, performance.now());
-        releaseAll();
-        dive(false);
-      }
+      for (const p of fingers.values()) endNote(p, performance.now());
+      fingers.clear();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -354,10 +533,8 @@
         music.rest();
       } else {
         resize();
-        music.wake();
       }
     });
-    controls();
     document.body.classList.add('ready');
   }
 

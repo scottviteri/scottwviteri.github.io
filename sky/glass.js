@@ -1,7 +1,7 @@
 // The picture and each successive garden are drawn from the same full-size
 // source. A smaller world inherits the live droplets, not a still thumbnail.
 const SkyGlass = (() => {
-  const {clamp, smooth, flowers, phase, framing} = SkyRain;
+  const {clamp, smooth, flowers, framing} = SkyRain;
   const tau = 2 * Math.PI;
   const palette = [
     {ink: '#3c236b', color: '#bc90ff', light: '#f8edff', shade: '#74499c'},
@@ -134,11 +134,9 @@ const SkyGlass = (() => {
     ctx.stroke();
   }
 
-  function trail(ctx, textures, duet, time, reply, unit, quiet) {
-    if (time < 0) return;
-    const {line, direction, lead, live} = duet;
-    const v = reply ? 1 - lead : lead;
-    const c = palette[v], sign = reply ? -direction : direction;
+  function trail(ctx, textures, stroke, time, unit, quiet) {
+    const {line, direction: sign, voice: v, live, answer: reply} = stroke;
+    const c = palette[v];
     const after = live ? -1 : time - line.duration;
     const travel = reply ? 790 : 560;
     const spread = reply ? 330 : 240;
@@ -197,45 +195,48 @@ const SkyGlass = (() => {
     ctx.restore();
   }
 
-  function rain(ctx, textures, duets, now, unit, quiet) {
-    for (const duet of duets) {
-      const {elapsed, reply} = phase(duet, now);
-      if (elapsed < 0) continue;
-      bloom(ctx, duet.lead, elapsed / 940, .66, quiet);
-      trail(ctx, textures, duet, elapsed, false, unit, quiet);
-      if (duet.live) continue;
-      if (reply > -330 && reply < 500) {
-        const t = (reply + 330) / 830;
+  function rain(ctx, textures, strokes, now, unit, quiet) {
+    for (const stroke of strokes) {
+      const time = now - stroke.start;
+      if (time < 0) continue;
+      const {voice, line, answer} = stroke;
+      bloom(ctx, voice, time / 720, answer ? .67 : .5, quiet);
+      trail(ctx, textures, stroke, time, unit, quiet);
+      if (stroke.live) continue;
+      const age = time - line.duration;
+      if (answer) bloom(ctx, voice, (age - 650) / 1240, .83, quiet);
+      else if (age > 340 && age < 990) {
+        const t = (age - 340) / 650;
         ctx.save();
         ctx.globalAlpha *= Math.sin(Math.PI * t);
         circle(ctx, 0, 0, quiet ? 62 : 56 + t * 48);
-        ctx.strokeStyle = palette[1 - duet.lead].light;
+        ctx.strokeStyle = palette[1 - voice].light;
         ctx.lineWidth = 2.7 * unit;
         ctx.stroke();
         ctx.restore();
       }
-      trail(ctx, textures, duet, reply, true, unit, quiet);
-      bloom(ctx, 1 - duet.lead, (reply - duet.line.duration - 650) / 1240, 1, quiet);
     }
   }
 
   function renderer(canvas, image) {
     const ctx = canvas.getContext('2d');
     const textures = [pearl(image, 0), pearl(image, 1)];
-    let w, h, density, fit;
+    let w, h, density, fit, sheet;
     function resize(width, height) {
       w = Math.max(1, width);
       h = Math.max(1, height);
       density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(4000000 / (w*h)));
       canvas.width = Math.round(w * density);
       canvas.height = Math.round(h * density);
-      fit = framing(w, h, 0);
+      // Leave a narrow margin for the pitch labels on the left.
+      sheet = w - Math.min(w * .22, 64);
+      fit = framing(sheet, h, 0);
     }
 
-    function render(now, angle, zoom, duets, quiet, pointer) {
+    function render(now, angle, zoom, strokes, quiet) {
       const diagonal = Math.hypot(w, h) / 2;
       const unit = Math.min(2.25, Math.max(.8, Math.sqrt(1 / fit)));
-      let scale = framing(w, h, angle) * Math.exp(zoom);
+      let scale = framing(sheet, h, angle) * Math.exp(zoom);
       // A parent may be discarded only after its child's circular opening
       // covers every pixel. At that point dividing by eight is invisible.
       // The highlight and rim live outside a radius of 32 on the parent.
@@ -243,7 +244,7 @@ const SkyGlass = (() => {
       ctx.setTransform(density, 0, 0, density, canvas.width/2, canvas.height/2);
       ctx.clearRect(-w/2-1, -h/2-1, w+2, h+2);
       ctx.save();
-      ctx.rotate(h > w ? angle - Math.PI/2 : angle);
+      ctx.rotate(h > sheet ? angle - Math.PI/2 : angle);
       ctx.scale(scale, scale);
 
       function layer(s, depth) {
@@ -284,56 +285,81 @@ const SkyGlass = (() => {
           ctx.arc(0, 0, aperture, 0, tau, true);
           ctx.clip('evenodd');
         }
-        rain(ctx, textures, duets, now, unit, quiet);
+        rain(ctx, textures, strokes, now, unit, quiet);
         ctx.restore();
       }
       layer(scale, 0);
       ctx.restore();
-
-      if (pointer) {
-        const progress = clamp((now - pointer.down) / 360);
-        circle(ctx, pointer.x, pointer.y, 15 + 6 * progress);
-        ctx.strokeStyle = '#18312eaa';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(pointer.x, pointer.y, 15 + 6 * progress, -Math.PI / 2, -Math.PI / 2 + progress * tau);
-        ctx.strokeStyle = '#fff9cc';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
     }
-    return {resize, render, get fit() {return fit;}, get portrait() {return h > w;}};
+    return {resize, render, get fit() {return fit;}, get portrait() {return h > sheet;}};
   }
 
-  // The little score reads left to right. The same set of notes appears
-  // above and below the staff on opposite halves, like the two gardens.
-  function score(ctx, duet, now, portrait) {
-    const {line, lead, live} = duet;
-    const {elapsed, reply} = phase(duet, now);
-    const duration = Math.max(280, line.duration);
-    ctx.clearRect(0, 0, 680, 68);
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = '#e2ecd04a';
+  // In a loop the whole length is visible, including silence. Outside it,
+  // the last four seconds of music scroll past the little gold playhead.
+  function score(ctx, strokes, now, loop, direction) {
+    const width = ctx.canvas.width - 16;
+    ctx.clearRect(0, 0, width + 16, 64);
+    ctx.save();
+    ctx.translate(8, 32);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#e2ecd059';
     ctx.beginPath();
-    ctx.moveTo(0, 34); ctx.lineTo(680, 34);
+    ctx.moveTo(0, 0); ctx.lineTo(width, 0);
     ctx.stroke();
-    for (let i = 0; i < 2; i++) {
-      const voice = i ? 1-lead : lead;
-      const playhead = i ? (live ? -1 : reply) : elapsed;
-      const color = palette[voice];
-      for (const p of line.notes) {
-        const x = 9 + 307 * p.t / duration + 355 * i;
-        const height = SkyRain.toScreen(p, portrait).y;
-        const y = 34 + (i ? -1 : 1) * Math.max(-25, Math.min(25, height/13));
-        const active = playhead >= p.t;
-        const recent = active && playhead - p.t < 170;
-        circle(ctx, x, y, recent ? 6 : 3.2);
-        ctx.fillStyle = recent ? color.light : color.color + (active ? 'ff' : '69');
-        ctx.fill();
+    const span = loop ? loop.period : 4800;
+    const position = loop && loop.position(now);
+    const elapsed = loop ? (position.pass < 0 ? 0 : position.elapsed) : 4100;
+    const px = ms => ms * width / span;
+    if (loop) {
+      for (let i = 0; i < loop.beats; i++) {
+        const x = px(i * loop.beat);
+        const active = position.pass >= 0 && position.beat === i;
+        ctx.fillStyle = active ? '#ffdc92' : i % 4 ? '#b4d9ca6b' : '#d9efdfc9';
+        ctx.fillRect(x-1, i % 4 ? -10 : -19, 3, i % 4 ? 20 : 38);
       }
     }
-    sparkle(ctx, 340, 34, 11, '#ffecb7');
+    function drawLine(line, offset, voice, duration, live) {
+      let i = 0;
+      ctx.beginPath();
+      const color = palette[voice];
+      for (const tone of line.tones) {
+        const x = px(offset + tone.t), y = -3.6 * tone.pitch;
+        if (!i++) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.lineTo(px(offset + duration), -3.6 * line.tones[i-1].pitch);
+      ctx.strokeStyle = live ? color.light : color.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      circle(ctx, px(offset), -3.6 * line.tones[0].pitch, 4.3);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.rect(-6, -32, width+12, 64);
+    ctx.clip();
+    if (loop) {
+      for (const entry of loop.entries) {
+        const {line, offset} = entry;
+        const voice = SkyRain.flower(line.path[0], direction);
+        drawLine(line, offset, voice, line.duration, false);
+        if (offset + line.duration > span) drawLine(line, offset-span, voice, line.duration, false);
+      }
+    }
+    for (const stroke of strokes) {
+      const age = now - stroke.start;
+      if (age < 0 || (loop && !stroke.live && !stroke.answer)) continue;
+      const offset = elapsed - age;
+      const duration = stroke.live ? age : stroke.line.duration;
+      drawLine(stroke.line, offset, stroke.voice, duration, true);
+    }
+    if (!loop || position.pass >= 0) {
+      const x = px(elapsed);
+      ctx.fillStyle = '#ffdfaa';
+      ctx.fillRect(x-1.6, -30, 3.2, 60);
+      sparkle(ctx, x, 0, 10, '#ffecb7');
+    }
+    ctx.restore();
   }
   return {renderer, score};
 })();
