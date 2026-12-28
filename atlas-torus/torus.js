@@ -71,6 +71,8 @@
     let lastInertiaTime = 0;
     let drag = null;
     let pinch = null;
+    let hoverPoint = null;
+    let copyTimer = 0;
     const pointers = new Map();
 
     const projection = new Float32Array(16);
@@ -423,6 +425,7 @@
         ringAngle = modulo(ringAngle);
         gazeAngle = modulo(gazeAngle);
         tubeRotation = modulo(tubeRotation);
+        if (hoverPoint) setHover(itemAtPoint(hoverPoint.x, hoverPoint.y));
         const frame = cameraFrame();
         const center = [
             frame.eye[0] + frame.forward[0],
@@ -536,6 +539,7 @@
         if (!item) return;
         activeItem = itemIndex;
         gestureHint.classList.add("is-hidden");
+        detailImage.removeAttribute("src");
         detailImage.src = `../atlas/images/${item.webFilename}`;
         detailImage.alt = item.title;
         detailNumber.textContent = `Artwork ${item.id}`;
@@ -545,6 +549,8 @@
         detailPrompt.textContent = item.prompt;
         details.classList.add("is-open");
         details.setAttribute("aria-hidden", "false");
+        details.inert = false;
+        document.querySelector(".detail-scroll").scrollTop = 0;
         document.title = `${item.title} · Inside the Torus`;
         if (updateHash) history.replaceState(null, "", `#${item.id}`);
         document.getElementById("detail-close").focus({ preventScroll: true });
@@ -554,6 +560,7 @@
         if (!details.classList.contains("is-open")) return;
         details.classList.remove("is-open");
         details.setAttribute("aria-hidden", "true");
+        details.inert = true;
         detailImage.removeAttribute("src");
         activeItem = null;
         document.title = "Learning Atlas · Inside the Torus";
@@ -580,7 +587,8 @@
         stopInertia();
         lastInertiaTime = performance.now();
         function step(now) {
-            const elapsed = Math.min(32, now - lastInertiaTime);
+            // The first frame can be stamped before the release.
+            const elapsed = Math.max(1, Math.min(32, now - lastInertiaTime));
             lastInertiaTime = now;
             velocityRing *= Math.pow(0.86, elapsed / 16.67);
             velocityGaze *= Math.pow(0.86, elapsed / 16.67);
@@ -611,6 +619,7 @@
     canvas.addEventListener("pointerdown", (event) => {
         if (event.button !== undefined && event.button !== 0) return;
         stopInertia();
+        hoverPoint = null;
         setHover(-1);
         canvas.focus({ preventScroll: true });
         canvas.setPointerCapture(event.pointerId);
@@ -619,7 +628,7 @@
             x: event.clientX,
             y: event.clientY,
             total: 0,
-            lastTime: performance.now(),
+            lastTime: event.timeStamp,
         };
         velocityRing = 0;
         velocityGaze = 0;
@@ -631,6 +640,7 @@
     canvas.addEventListener("pointermove", (event) => {
         const previous = pointers.get(event.pointerId);
         if (!previous) {
+            hoverPoint = { x: event.clientX, y: event.clientY };
             setHover(itemAtPoint(event.clientX, event.clientY));
             return;
         }
@@ -647,12 +657,12 @@
         }
         const dx = next.x - previous.x;
         const dy = next.y - previous.y;
-        const now = performance.now();
+        const now = event.timeStamp;
         const elapsed = Math.max(8, now - drag.lastTime);
         drag.lastTime = now;
         drag.total += Math.hypot(dx, dy);
         const ringDelta = -dx * DRAG_SENSITIVITY;
-        const tubeDelta = dy * DRAG_SENSITIVITY;
+        const tubeDelta = -dy * DRAG_SENSITIVITY;
         ringAngle += ringDelta;
         velocityRing = ringDelta / elapsed;
         if (event.shiftKey) {
@@ -675,17 +685,16 @@
         const clientY = event.clientY;
         pointers.delete(event.pointerId);
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+        pinch = null;
         if (pointers.size === 1) {
-            pinch = null;
             const remaining = [...pointers.values()][0];
-            drag = { x: remaining.x, y: remaining.y, total: DRAG_THRESHOLD + 1, lastTime: performance.now() };
+            drag = { x: remaining.x, y: remaining.y, total: DRAG_THRESHOLD + 1, lastTime: event.timeStamp };
         } else if (pointers.size === 0) {
-            pinch = null;
             canvas.classList.remove("is-dragging");
-            if (wasSingle && total <= DRAG_THRESHOLD) {
+            if (event.type === "pointerup" && wasSingle && total <= DRAG_THRESHOLD) {
                 const itemIndex = itemAtPoint(clientX, clientY);
                 if (itemIndex >= 0) openDetails(itemIndex);
-            } else if (total > DRAG_THRESHOLD) {
+            } else if (total > DRAG_THRESHOLD && event.timeStamp - drag.lastTime < 100) {
                 startInertia();
             }
             drag = null;
@@ -694,14 +703,18 @@
 
     canvas.addEventListener("pointerup", endPointer);
     canvas.addEventListener("pointercancel", endPointer);
+    canvas.addEventListener("dragstart", (event) => event.preventDefault());
     canvas.addEventListener("pointerleave", () => {
+        hoverPoint = null;
         if (pointers.size === 0) setHover(-1);
     });
 
     canvas.addEventListener("wheel", (event) => {
         event.preventDefault();
         stopInertia();
-        fov = clamp(fov * Math.exp(event.deltaY * 0.00115), MIN_FOV, MAX_FOV);
+        // Trackpad pinches arrive as ctrl + wheel in much smaller steps.
+        const zoom = event.ctrlKey ? clamp(event.deltaY, -25, 25) * 0.01 : event.deltaY * 0.00115;
+        fov = clamp(fov * Math.exp(zoom), MIN_FOV, MAX_FOV);
         scheduleRender();
     }, { passive: false });
 
@@ -731,7 +744,6 @@
     document.getElementById("detail-close").addEventListener("click", () => closeDetails());
     copyPrompt.addEventListener("click", async () => {
         if (activeItem === null) return;
-        const original = copyPrompt.textContent;
         try {
             await navigator.clipboard.writeText(manifest.images[activeItem].prompt);
             copyPrompt.textContent = "copied";
@@ -743,7 +755,8 @@
             selection.addRange(range);
             copyPrompt.textContent = "selected";
         }
-        setTimeout(() => { copyPrompt.textContent = original; }, 1400);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copyPrompt.textContent = "copy"; }, 1400);
     });
 
     document.addEventListener("keydown", (event) => {
@@ -752,6 +765,7 @@
             return;
         }
         if (details.classList.contains("is-open")) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             ringAngle += (event.key === "ArrowLeft" ? -1 : 1) * TAU / config.surface.columns;
@@ -772,6 +786,7 @@
             scheduleRender();
         } else if (event.key === "0") {
             event.preventDefault();
+            stopInertia();
             ringAngle = Math.PI / config.surface.columns;
             gazeAngle = 0;
             tubeRotation = 0;

@@ -51,6 +51,8 @@ button {
     cursor: grab;
     touch-action: none;
     overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 #torus-canvas.is-dragging {
@@ -291,7 +293,7 @@ button {
 .hover-card {
     position: fixed;
     left: 50%;
-    bottom: max(18px, env(safe-area-inset-bottom));
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 44px);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -417,6 +419,7 @@ button {
 
 .detail-scroll {
     height: 100%;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 28px max(38px, env(safe-area-inset-bottom));
@@ -611,6 +614,16 @@ noscript {
         width: calc(100% + 44px);
         aspect-ratio: 16 / 7;
         margin-left: -22px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .desktop-hint {
+        display: none;
+    }
+
+    .touch-hint {
+        display: inline;
     }
 }
 

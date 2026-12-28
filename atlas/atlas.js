@@ -50,13 +50,19 @@
     let isCurating = false;
     let selectedRemovals = new Set();
     let lastCuratedItem = null;
+    let returnFocus = viewport;
+    let copyTimer = 0;
 
-    try {
-        const saved = JSON.parse(localStorage.getItem(CURATION_STORAGE_KEY) || "[]");
-        if (Array.isArray(saved)) selectedRemovals = new Set(saved.filter((key) => typeof key === "string"));
-    } catch {
-        selectedRemovals = new Set();
+    function loadRemovals() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(CURATION_STORAGE_KEY));
+            if (Array.isArray(saved)) selectedRemovals = new Set(saved.filter((key) => typeof key === "string"));
+        } catch {
+            // Keep the current selection when storage cannot be read.
+        }
     }
+
+    loadRemovals();
 
     function dismissHint() {
         gestureHint.classList.add("is-hidden");
@@ -85,7 +91,7 @@
     }
 
     function updateScaleLimits() {
-        minScale = Math.max(0.12, fitScale() * 0.82);
+        minScale = fitScale() * 0.82;
         maxScale = Math.max(2.6, minScale * 12);
     }
 
@@ -164,7 +170,8 @@
         let previous = performance.now();
 
         function step(now) {
-            const dt = Math.min(32, now - previous);
+            // The first frame can be stamped before the release.
+            const dt = Math.max(1, Math.min(32, now - previous));
             previous = now;
             velocityX *= Math.pow(0.91, dt / 16.67);
             velocityY *= Math.pow(0.91, dt / 16.67);
@@ -218,7 +225,7 @@
         dragDistance = 0;
         velocityX = 0;
         velocityY = 0;
-        lastMoveTime = performance.now();
+        lastMoveTime = event.timeStamp;
         viewport.classList.add("is-dragging");
         if (pointers.size === 2) beginPinch();
     }
@@ -226,6 +233,11 @@
     function onPointerMove(event) {
         const previousPoint = pointers.get(event.pointerId);
         if (!previousPoint) return;
+        // The button can be released over the controls before the drag is captured.
+        if (event.pointerType === "mouse" && !(event.buttons & 1)) {
+            onPointerEnd(event);
+            return;
+        }
         const nextPoint = { x: event.clientX, y: event.clientY };
         const movement = pointDistance(previousPoint, nextPoint);
         if (dragDistance + movement > 7 && !viewport.hasPointerCapture(event.pointerId)) {
@@ -252,7 +264,7 @@
 
         const dx = nextPoint.x - previousPoint.x;
         const dy = nextPoint.y - previousPoint.y;
-        const now = performance.now();
+        const now = event.timeStamp;
         const dt = Math.max(8, now - lastMoveTime);
         lastMoveTime = now;
         dragDistance += Math.hypot(dx, dy);
@@ -273,17 +285,38 @@
 
         if (dragDistance > 7) suppressClickUntil = performance.now() + 280;
 
+        pinch = null;
         if (pointers.size === 1) {
-            pinch = null;
             const remaining = [...pointers.values()][0];
             remaining.x = remaining.x;
             remaining.y = remaining.y;
-            lastMoveTime = performance.now();
+            lastMoveTime = event.timeStamp;
         } else if (pointers.size === 0) {
-            pinch = null;
             viewport.classList.remove("is-dragging");
-            if (dragDistance > 7) startInertia();
+            if (dragDistance > 7 && event.timeStamp - lastMoveTime < 100) startInertia();
         }
+    }
+
+    function onFocusIn(event) {
+        const tile = event.target.closest(".tile");
+        if (!tile || !tile.matches(":focus-visible")) return;
+        const rect = tile.getBoundingClientRect();
+        if (rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.clientWidth && rect.bottom <= viewport.clientHeight) return;
+        stopInertia();
+        x += (viewport.clientWidth - rect.left - rect.right) / 2;
+        y += (viewport.clientHeight - rect.top - rect.bottom) / 2;
+        clampPosition();
+        render();
+    }
+
+    // Browsers may scroll the clipped field to reveal a tile. Turn that into panning.
+    function onScroll() {
+        x -= viewport.scrollLeft;
+        y -= viewport.scrollTop;
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+        clampPosition();
+        render();
     }
 
     function createTile(item) {
@@ -374,6 +407,7 @@
     }
 
     function setCurationMode(enabled) {
+        const isTouch = matchMedia("(hover: none) and (pointer: coarse)").matches;
         isCurating = enabled;
         if (enabled) closeDetails();
         document.body.classList.toggle("is-curating", enabled);
@@ -389,10 +423,12 @@
             }
         }
         atlasInstructions.innerHTML = enabled
-            ? `<span id="study-count">${images.length}</span> artworks · click to mark for removal · shift-click for prompt`
+            ? `<span id="study-count">${images.length}</span> artworks · ${isTouch ? "tap to mark for removal" : "click to mark for removal · shift-click for prompt"}`
             : `<span id="study-count">${images.length}</span> artworks · click an image for its prompt · drag to travel`;
         updateCurationUi(enabled
-            ? "Click images to mark them. Shift-click any image to inspect its prompt."
+            ? (isTouch
+                ? "Mark an image, then choose “view last prompt” to read its prompt."
+                : "Click images to mark them. Shift-click any image to inspect its prompt.")
             : "When you are done, copy the list and paste it into our chat.");
     }
 
@@ -456,7 +492,9 @@
 
     function openDetails(item, updateHash = true) {
         activeImage = item;
+        returnFocus = document.activeElement?.matches(".tile:focus-visible") ? document.activeElement : viewport;
         dismissHint();
+        detailImage.removeAttribute("src");
         detailImage.src = `images/${item.webFilename}`;
         detailImage.alt = item.title;
         detailNumber.textContent = `Artwork ${item.id}`;
@@ -466,6 +504,8 @@
         detailPrompt.textContent = item.prompt;
         details.classList.add("is-open");
         details.setAttribute("aria-hidden", "false");
+        details.inert = false;
+        document.querySelector(".detail-scroll").scrollTop = 0;
         document.title = `${item.title} · Learning Atlas`;
         if (updateHash) history.replaceState(null, "", `#${item.id}`);
         document.getElementById("detail-close").focus({ preventScroll: true });
@@ -475,16 +515,16 @@
         if (!details.classList.contains("is-open")) return;
         details.classList.remove("is-open");
         details.setAttribute("aria-hidden", "true");
+        details.inert = true;
         detailImage.removeAttribute("src");
         activeImage = null;
         document.title = "Learning Atlas · Image Field";
         if (updateHash) history.replaceState(null, "", location.pathname + location.search);
-        viewport.focus({ preventScroll: true });
+        returnFocus.focus({ preventScroll: true });
     }
 
     async function copyActivePrompt() {
         if (!activeImage) return;
-        const original = copyPrompt.textContent;
         try {
             await navigator.clipboard.writeText(activeImage.prompt);
             copyPrompt.textContent = "copied";
@@ -496,19 +536,31 @@
             selection.addRange(range);
             copyPrompt.textContent = "selected";
         }
-        setTimeout(() => { copyPrompt.textContent = original; }, 1400);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copyPrompt.textContent = "copy"; }, 1400);
+    }
+
+    function itemFromHash() {
+        const value = location.hash.slice(1);
+        return images.find((item) => item.id === value || item.number === Number(value));
     }
 
     viewport.addEventListener("pointerdown", onPointerDown);
     viewport.addEventListener("pointermove", onPointerMove);
     viewport.addEventListener("pointerup", onPointerEnd);
     viewport.addEventListener("pointercancel", onPointerEnd);
+    viewport.addEventListener("dragstart", (event) => event.preventDefault());
+    viewport.addEventListener("focusin", onFocusIn);
+    viewport.addEventListener("scroll", onScroll);
 
     viewport.addEventListener("wheel", (event) => {
         event.preventDefault();
         stopInertia();
-        const factor = Math.exp(-event.deltaY * 0.00145);
-        zoomAt(event.clientX, event.clientY, factor);
+        // Trackpad pinches arrive as ctrl + wheel in much smaller steps.
+        const zoom = event.ctrlKey
+            ? Math.max(-25, Math.min(25, event.deltaY)) * 0.01
+            : event.deltaY * 0.00145;
+        zoomAt(event.clientX, event.clientY, Math.exp(-zoom));
     }, { passive: false });
 
     viewport.addEventListener("dblclick", (event) => {
@@ -550,6 +602,7 @@
             return;
         }
         if (details.classList.contains("is-open")) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         const centerX = viewport.clientWidth / 2;
         const centerY = viewport.clientHeight / 2;
         if (event.key === "+" || event.key === "=") {
@@ -560,6 +613,7 @@
             zoomAt(centerX, centerY, 1 / 1.35);
         } else if (event.key === "0") {
             event.preventDefault();
+            stopInertia();
             fitWorld();
         } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
             event.preventDefault();
@@ -581,10 +635,16 @@
     });
 
     window.addEventListener("hashchange", () => {
-        const id = location.hash.replace("#", "").padStart(2, "0");
-        const item = images.find((candidate) => candidate.id === id);
+        const item = itemFromHash();
         if (item) openDetails(item, false);
         else closeDetails(false);
+    });
+
+    // Another tab changed the list.
+    window.addEventListener("storage", (event) => {
+        if (event.key !== CURATION_STORAGE_KEY) return;
+        loadRemovals();
+        updateCurationUi();
     });
 
     fetch("manifest.json")
@@ -602,8 +662,7 @@
             populateTiles(images);
             setInitialView();
 
-            const hashId = location.hash.replace("#", "").padStart(2, "0");
-            const requested = images.find((item) => item.id === hashId);
+            const requested = itemFromHash();
             if (new URLSearchParams(location.search).get("curate") === "1") setCurationMode(true);
             else if (requested) openDetails(requested, false);
 
