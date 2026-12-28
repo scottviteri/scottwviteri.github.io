@@ -69,6 +69,13 @@ node _studio/undertow-browser.cjs --full
 
 To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `extension`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, `hotel`, and `sky` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. The extension check appends six temporary entries in the test browser and confirms that returning to the last one keeps its tab visible. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
 
+The files in `regressions/` cover one page each, including the earlier experiments, and check behavior that once broke. They need the same local server. Set `ENGINE` to `webkit` or `firefox` to use another browser. Checks that a browser cannot perform are skipped.
+
+```sh
+for page in _studio/regressions/*.cjs; do node "$page"; done
+node _studio/regressions/umbra.cjs scrollbar
+```
+
 ## Materials
 
 - [Illustrations](plates.md) records the final prompts and published paths for the original seven portal plates and the four fictional hotel scenes.
