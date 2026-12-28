@@ -9,9 +9,9 @@
   <meta name="description" content="Hear two replies to the same four notes. Only the beginning of the duet changed.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="memory.css?v=4">
-  <script defer src="music.js?v=7"></script>
+  <script defer src="music.js?v=13"></script>
   <script defer src="example.js?v=4"></script>
-  <script defer src="memory.js?v=10"></script>
+  <script defer src="memory.js?v=13"></script>
 </head>
 <body>
   <main>
@@ -24,8 +24,8 @@
     <div class="controls">
       <button id="both" class="listen" disabled><span class="icon"></span><span id="play-label">Play both</span></button>
       <fieldset><legend>How much to play</legend>
-        <label><input type="radio" name="extent" value="short" checked><span>Last call</span></label>
-        <label><input type="radio" name="extent" value="long"><span>Full duets</span></label>
+        <label><input type="radio" name="extent" value="short" checked autocomplete="off"><span>Last call</span></label>
+        <label><input type="radio" name="extent" value="long" autocomplete="off"><span>Full duets</span></label>
       </fieldset>
     </div>
     <div id="lines">

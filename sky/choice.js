@@ -23,7 +23,8 @@ const SkyChoice = (() => {
       small = 'loading';
     let stalled,
       messageTimer,
-      stored = false;
+      stored = false,
+      parts = 0;
     const selected = () => select.value === 'musicar';
     const isReady = () => selected() && ready;
     function say(message) {
@@ -41,12 +42,15 @@ const SkyChoice = (() => {
     async function checkCache() {
       try {
         showStored(await caches.has(cacheName));
-        return stored ? (await (await caches.open(cacheName)).keys()).length : 0;
+        parts = stored ? (await (await caches.open(cacheName)).keys()).length : 0;
       } catch {
         save.checked = false;
         save.disabled = true;
-        return 0;
       }
+    }
+    function label() {
+      load.textContent =
+        !save.checked || !parts ? 'Load 269 MB' : parts === 9 ? 'Load saved model' : 'Resume download';
     }
     function stop() {
       clearTimeout(stalled);
@@ -56,21 +60,23 @@ const SkyChoice = (() => {
       option.textContent = 'MusicAr-L';
       delete select.dataset.context;
       delete select.dataset.pending;
-      $('reading').textContent = '';
+      $('reading').textContent = $('storage-model').textContent = '';
       showStored(stored);
     }
     function restore() {
       stop();
-      if (dialog.open) dialog.close();
+      // Closing returns focus to the menu. WebKit won't report a later pick
+      // of the partner it finds selected there, so change it back first.
       select.value = previous === 'quartet' && small === 'fallback' ? 'original' : previous;
+      if (dialog.open) dialog.close();
       select.dataset.state = small;
       select.title = 'How the other flower improvises';
       checkCache();
     }
     function fail() {
+      previous = 'quartet';
       restore();
       const fallback = small === 'fallback' ? 'Original' : 'Quartet AI';
-      select.value = small === 'fallback' ? 'original' : 'quartet';
       select.title = 'MusicAr-L unavailable. ' + fallback + ' is active.';
       say('MusicAr-L couldn’t load. ' + fallback + ' is playing.');
       unavailable();
@@ -108,7 +114,7 @@ const SkyChoice = (() => {
       select.dataset.state = 'loading';
       progress(0);
       try {
-        const task = (worker = new Worker('large/worker.js?v=12'));
+        const task = (worker = new Worker('large/worker.js?v=13'));
         remove.hidden = true;
         task.onmessage = ({data}) => {
           if (task !== worker) return;
@@ -159,17 +165,13 @@ const SkyChoice = (() => {
       cancel.textContent = 'Go back';
       save.disabled = false;
       save.checked = true;
-      $('storage-model').textContent = '';
       dialog.showModal();
       dialog.scrollTop = 0;
-      checkCache().then(parts => {
-        if (parts && save.checked && dialog.open && !worker)
-          load.textContent = parts === 9 ? 'Load saved model' : 'Resume download';
-      });
+      // WebKit scrolls down to the focused button a moment later.
+      setTimeout(() => (dialog.scrollTop = 0));
+      checkCache().then(label);
     }
-    save.onchange = () => {
-      load.textContent = save.checked && stored ? 'Load model' : 'Load 269 MB';
-    };
+    save.onchange = label;
     load.onclick = begin;
     hide.onclick = () => dialog.close();
     cancel.onclick = restore;

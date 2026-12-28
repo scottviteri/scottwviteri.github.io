@@ -43,6 +43,13 @@ const SkyTiming = (() => {
     return groups;
   }
 
+  // Measure a gap in half beats. A quarter beat only counts beside another.
+  // A lone short gap is more likely to be loose timing than a sixteenth.
+  function halves(gaps, i, beat) {
+    const short = d => Math.abs(2*d/beat - .5) < .14;
+    return short(gaps[i]) && (short(gaps[i-1]) || short(gaps[i+1])) ? .5 : Math.round(2*gaps[i]/beat);
+  }
+
   // Fit a beat to the most recent intervals, accepting subdivisions and
   // skipped beats. Unmetered phrases keep their own time.
   function pulse(groups) {
@@ -54,8 +61,8 @@ const SkyTiming = (() => {
       while (candidate < 355) candidate *= 2;
       while (candidate > 820) candidate /= 2;
       let fit = 0;
-      for (const d of gaps) {
-        const units = Math.round(2*d/candidate);
+      for (const [i,d] of gaps.entries()) {
+        const units = halves(gaps,i,candidate);
         if (!units || units > 10) continue;
         const error = Math.abs(d - units*candidate/2);
         const weight = units === 2 ? 1 : units === 1 ? .9 : .7;
@@ -66,15 +73,23 @@ const SkyTiming = (() => {
     if (!best || gaps.length < 2) return null;
     let units = 0, matched = 0;
     for (let i=gaps.length-1; i>=0; i--) {
-      const n = Math.round(2*gaps[i]/best);
+      const n = halves(gaps,i,best);
       if (!n || n > 10 || Math.abs(gaps[i] - n*best/2) > best*.13) break;
       units += n;
       matched++;
     }
     if (matched < 2) return null;
-    const origin = recent[recent.length - 1 - matched].at;
-    const beat = 2*(recent.at(-1).at - origin)/units;
-    return {beat, origin};
+    const first = recent[recent.length - 1 - matched].at;
+    const beat = 2*(recent.at(-1).at - first)/units;
+    // A pickup comes before the first beat. Count from wherever most of
+    // these attacks fall.
+    const falls = [1,0,0,0];
+    let at = 0;
+    for (let i=gaps.length-matched; i<gaps.length; i++) {
+      at = (at + 2*halves(gaps,i,best)) % 4;
+      falls[at]++;
+    }
+    return {beat, origin: first + falls.indexOf(Math.max(...falls))*beat/4};
   }
 
   function listen(phrase, release, scale, caution = 0, timing = 'auto') {

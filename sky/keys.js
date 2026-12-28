@@ -49,19 +49,22 @@ const SkyKeys = (() => {
       if (!latch) for (const [id, g] of groups) if (g.lifted) finish(id);
     };
 
+    // A fresh attack takes precedence over the oldest pedal-held key.
+    function room(voices) {
+      for (const [key, g] of groups) {
+        if (available() >= voices) break;
+        if (g.lifted) finish(key);
+      }
+    }
     function strike(id, position) {
       const item = pads.get(position);
       const chord = (space || locked) && item.chord;
       if (!chord && item.midi === null) return;
       const pitches = chord ? chord.notes : [item.midi];
-      if (groups.has(id)) {
-        if (!groups.get(id).lifted) return;
-        finish(id); // A new press can rearticulate a pedal-held note.
-      }
-      for (const [key, g] of groups) {
-        if (available() >= pitches.length) break;
-        if (g.lifted) finish(key);
-      }
+      if (groups.has(id) && !groups.get(id).lifted) return;
+      // A new press can rearticulate a pedal-held note.
+      for (const [key, g] of groups) if (g.lifted && g.item === item) finish(key);
+      room(pitches.length);
       if (available() < pitches.length) return;
       const voices = pitches.map(() => Symbol());
       const now = performance.now();
@@ -209,7 +212,14 @@ const SkyKeys = (() => {
     function releasePress(id, key) {
       clearTimeout(key.timer);
       pressed.delete(id);
-      lift(id, false, key.at);
+      lift(key.voice, false, key.at);
+    }
+    function letUp() {
+      for (const [id, key] of pressed) releasePress(id, key);
+      shifts.clear();
+      space = false;
+      dynamics = '';
+      label();
     }
     function press(e, id, note) {
       e.preventDefault();
@@ -224,13 +234,17 @@ const SkyKeys = (() => {
         releasePress(id, key);
       }
       if (e.repeat) return;
-      pressed.set(id, {since: e.timeStamp});
-      strike(id, note);
+      // Enter can play one focused pad after another.
+      const voice = id + ':' + note;
+      pressed.set(id, {since: e.timeStamp, voice});
+      strike(voice, note);
     }
     function down(e) {
       const position = codeFor(e);
       if (position === 'Space') {
-        e.preventDefault();
+        // A control reached with Tab still answers to Space. A digit pressed
+        // meanwhile takes the focus away and plays its chord instead.
+        if (!e.target.closest('button') || e.target.closest('#garden, #piano')) e.preventDefault();
         if (!e.repeat) { space = true; chordLayer(); }
         return true;
       }
@@ -279,13 +293,13 @@ const SkyKeys = (() => {
       for (const group of groups.values()) group.item.pad.classList.remove('held', 'sustained');
       groups.clear();
       shifts.clear();
-      latch = space = locked = false;
+      latch = space = false;
       dynamics = '';
       pedal.setAttribute('aria-pressed', 'false');
       label();
       highlight(new Map());
     }
-    return {label, show, highlight, anchor, down, up, clear};
+    return {label, show, highlight, anchor, down, up, clear, room, letUp};
   }
   return {attach};
 })();

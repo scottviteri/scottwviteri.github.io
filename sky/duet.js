@@ -44,12 +44,13 @@ const SkyDuet = (() => {
   // frame or the previous wrap as the origin of a new pass.
   function timeline(beats, bpm) {
     const beat = 60000 / bpm, period = beats * beat;
-    let origin = null, nextBeat = 0;
+    let origin = null, nextBeat = 0, counted = false;
     const entries = [];
     function start(now, count = 0) {
       if (origin !== null) return;
       origin = now + count * beat;
       nextBeat = -count;
+      counted = count > 0;
     }
     function position(now) {
       if (origin === null) return {pass: -1, elapsed: 0, left: period, beat: 0};
@@ -60,6 +61,8 @@ const SkyDuet = (() => {
     }
     function record(line, now, layer) {
       if (origin === null) start(now);
+      // Hands land a little ahead of the beat they were counted into.
+      if (now >= origin - 100) now = Math.max(now, origin);
       const {pass, elapsed} = position(now);
       if (pass < 0 || (pass > 0 && !layer)) return;
       const entry = {line, offset: elapsed, next: pass + 1};
@@ -84,7 +87,8 @@ const SkyDuet = (() => {
         }
       }
     }
-    return {beats, bpm, beat, period, entries, start, position, record, due, get origin() {return origin;}};
+    return {beats, bpm, beat, period, entries, start, position, record, due,
+      get origin() {return origin;}, get counted() {return counted;}};
   }
 
   function opening(choice, random = Math.random) {

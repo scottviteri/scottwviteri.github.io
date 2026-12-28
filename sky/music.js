@@ -206,7 +206,6 @@ const SkyMusic = (() => {
       if (enabled) wake();
       else {
         cancelCheck();
-        if (!capturing) stop();
         speaker?.pause();
         playback(false);
       }

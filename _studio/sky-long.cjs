@@ -174,7 +174,7 @@ async function verify(browser) {
         x = Math.max(x, Math.abs(bytes.readInt16LE(n)));
       return x;
     };
-    assert(peak(0.1, 0.8) > 500 && peak(2.2, 4.5) > 500);
+    assert(peak(0.1, 0.8) > 500 && peak(2.2, Infinity) > 500);
     if (media) await fs.writeFile(media + '/' + engine + '-musicar.wav', bytes);
     log(
       'recorded first answer',

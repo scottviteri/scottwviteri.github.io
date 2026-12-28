@@ -141,14 +141,16 @@
       if (ms > t - 150)
         music.note(voice, part, start + ms - track.from, false, voice ? 0.85 * strength : strength);
     }
+    // Sound starts a moment after the tap. Name the first section already.
+    const at = Math.max(track.from, t);
     const status =
       labels[turn] +
       ' · ' +
-      (t >= line[replyAt][0]
+      (at >= line[replyAt][0]
         ? 'The flower answers'
-        : t >= line[pickup][0]
+        : at >= line[pickup][0]
           ? 'Same last call'
-          : t >= line[16][0]
+          : at >= line[16][0]
             ? 'Same middle'
             : 'Opening');
     if (now.textContent !== status) now.textContent = status;
