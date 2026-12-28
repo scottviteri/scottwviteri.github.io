@@ -236,6 +236,9 @@ const SkyKeys = (() => {
       }
       const focused = e.key === 'Enter' && e.target.closest('#piano [data-code]');
       if (pads.has(position) || focused) {
+        // After playing on the computer keyboard, Enter passes the call
+        // instead of reactivating a previously clicked control.
+        if (!focused && e.target.closest('button')) e.target.blur();
         press(e, position, focused ? focused.dataset.code : position);
         return true;
       }

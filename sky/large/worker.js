@@ -1,7 +1,7 @@
 // One isolated worker owns weights, inference and short-lived note state.
 // The optional Cache Storage entry contains only verified public weight files.
 'use strict';
-importScripts('../music.js?v=11', '../piano.js?v=11', '../harmony.js?v=8', 'network.js?v=4', 'line.js?v=10', 'continuation.js?v=11', 'session.js?v=10');
+importScripts('../music.js?v=11', '../piano.js?v=11', '../timing.js?v=12', '../harmony.js?v=8', 'network.js?v=4', 'line.js?v=10', 'continuation.js?v=11', 'session.js?v=12');
 let active,
   scheduled = false,
   started = false,
@@ -116,6 +116,7 @@ tasks.port1.onmessage = () => {
     const result = active.advance();
     const status = active.status();
     if (result && (result.notes.at(-1).offset > 0 || result.done)) postMessage({...result, ...status});
+    else if (result?.forecast !== undefined) postMessage({id: result.id, forecast: result.forecast, ...status});
     else if (!result && status.pending % 8 === 0) postMessage({status});
     schedule();
   } catch {

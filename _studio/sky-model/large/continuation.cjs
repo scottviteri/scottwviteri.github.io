@@ -45,7 +45,12 @@ function play(input) {
   verify = input.response === 'continue' && input.harmony === 'melody' && !input.beat;
   model.plan(1,input);
   let result;
-  while(model.more()) result = model.advance();
+  let forecast;
+  while(model.more()) {
+    result = model.advance();
+    if (result?.forecast !== undefined) forecast = result.forecast;
+  }
+  if (input.listen) assert(forecast > 0 && forecast <= 10220 && forecast % 20 === 0);
   assert(result.done);
   assert(result.notes.length > 0 && result.notes.length <= margin);
   const stacks = new Map();
@@ -78,7 +83,7 @@ for (const gaps of [[180,410,170,570],[440,150,330,250]]) {
   assert.deepEqual(reply.map(n=>n.pitch), expected.map(n=>n.pitch));
   const shifts = reply.map((n,i)=>i ? n.offset-reply[i-1].offset : n.entrance*20);
   assert.deepEqual(shifts,expected.map((n,i)=>Math.round(gaps[(i+call.length-1)%gaps.length]/20)*20));
-  assert.deepEqual(play({...input,intent:'answer',seed:99812,entry:2900}),reply);
+  assert.deepEqual(play({...input,intent:'answer',seed:99812,entry:2900,listen:true}),reply);
   console.log('38-note prompt, first four gaps',shifts.slice(0,4),'ms, all 16 following pitches and gaps matched.');
   for(const harmony of ['auto','chords','melody']){
     play({...input, harmony, response:'vary', beat:60000/144, room:750});

@@ -142,6 +142,13 @@ async function verify(browser) {
     assert.deepEqual(input.keys, [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72]);
     assert.equal(input.scaleSize, 7);
     assert.equal(input.response, 'continue');
+    assert.equal(input.listen, true);
+    const forecast = await p.evaluate(() => {
+      const {id} = sends.filter(s => s.large && s.data.input).at(-1).data;
+      return received.find(x => x.id === id && x.forecast !== undefined)?.forecast;
+    });
+    assert(forecast > 0 && forecast <= 10220 && forecast % 20 === 0);
+    log('MusicAr-L next-onset forecast', forecast, 'ms');
     await p.waitForTimeout(210);
     await image('first-answer');
     await heard('Your turn');

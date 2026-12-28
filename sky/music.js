@@ -58,6 +58,7 @@ const SkyMusic = (() => {
 
   function instrument(onBlocked = () => {}) {
     let audio, bus, monitor, limiter;
+    let lastOnset, audioTime;
     let capturing = false, previewing = false;
     const Context = window.AudioContext || window.webkitAudioContext;
     let enabled = Boolean(Context);
@@ -133,6 +134,7 @@ const SkyMusic = (() => {
       if (!capturing && (stale || blocked || audio?.state === 'closed')) discard();
       if (enabled) playback(true);
       if (!audio) {
+        lastOnset = undefined;
         try {
           audio = new Context();
         } catch (error) {
@@ -236,7 +238,15 @@ const SkyMusic = (() => {
     // retune these same partials. No new envelopes are fired by movement.
     const glass = [[1, .11, .037, .21], [2.006, .04, .008, .14], [3.014, .016, .001, .09]];
     const wood = [[1, .12, .031, .12], [2, .055, .009, .07], [4.04, .02, .001, .052]];
-    const when = ms => audio.currentTime + Math.max(0, (ms - performance.now()) / 1000);
+    // The audio clock advances in blocks. Translate each chord onset once
+    // so a render quantum between voices cannot split the attack.
+    function when(ms) {
+      if (ms !== lastOnset) {
+        lastOnset = ms;
+        audioTime = audio.currentTime + Math.max(0, (ms - performance.now()) / 1000);
+      }
+      return audioTime;
+    }
 
     function note(voice, line, start, live, strength = 1, audition = null) {
       if ((!enabled && !capturing) || !audio || audio.state === 'closed') return;
@@ -283,6 +293,13 @@ const SkyMusic = (() => {
         const now = audio.currentTime;
         for (const {osc, env} of partials) {
           env.gain.cancelScheduledValues(now);
+          if (now <= t) {
+            // An incoming key can reclaim the beat after a reply has been
+            // scheduled. Removing the attack also removes the initial zero.
+            env.gain.setValueAtTime(0, now);
+            osc.stop(now);
+            continue;
+          }
           env.gain.setTargetAtTime(0, now, .008);
           osc.stop(now + .05);
         }

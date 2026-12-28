@@ -125,7 +125,7 @@ async function check(b) {
     played.map(n => n.key),
     start.map(n => request.keys[n.pitch + 7])
   );
-  assert(played.every(n => Math.abs(n.at - played[0].at) < 0.01));
+  assert(played.every(n => n.at === played[0].at), 'reply chord must use one audio timestamp');
   await wait('Your turn');
   assert.equal(await count(), 6 + reply.length);
   await k.press('Escape');

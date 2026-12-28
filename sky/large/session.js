@@ -5,6 +5,7 @@ const SkySession = (() => {
   const network = typeof require === 'function' ? require('./network.js') : SkyNetwork;
   const music = typeof require === 'function' ? require('./line.js') : SkyLine;
   const continuation = typeof require === 'function' ? require('./continuation.js') : SkyContinuation;
+  const timing = typeof require === 'function' ? require('../timing.js') : SkyTiming;
   // The published listening examples used separate piano and celesta parts.
   // A live hand-off is one continuous piano part, with density left open.
   function session(net, {singleTrack = false} = {}) {
@@ -71,11 +72,23 @@ const SkySession = (() => {
         high = Math.max(high, through + draft.count);
       }
       const {id} = draft;
-      const {notes, token, done} = draft.line.next(net, h);
+      // Read the same first-gap logits used by this draft, before either
+      // sampler chooses a token. No extra model pass or changes to sampling.
+      let forecast;
+      const first = !draft.count && draft.input.listen;
+      const sampler = first ? {
+        sample(hidden, choose) {
+          return net.sample(hidden, (field, logits, partial) => {
+            if (field === 'delta_time') forecast = timing.forecast(logits);
+            return choose(field, logits, partial);
+          });
+        }
+      } : net;
+      const {notes, token, done} = draft.line.next(sampler, h);
       draft.count++;
       draft.token = token;
       if (done) draft = null;
-      return {id, notes, done};
+      return {id, notes, done, forecast};
     }
     return {reset, sync, plan, cancel, advance, more, status};
   }

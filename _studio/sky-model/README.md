@@ -18,12 +18,22 @@ The network has 65,649 learned parameters. Its inputs are the preceding state of
 
 The garden retains a rolling score of up to 2,048 notes in the open page. For Quartet AI, the current call takes priority in the 64-step input. Spare steps can hold earlier music from both sides. An earlier human motif also influences the ranking of replies. Help → Forget clears the musical history without changing recordings or an active loop.
 
-- **Opening.** Tap the garden to begin playing. Alternatively open Duet (V) and choose Me, Flower or Either. Either makes a fresh 50/50 draw on each Start duet. Loop reserves the first pass for you.
-- **Lead.** On a pause of about 1.1 seconds the partner can continue your line. A lead favors an open ending and gives the floor back to you. Solo → Invite once asks for a phrase and leaves Solo on. Press I to request a lead in either mode, including after the first loop pass with Layer off.
+- **Opening.** Tap the garden to begin playing. Alternatively open Duet and choose Me, Flower or Either. Either makes a fresh 50/50 draw on each Start duet. Loop reserves the first pass for you.
+- **Lead.** The partner can continue your line, favor an open ending and give the floor back to you. Duet → Invite once asks for a phrase. You can also invite the flower in Solo or after the first loop pass with Layer off.
 - **Answer.** Free play alternates leads and answers. On an answering turn, six of the twelve candidates treat your phrase as a silent second voice to harmonize with. The other six continue the melody. The ranking favors your intervals and onset pattern more strongly on answering turns.
 - **Loop.** The flower first listens to one pass. It leads on alternate passes and leaves at least 55% of a pass for you. Your most recent unlayered reply provides melodic context. The repeating part is the simultaneous other voice. At a chord the model keeps a low backing note and a high live note. The audio and loop keep every played note.
 - **Timing.** [The worker](../../sky/partner.js) runs [the sampler](../../sky/phrasing.js) on the device. It draws 12 candidate lines from the model. Constraints limit leaps, repetitions, awkward unisons and collisions with backing attacks. The page chooses a candidate, plays it through the existing instrument and discards stale work if you play again. Only the partner uses the quantized grid. Live gestures and the recorded loop keep their timing and bends.
 - **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around the central root. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. You can select it at any time. It also covers missed model deadlines or an unavailable worker.
+
+### When the flower comes in
+
+Open **Duet → Reply timing**. **Follow me** uses the spacing and duration of your notes to decide when to answer. **More space** adds two beats. **On cue** gives you as much time as you need. Tap **Pass** or press **Enter** after releasing your notes to hand over in any of these settings. Loop uses the fixed loop clock.
+
+[The timing code](../../sky/timing.js) groups the fingers of a chord into one attack and treats a slide as a single gesture. It looks for a pulse in recent intervals, leaves room for rests already heard in this phrase, and can respond sooner to a held ending, especially one that lands on the root. With a consistent pulse it schedules the first attack on a beat. Quartet uses the same beat to set its grid. Without a reliable pulse the entrance follows the rest directly. [MusicAr-L](large/README.md) can extend the wait using its own prediction for the next note.
+
+A note played just before the reply or within 450 ms of its start reclaims the turn. The next call includes both sides of the pause. The flower leaves extra space after a collision, then gradually returns to normal as it gets to finish its replies. Stop and Forget clear this adjustment.
+
+Run `node _studio/sky-timing.cjs` for the timing calculations and `node _studio/sky-turns.cjs` for the muted browser checks with a virtual clock and the real Quartet worker.
 
 The network stays fixed while you play. Inference is local. There is no model service, account, microphone access or upload of notes or recordings.
 

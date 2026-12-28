@@ -11,20 +11,21 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=11">
+  <link rel="stylesheet" href="garden.css?v=12">
   <script defer src="rain.js?v=11"></script>
   <script defer src="duet.js?v=5"></script>
-  <script defer src="music.js?v=11"></script>
+  <script defer src="music.js?v=12"></script>
   <script defer src="piano.js?v=11"></script>
-  <script defer src="keys.js?v=11"></script>
+  <script defer src="keys.js?v=12"></script>
   <script defer src="scale.js?v=11"></script>
   <script defer src="glass.js?v=11"></script>
   <script defer src="history.js?v=11"></script>
-  <script defer src="choice.js?v=11"></script>
-  <script defer src="player.js?v=11"></script>
+  <script defer src="choice.js?v=12"></script>
+  <script defer src="timing.js?v=12"></script>
+  <script defer src="player.js?v=12"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=7"></script>
-  <script defer src="garden.js?v=11"></script>
+  <script defer src="garden.js?v=12"></script>
 </head>
 <body>
   <header>
@@ -122,7 +123,16 @@
       </button>
     </div>
     <div class="cue">
-      <div><span id="hint" role="status">Tap a note or let Duet choose who starts.</span><span id="clock" hidden></span></div>
+      <div class="turn-cue">
+        <span id="hint" role="status">Tap a note or let Duet choose who starts.</span><span id="clock" hidden></span>
+        <button id="pass" aria-label="Pass the turn to the flower" title="Pass the turn to the flower (Enter)" aria-keyshortcuts="Enter" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" opacity=".25"/>
+            <circle id="wait-ring" cx="12" cy="12" r="10" pathLength="100" stroke-dasharray="100" transform="rotate(-90 12 12)"/>
+            <path d="M9 7.5 16 12 9 16.5z" fill="currentColor" stroke="none"/>
+          </svg>Pass<kbd aria-hidden="true">↵</kbd>
+        </button>
+      </div>
       <canvas width="880" height="64" id="score" aria-hidden="true" hidden></canvas>
     </div>
     <div class="tools">
@@ -175,6 +185,14 @@
       <p id="opener-help">A coin toss decides who plays first. Then take turns.</p>
     </div>
     <p id="loop-opening" hidden>In a loop duet, you play the first pass. The flower leads on alternate passes.</p>
+    <label id="timing-row">Reply timing
+      <select id="timing" aria-describedby="timing-help" autocomplete="off">
+        <option value="auto" selected>Follow me</option>
+        <option value="patient">More space</option>
+        <option value="cue">On cue</option>
+      </select>
+    </label>
+    <p id="timing-help"></p>
     <label id="harmony-row">AI harmony
       <select id="harmony" aria-describedby="harmony-help">
         <option value="auto" selected>Auto</option>
@@ -243,7 +261,9 @@
     <p>Hold <b>left Shift</b> to play an octave lower or <b>right Shift</b> for an octave higher. Notes you’re already holding keep their pitch. Click <b>Sustain</b> to let notes ring after you release them. Hold <kbd>↑</kbd> to accent or <kbd>↓</kbd> to soften new notes. <kbd>Esc</kbd> stops playback.</p>
     <p><b>Scale</b> lets you pick a root and a pattern or build a scale by tapping notes. Listen to it before applying. This browser remembers your choice. Reset and Apply bring back the original D garden scale.</p>
     <p>Turn your phone sideways to play the full height of the picture, even in Loop. The <b>thumb keys</b> appear when there’s room. Low notes are on the left and high notes on the right. Both hands share the root.</p>
-    <p>Tap the painting to start yourself. Or open <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. The flower answers when you pause. Play at any time to interrupt.</p>
+    <p>Tap the painting to start yourself. Or open <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. Play at any time to take the turn back.</p>
+    <p><b>Reply timing</b> controls how the flower listens between phrases. <b>Follow me</b> follows your pulse, gives you room for rests and can answer sooner after a held ending. <b>More space</b> adds two beats. <b>On cue</b> waits until you pass the turn.</p>
+    <p>After releasing your notes, tap <b>Pass</b> or press <kbd>Enter</kbd> for a reply. The little ring shows how much time you have before an automatic reply. Keep playing to continue the same phrase. Loop follows its own clock.</p>
     <p>Choose <b>Play solo</b> to turn off replies. Open <b>Solo</b> for <b>Invite once</b> to hear one phrase or start another duet.</p>
     <p>Under <b>Duet → AI harmony</b>, Auto lets the partner choose when to add harmony. Choose <b>Chords</b> for three-note harmonies or <b>Melody</b> for a single line. Original keeps its mirror response.</p>
     <p>With <b>MusicAr-L</b>, open <b>Duet</b> to choose a response. <b>Continue</b> takes the model’s top playable prediction at each step. <b>Vary</b> lets it try other likely pitches. <b>Free</b> lets both pitch and rhythm wander. Try repeating a phrase twice, then play just the beginning and pause.</p>

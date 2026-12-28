@@ -80,7 +80,7 @@ const SkyPhrasing = (() => {
     const history = request.history || [],
       backing = request.backing || [];
     const inLoop = Boolean(request.beats);
-    const step = (request.beat || pulse(history)) / 4;
+    const step = (request.beat || request.pulse || pulse(history)) / 4;
     const length = inLoop
       ? request.beats * 4
       : Math.max(1, Math.ceil(Math.max(0, ...history.map(e => e.t + e.duration)) / step));

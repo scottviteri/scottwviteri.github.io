@@ -25,6 +25,11 @@ const SkyPlayer = (() => {
       select,
       history,
       result => {
+        if (result.forecast !== undefined && waiting?.id === result.id && waiting.turn) {
+          const turn = waiting.turn;
+          if (!turn.passed) turn.at = turn.arrival(result.forecast);
+        }
+        if (!result.notes) return;
         if (streaming?.id === result.id) {
           const extra = result.notes.slice(streaming.count);
           streaming.count = result.notes.length;
@@ -80,7 +85,7 @@ const SkyPlayer = (() => {
       if (!waiting?.large) finish();
     }
     try {
-      worker = new Worker('partner.js?v=8');
+      worker = new Worker('partner.js?v=12');
       worker.onerror = fail;
       worker.onmessage = ({data}) => {
         if (data.error) return fail();
@@ -107,7 +112,7 @@ const SkyPlayer = (() => {
       }
       if (cut && stroke.latest) history.cut(stroke.latest, now);
     }
-    function prepare(label, phrase, loop, callback) {
+    function prepare(label, phrase, {loop, callback, turn} = {}) {
       cancel();
       if (!enabled()) {
         callback?.(null);
@@ -121,8 +126,9 @@ const SkyPlayer = (() => {
         current = [];
         since = Infinity;
       }
-      const entrance =
-        loop && label === 'loop' ? loop.position(performance.now()).left : label === 'invite' ? 200 : 1100;
+      const now = performance.now();
+      const entrance = turn && !turn.manual ? turn.at : now +
+        (loop && label === 'loop' ? loop.position(now).left : 200);
       const input = {
         intent: label,
         harmony: $('harmony').value,
@@ -134,12 +140,14 @@ const SkyPlayer = (() => {
         beat: loop?.beat,
         beats: loop?.beats,
         room: loop ? Math.min(2600, loop.period * 0.45) : 2100,
-        entry: history.size ? performance.now() + entrance - history.lastTime : 0,
+        entry: history.size ? Math.max(0, entrance - history.lastTime) : 0,
+        pulse: turn?.grid?.beat,
+        listen: !!turn && !turn.manual,
         previous: last,
         seed: Math.floor(Math.random() * 4294967296),
       };
       const id = ++sequence;
-      waiting = {id, label, callback, large: choice.isReady()};
+      waiting = {id, label, callback, turn, large: choice.isReady()};
       if (callback) waiting.timer = setTimeout(finish, waiting.large ? 1100 : 400);
       if (worker) worker.postMessage({input, id});
       if (waiting.large) {
@@ -177,6 +185,9 @@ const SkyPlayer = (() => {
     describeMemory();
     return {
       enabled,
+      ready() {
+        return !waiting || (waiting.large ? !!waiting.proposal : !!waiting.small);
+      },
       prepare,
       take,
       cancel,
