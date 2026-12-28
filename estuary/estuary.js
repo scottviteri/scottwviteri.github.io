@@ -32,7 +32,8 @@
     Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&abs(v)<=.51));
   try{
     const s=JSON.parse(localStorage.getItem(key));
-    if(s&&Number.isInteger(s.step)&&s.step>0&&s.step<=10&&s.marks
+    if(s&&Number.isInteger(s.step)&&s.step>0&&s.step<=10
+        &&s.marks&&typeof s.marks==='object'&&!Array.isArray(s.marks)
         &&Number.isInteger(s.trial)&&s.trial>=0&&s.trial<1e6
         &&Number.isInteger(s.achieved)&&s.achieved>=0&&s.achieved<=10
         &&(s.step<6||validMark(s.marks[1]))
@@ -71,8 +72,12 @@
   $('#sound').addEventListener('click',async()=>{
     try{
       if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
-      if(!sounding){await audio.resume();sounding=true;chime(1)}
-      else{sounding=false;await audio.suspend()}
+      if(!sounding){
+        // Without an audio device, resume() can stay pending forever.
+        await Promise.race([audio.resume(),new Promise((_,fail)=>setTimeout(fail,4000))]);
+        // An earlier click may have stopped waiting and disabled the button.
+        sounding=true;$('#sound').disabled=false;chime(1);
+      }else{sounding=false;await audio.suspend()}
       $('#sound').setAttribute('aria-pressed',String(sounding));
       $('#sound span').textContent=sounding?'Sound on':'Sound off';
     }catch{
@@ -341,8 +346,10 @@
   water.addEventListener('click',e=>{
     if(!inGallery())return;
     lastTouch=performance.now();
-    if(glassHeld)closeGlass();
-    else{glassHeld=true;positionGlass(e)}
+    // A tap on the lens puts it away. A tap elsewhere moves it.
+    const held=glassHeld,[x,y]=center;
+    glassHeld=true;positionGlass(e);
+    if(held&&hypot(center[0]-x,center[1]-y)<.19)closeGlass();
   });
   function caption(){
     legend.innerHTML=`<span class="num">Plate ${mode==='end'?'II':'I'}</span><em>Pelagia xenoglossa</em><span class="part"></span>
@@ -376,7 +383,7 @@
     closeGlass();
     gates.hidden=true;
     for(const b of bells){b.disabled=true;b.className=''}
-    signal();legend.innerHTML='';
+    signal();legend.innerHTML='';legend.style.minHeight='';
     if(name==='end'){
       animal.replaceChildren(repaintMarks(artifact,state.marks));
       caption();
@@ -581,16 +588,16 @@
           warn=$('#warning'),extras=$('#extras'),options=$('#options');
     nextButton(lesson?'Teach this mark':'Send to the colony',send);
     const submit=$('#advance');submit.disabled=true;
-    let raw=[],mark=null,pointer=null;
+    let raw=[],mark=null,shown=null,pointer=null;
     function padSize(){
       const b=pad.getBoundingClientRect();
       const scale=min(3,devicePixelRatio||1);
       pad.width=Math.round(b.width*scale);pad.height=Math.round(b.height*scale);
       ctx.setTransform(scale,0,0,scale,0,0);
-      if(mark)paint(mark,true);
+      if(shown)paint(shown,true);
     }
     padSize();
-    pad.addEventListener('relight',()=>{if(mark)paint(mark,true);else if(raw.length)paint(raw)});
+    pad.addEventListener('relight',()=>{if(shown)paint(shown,true);else if(raw.length)paint(raw)});
     const observer=new ResizeObserver(()=>{
       if(!pad.isConnected){observer.disconnect();return}
       if(!pointer)padSize();
@@ -609,7 +616,7 @@
     }
     function apply(p,normalize=true){
       if(busy)return;
-      mark=p;warn.textContent='';
+      mark=shown=p;warn.textContent='';
       if(p) {
         placeholder.hidden=true;
         if(normalize)paint(p,true);
@@ -623,7 +630,7 @@
     }
     function clear(){
       if(busy)return;
-      mark=null;raw=[];pointer=null;warn.textContent='';paint([]);signal();
+      mark=shown=null;raw=[];pointer=null;warn.textContent='';paint([]);signal();
       placeholder.hidden=false;submit.disabled=true;
     }
     function capture(e){
@@ -647,7 +654,9 @@
     }
     pad.onpointerdown=e=>{
       if(busy||pointer!==null||e.button!==0)return;
-      clear();pointer=e.pointerId;
+      // Removing a warning now would move the pad under the pen.
+      const said=warn.textContent;clear();warn.textContent=said;
+      pointer=e.pointerId;
       pad.setPointerCapture(pointer);placeholder.hidden=true;
       capture(e);
     };
@@ -756,7 +765,8 @@
       $('#advance').disabled=!words.length;
       $('#erase').disabled=!words.length;
       $('#right').disabled=$('#left').disabled=words.length>=6;
-      legend.textContent='';
+      // The buttons below stay in place when the caption empties.
+      legend.style.minHeight=legend.offsetHeight+'px';legend.textContent='';
     }
     function add(d){
       if(busy||words.length>=6)return;
@@ -792,7 +802,7 @@
         return;
       }
       board(result(0,path),translated(path,true));
-      legend.textContent='The arms’ second reply';
+      legend.style.minHeight='';legend.textContent='The arms’ second reply';
       chapter.querySelector('h1').textContent='A second heartbeat';
       verse.innerHTML=`<p>Both pearls arrived at ${place}. The bells kept only the destination. The arms lit up or went dark with each step. They remembered whether the journey was odd or even.</p>`;
       work.querySelector('.letters').remove();sentence.remove();
@@ -887,6 +897,7 @@
     $('#resume').onclick=()=>notes.close();
     if(!notes.open)notes.showModal();
     notes.scrollTop=0;
+    if(hint)pages.querySelector('details[open]')?.scrollIntoView({block:'nearest'});
     if(resetOnly)confirm();
   }
   $('#openNotes').onclick=()=>book();
@@ -897,7 +908,7 @@
     if(e.target===notes&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))notes.close();
   });
   document.addEventListener('keydown',e=>{
-    if(notes.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+    if(notes.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat&&!glassHeld)return;
     if(e.key==='Escape')closeGlass();
     if(glassHeld&&e.key.startsWith('Arrow')){
       e.preventDefault();
@@ -933,7 +944,9 @@
       function icon(x,y,path,color){
         c.save();c.translate(x-34,y-34);c.scale(.68,.68);
         c.strokeStyle=color;c.lineWidth=5;c.lineCap='round';c.lineJoin='round';
-        c.stroke(new Path2D(path));c.restore();
+        c.stroke(new Path2D(path));
+        if(path===nativeForm[-1])orb(c,50,15,5,color);
+        c.restore();
       }
       for(const [x,d] of [[191,1],[450,-1],[709,0]]){
         icon(x-39,976,shape(state.marks[d||-1]),red);
