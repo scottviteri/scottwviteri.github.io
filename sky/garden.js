@@ -56,7 +56,7 @@
     flag($('play'), 'disabled', !playing && (!memory.length || loop));
     $('play').classList.toggle('playing', playing);
     text($('play').querySelector('span'), playing ? 'Stop' : 'Replay');
-    const title = playing ? 'Stop (R)' : 'Replay your last phrase (R)';
+    const title = playing ? 'Stop' : 'Replay your last phrase';
     if ($('play').title !== title) $('play').title = title;
     pressed($('loop'), Boolean(loop));
     pressed($('dive'), diving);
@@ -93,9 +93,9 @@
       partner && now >= partner.start ? name + (asking ? ' leads' : ' answers') :
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
-      writing() ? (!$('keyboard').hidden ? 'Hold Shift to sustain · ↑ accent · ↓ soft' : 'Hold to sustain. Slide to bend.') :
+      writing() ? (!$('keyboard').hidden ? 'Left Shift ↓ octave · Right Shift ↑ octave' : 'Hold to sustain. Slide to bend.') :
       yourTurn ? 'Your turn' :
-      !$('keyboard').hidden ? 'Hold a chord on 1–8. Play over it on A–K.' :
+      !$('keyboard').hidden ? 'Hold Space + 1–8 for chords' :
       duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
       'Tap a note. Slide up or down to bend it.';
     const fallback = player.selected() && partner && now >= partner.start &&
@@ -104,20 +104,24 @@
     const accent = partner ? String(partner.voice) : '';
     if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
     flag(score, 'hidden', !loop && (!playing || diving));
-    if (!score.hidden) SkyGlass.score(staff, strokes, now, loop, direction());
+    if (!score.hidden) SkyGlass.score(staff, strokes, now, loop, direction(), !$('keyboard').hidden);
   }
 
   function highlight(now) {
-    const lit = Array(15).fill('');
+    const lit = Array(15).fill(''), piano = new Map();
     for (const stroke of strokes) {
       const elapsed = now - stroke.start;
-      if (elapsed < 0 || (!stroke.live && elapsed > stroke.line.duration + 155)) continue;
-      let key = 0;
+      if (stroke.missed || elapsed < 0 || (!stroke.live && elapsed > stroke.line.duration + 70)) continue;
+      let active;
       for (const tone of stroke.line.tones) {
         if (tone.t > elapsed) break;
-        key = tone.pitch;
+        active = tone;
       }
-      lit[7-key] = stroke.voice === 0 ? 'purple' : 'amber';
+      if (!active) continue;
+      const key = active.key ?? SkyMusic.midi(active.pitch);
+      piano.set(key, (piano.get(key) || 0) | (stroke.answer ? 2 : 1));
+      const index = active.key === undefined ? 7 - active.pitch : 14 - SkyMusic.scale.keys.indexOf(key);
+      if (index < 15) lit[index] = stroke.voice === 0 ? 'purple' : 'amber';
     }
     for (let i = 0; i < lit.length; i++) {
       const el = $('pitch').children[i];
@@ -127,10 +131,10 @@
     if (!$('thumbs').hidden) {
       for (const {key, pitch} of thumbKeys) key.classList.toggle('lit', !!lit[7-pitch]);
     }
-    keys.highlight(lit);
+    keys.highlight(piano);
   }
 
-  function strokeAt(line, start, voice = flower(line.path[0], direction()), answer = false, live = false, strength = 1) {
+  function strokeAt(line, start, voice = line.piano ? 0 : flower(line.path[0], direction()), answer = false, live = false, strength = 1) {
     const stroke = {line, start, voice, direction: direction(), answer, live, strength};
     strokes.push(stroke);
     if (live) {
@@ -171,11 +175,12 @@
     // Each phrase unfurls from its own flower toward the drop. The height
     // of every moving pearl matches the pitch the player can answer with.
     let end = now;
-    notes.forEach(({pitch, offset, duration, bend, strength, entrance}, i) => {
+    notes.forEach(({pitch, key, offset, duration, bend, strength, entrance}, i) => {
       const x = flowerPos.x * scene.fit * sign * (1 - i / notes.length) + Math.sin(i*1.8)*width*.075;
       const y = -pitch * step;
       const point = (dx, dy) => toPaper((x+dx)/scene.fit, (y+dy)/scene.fit, scene.portrait);
       const line = begin(point(0,0), pitch, 2*x/width);
+      if (key !== undefined) line.tones[0].key = key;
       for (let j=1; j<=16; j++) {
         const u = j/16;
         add(line, point(bend*width*.07*u, Math.sin(Math.PI*u)*step*.36), pitch, u*duration, true);
@@ -187,9 +192,15 @@
     return end;
   }
 
+  const answeringVoice = line => line.piano ? 1 : 1-flower(line.path[0], direction());
+  function reflect(key) {
+    const mirrored = SkyPiano.fit(2*SkyMusic.midi(0) - key);
+    return {key: mirrored, pitch: SkyPiano.degree(mirrored, SkyMusic.scale)};
+  }
+
   function invite(now, source, learned = null) {
     hushPartner();
-    const voice = source.length ? 1-flower(source[0].line.path[0], direction()) : reversed ? 0 : 1;
+    const voice = source.length ? answeringVoice(source[0].line) : reversed ? 0 : 1;
     const room = loop ? Math.min(2600, loop.period*.45) : 2100;
     partner = {voice, start: now, leadAt: now, end: question(now, source, voice, room, learned)};
     if (loop) replies = [];
@@ -204,7 +215,7 @@
       return true;
     });
     if (learned) {
-      const voice = 1-flower(memory[0].line.path[0], direction());
+      const voice = answeringVoice(memory[0].line);
       const leadAt = exchanges++ % 2 === 0 ? now : Infinity;
       partner = {voice, start: now, leadAt, end: question(now, memory, voice, 2100, learned)};
       return;
@@ -212,13 +223,13 @@
     player.announce(null);
     let end = now;
     for (const {line, offset} of memory) {
-      const voice = 1-flower(line.path[0], direction());
-      strokeAt(SkyRain.mirror(line), now + offset, voice, true);
+      const voice = answeringVoice(line);
+      strokeAt(SkyRain.mirror(line, reflect), now + offset, voice, true);
       end = Math.max(end, now + offset + line.duration);
     }
     // Leave the first answer recognisable. Every other exchange extends
     // the echo into an invitation, then waits indefinitely for the player.
-    const voice = 1-flower(memory[0].line.path[0], direction());
+    const voice = answeringVoice(memory[0].line);
     const leadAt = exchanges++ % 2 === 0 ? end + 430 : Infinity;
     if (Number.isFinite(leadAt)) end = question(leadAt, memory, voice);
     partner = {voice, start: now, leadAt, end};
@@ -303,7 +314,8 @@
       }
     }
     update(now);
-    scene.render(now, angle, zoom, strokes, reduced.matches);
+    scene.render(now, angle, zoom, strokes, reduced.matches,
+      !diving && !zoom && !$('keyboard').hidden ? keys : null);
     if (turnMotion || zoomMotion || strokes.length || answerAt || (loop && loop.origin !== null)) onFrame();
   }
 
@@ -428,6 +440,11 @@
     const origin = toPaper(p.x / scene.fit, p.y / scene.fit, scene.portrait);
     const pitch = SkyRain.degree(p.y, garden.clientHeight);
     const line = begin(origin, pitch, 2*p.x/garden.clientWidth);
+    if (p.keyboard) {
+      line.piano = true;
+      line.source = p.source;
+      line.tones[0].key = p.midi;
+    }
     line.strength = strength;
     if (!loop && !writing() && !answerAt) {
       phraseStart = now;
@@ -540,10 +557,12 @@
     }
   }
 
-  function keyNote(key, pitch, side = -1, onset, strength) {
+  function keyNote(key, value, side = -1, onset, strength, source) {
     if (fingers.has(key) || fingers.size >= maxVoices || diving) return;
+    const keyboard = typeof key === 'symbol';
+    const pitch = keyboard ? SkyPiano.degree(value, SkyMusic.scale) : value;
     const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15,
-      keyboard: typeof key === 'symbol'};
+      keyboard, midi: value, source};
     fingers.set(key,p);
     startNote(p, onset, strength);
   }
@@ -632,7 +651,7 @@
       const follow = player.selected() && $('response').value !== 'free';
       $('response-row').hidden = $('response-help').hidden = !player.selected();
       text($('response-help'), {
-        continue: 'Follow your phrase with the most likely timing and notes in your scale.',
+        continue: 'Follow your phrase with the most likely timing and notes. Piano phrases can use every semitone.',
         vary: 'Follow the predicted rhythm and explore other likely notes.',
         free: 'Take more chances with both melody and rhythm.',
       }[$('response').value]);
@@ -671,7 +690,6 @@
       $('loop-opening').hidden = !loop;
       $('harmony-row').hidden = $('harmony-help').hidden = !player.enabled();
       $('solo').hidden = !duet;
-      $('invite').hidden = duet && !loop;
       $('invite').disabled = !canInvite();
       $('start-duet').hidden = duet && Boolean(loop);
       text($('start-duet'), loop ? 'Enable duet' : 'Start duet');
@@ -699,16 +717,6 @@
       return;
     }
     if (key === 'escape') { stop(); dive(false); recorder.finish(); }
-    else if (key === 'b' && !$('keys-toggle').hidden) $('keys-toggle').click();
-    else if (key === 't') turn();
-    else if (key === 'z') dive(!diving);
-    else if (key === 'm') toggleSound();
-    else if (key === 'l') toggleLoop();
-    else if (key === 'i') requestLead();
-    else if (key === 'c') $('scale').click();
-    else if (key === 'v') $('duet').click();
-    else if (key === 'r') $('play').click();
-    else if (key === '?') $('help').click();
     else if (diving && (key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
       e.preventDefault();
       dive(false);
@@ -748,7 +756,7 @@
     const compact = h < 176;
     $('pitch').classList.toggle('tight', h < 165);
     $('thumbs').classList.toggle('compact', compact);
-    flag($('thumbs'), 'hidden', !matchMedia('(any-pointer: coarse)').matches ||
+    flag($('thumbs'), 'hidden', !$('keyboard').hidden || !matchMedia('(any-pointer: coarse)').matches ||
       h < 132 || h > 425 || scene.portrait || w/2 - 770*scene.fit < (compact ? 168 : required));
     onFrame();
   }

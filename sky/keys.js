@@ -1,28 +1,22 @@
-// A physical key owns its voices until release, even if the range moves
-// underneath it. Each voice uses the same path as a finger on the painting.
+// Each physical press owns its original voices through octave, chord and
+// pedal changes. The piano and its lights both use absolute MIDI pitches.
 const SkyKeys = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const letters = 'ASDFGHJK';
+  const {rows, code, fit, name} = SkyPiano;
   function attach(play, release, available) {
-    const board = $('keyboard'),
-      toggle = $('keys-toggle'),
-      pedal = $('pedal');
-    const visible = matchMedia('(min-width: 760px) and (min-height: 521px) and (any-pointer: fine)');
-    const groups = new Map(),
-      pressed = new Map(),
-      shifts = new Set(),
-      pads = new Map();
-    let range = 1,
-      latch = false,
-      open = null,
-      dynamics = '';
-    const sustaining = () => latch || shifts.size > 0;
-
+    const board = $('keyboard'), toggle = $('keys-toggle'), pedal = $('pedal'), layer = $('chord-layer');
+    const visible = matchMedia('(min-width: 760px) and (min-height: 521px)');
+    const groups = new Map(), pressed = new Map(), shifts = new Set();
+    const pads = new Map(), byPitch = new Map();
+    const centers = new Map();
+    let latch = false, space = false, locked = false, open = null, dynamics = '', octave = 0;
+    let lastLights = '';
     function show() {
+      centers.clear();
       const fits = visible.matches && !document.body.classList.contains('side-play');
       toggle.hidden = !fits;
-      board.hidden = !fits || !(open ?? innerHeight >= 580);
+      board.hidden = !fits || !(open ?? matchMedia('(any-pointer: fine)').matches);
       toggle.setAttribute('aria-expanded', String(!board.hidden));
     }
     visible.addEventListener('change', show);
@@ -36,33 +30,34 @@ const SkyKeys = (() => {
       if (!group) return;
       groups.delete(id);
       for (const voice of group.voices) release(voice, cancelled, at);
-      group.pad?.classList.remove('held', 'sustained');
+      if (![...groups.values()].some(g => g.item === group.item)) {
+        group.item.pad.classList.remove('held', 'sustained');
+        if (group.item.chord) chordLayer();
+      }
     }
     function lift(id, cancelled = false, at) {
       const group = groups.get(id);
       if (!group) return;
-      if (!cancelled && sustaining()) {
+      if (!cancelled && latch) {
         group.lifted = true;
-        group.pad?.classList.add('sustained');
+        group.item.pad.classList.add('sustained');
       } else finish(id, cancelled, at);
-    }
-    function sustain() {
-      pedal.setAttribute('aria-pressed', String(sustaining()));
-      if (!sustaining()) for (const [id, g] of groups) if (g.lifted) finish(id);
     }
     pedal.onclick = () => {
       latch = !latch;
-      sustain();
+      pedal.setAttribute('aria-pressed', String(latch));
+      if (!latch) for (const [id, g] of groups) if (g.lifted) finish(id);
     };
 
-    function strike(id, code) {
-      const item = pads.get(code);
-      const pitches = item?.pitches || [0];
+    function strike(id, position) {
+      const item = pads.get(position);
+      const chord = (space || locked) && item.chord;
+      if (!chord && item.midi === null) return;
+      const pitches = chord ? chord.notes : [item.midi];
       if (groups.has(id)) {
         if (!groups.get(id).lifted) return;
         finish(id); // A new press can rearticulate a pedal-held note.
       }
-      // A fresh attack takes precedence over the oldest pedal-held key.
       for (const [key, g] of groups) {
         if (available() >= pitches.length) break;
         if (g.lifted) finish(key);
@@ -70,85 +65,144 @@ const SkyKeys = (() => {
       if (available() < pitches.length) return;
       const voices = pitches.map(() => Symbol());
       const now = performance.now();
-      groups.set(id, {voices, pad: item?.pad});
-      item?.pad.classList.add('held');
-      const chord = pitches.length > 1;
+      groups.set(id, {voices, item, chord});
+      item.pad.classList.add('held');
       const gain = dynamics === 'ArrowUp' ? 1.35 : dynamics === 'ArrowDown' ? 0.46 : 1;
-      const side = chord || !item ? -1 : 1;
-      pitches.forEach((pitch, i) => play(voices[i], pitch, side, now, gain * (chord ? 0.72 : 1)));
+      pitches.forEach((midi, i) => play(voices[i], midi + octave, -1, now,
+        gain * (chord ? 0.72 : 1), chord ? null : position));
     }
-    function make(code, label, bank) {
-      const pad = document.createElement('button');
-      const pointer = e => code + ':' + e.pointerId;
-      const cap = document.createElement('kbd'),
-        names = document.createElement('span');
-      cap.textContent = label;
-      pad.append(cap, names);
-      pad.setAttribute('aria-keyshortcuts', label);
-      pad.dataset.key = label;
-      pad.dataset.code = code;
-      pads.set(code, {pad, names});
+    function make(key, midi, row, x) {
+      const position = code(key), pad = document.createElement('button');
+      const cap = document.createElement('kbd'), note = document.createElement('span');
+      cap.textContent = key;
+      pad.append(cap, note);
+      pad.dataset.code = position;
+      pad.dataset.key = key;
+      pad.style.gridColumn = x + ' / span 4';
+      pad.className = midi === null ? 'gap' : row % 2 ? 'white' : 'black';
+      const item = {pad, midi, note};
+      pads.set(position, item);
+      if (midi === null) {
+        pad.disabled = true;
+        pad.setAttribute('aria-hidden','true');
+      } else {
+        pad.setAttribute('aria-keyshortcuts', key);
+        if (!byPitch.has(midi)) byPitch.set(midi, pad);
+      }
+      if (/^[1-8]$/.test(key)) {
+        item.badge = document.createElement('b');
+        pad.append(item.badge);
+      }
+      const pointer = e => position + ':' + e.pointerId;
       pad.onpointerdown = e => {
         if (e.button !== 0) return;
         pad.setPointerCapture(e.pointerId);
-        strike(pointer(e), code);
+        strike(pointer(e), position);
       };
       pad.onpointerup = e => lift(pointer(e));
       pad.onpointercancel = e => lift(pointer(e), true);
       pad.onlostpointercapture = e => {
         if (!groups.get(pointer(e))?.lifted) lift(pointer(e), true);
       };
+      pad.oncontextmenu = e => e.preventDefault();
       pad.onclick = e => {
         if (e.detail !== 0) return;
-        const id = 'activate:' + code;
-        strike(id, code);
+        const id = 'activate:' + position;
+        strike(id, position);
         lift(id);
       };
-      $(bank).appendChild(pad);
+      $('piano').appendChild(pad);
     }
-    for (let i = 0; i < 8; i++) {
-      make('Digit' + (i + 1), String(i + 1), 'chords');
-      make('Key' + letters[i], letters[i], 'singles');
+    rows.forEach(([labels, pitches], row) =>
+      pitches.forEach((midi, i) => make(labels[i], midi, row, [1,3,4,6][row] + 4*i)));
+
+    function chordLayer() {
+      const on = space || locked;
+      layer.setAttribute('aria-pressed', String(on));
+      for (const item of pads.values()) {
+        const {pad, midi, chord} = item;
+        if (!chord) continue;
+        const held = [...groups.values()].some(g => g.item === item && g.chord);
+        pad.classList.toggle('chord', on || held);
+        // Keep pointer capture on a pressed gap until the digit is lifted.
+        pad.disabled = midi === null && !on && !held;
+        if (pad.disabled) pad.setAttribute('aria-hidden','true');
+        else pad.removeAttribute('aria-hidden');
+        pad.setAttribute('aria-label', on ? pad.dataset.key + ' · ' + item.description : pad.title);
+      }
     }
+    layer.onclick = () => {
+      locked = !locked;
+      chordLayer();
+    };
     function label() {
       const scale = SkyMusic.scale;
-      for (const [code, item] of pads) {
-        const chord = code.startsWith('Digit');
-        const pitches = chord
-          ? SkyHarmony.chord(scale, +code.at(-1) - 1)
-          : [letters.indexOf(code.at(-1)) + [-7, -3, 0][range]];
-        item.pitches = pitches;
-        const notes = pitches.map(scale.name);
-        item.names.textContent = chord ? notes.map(n => n.slice(0, -1)).join(' ') : notes[0];
-        item.pad.classList.toggle('root', pitches[0] % scale.size === 0);
-        item.pad.title = code.at(-1) + ' · ' + notes.join(' + ');
-        item.pad.setAttribute('aria-label', item.pad.title);
+      const chords = SkyPiano.chords(scale);
+      octave = 12 * (Number(shifts.has('ShiftRight')) - Number(shifts.has('ShiftLeft')));
+      for (const item of pads.values()) {
+        const {pad, midi, note, badge} = item;
+        const key = pad.dataset.key;
+        if (midi !== null) {
+          const step = (midi - scale.root) % 12;
+          note.textContent = name(midi + octave);
+          pad.classList.toggle('root', step === 0);
+          pad.classList.toggle('in-scale', scale.steps.includes(step));
+          pad.title = key + ' · ' + note.textContent;
+          pad.setAttribute('aria-label', pad.title);
+        }
+        if (badge) {
+          const chord = item.chord = chords[Number(key)-1];
+          badge.textContent = chord.name;
+          item.description = chord.name + ' · ' + chord.notes.map(n => name(n + octave)).join(' + ');
+          pad.title = (midi === null ? '' : pad.title + '    ') + 'Space + ' + key + ' · ' + item.description;
+        }
       }
-      describeRange();
-      $('lower').disabled = range === 0;
-      $('higher').disabled = range === 2;
+      chordLayer();
+      lastLights = null;
+      $('range').textContent = name(SkyPiano.low + octave) + '–' + name(SkyPiano.high + octave);
     }
-    function describeRange() {
-      $('range').textContent =
-        dynamics === 'ArrowUp' ? 'Loud' : dynamics === 'ArrowDown' ? 'Soft' : ['Low', 'Mid', 'High'][range];
-    }
-    function change(delta) {
-      range = Math.max(0, Math.min(2, range + delta));
-      label();
-    }
-    $('lower').onclick = () => change(-1);
-    $('higher').onclick = () => change(1);
+    // A shifted or unusually wide scale can sound past an end of the
+    // board. Mark the matching pitch class and print its actual octave.
     function highlight(lit) {
-      if (board.hidden) return;
-      for (const [code, {pad, pitches}] of pads) {
-        if (code.startsWith('Key')) pad.classList.toggle('lit', !!lit[7 - pitches[0]]);
+      if (board.hidden) { lastLights = null; return; }
+      const signature = [...lit].join('|');
+      if (signature === lastLights) return;
+      lastLights = signature;
+      const lights = new Map();
+      const pitches = [...lit.keys()].sort((a,b) => a-b);
+      for (const key of pitches) {
+        const slot = fit(key - octave);
+        const entry = lights.get(slot) || {mask:0, extra:[]};
+        entry.mask |= lit.get(key);
+        if (slot + octave !== key) entry.extra.push(name(key));
+        lights.set(slot, entry);
+      }
+      for (const {pad,midi} of pads.values()) {
+        if (midi === null) continue;
+        const entry = lights.get(midi);
+        pad.classList.toggle('you', !!(entry?.mask & 1));
+        pad.classList.toggle('flower', !!(entry?.mask & 2));
+        if (entry?.extra.length) pad.dataset.extra = entry.extra.join(' ');
+        else delete pad.dataset.extra;
+      }
+      for (const [id, mask] of [['you-notes',1],['flower-notes',2]]) {
+        $(id).textContent = pitches.filter(k => lit.get(k) & mask).map(name).join('  ') || '–';
       }
     }
-
+    function anchor(key, source) {
+      const midi = fit(key - octave);
+      const item = pads.get(source);
+      const pad = item?.midi === midi ? item.pad : byPitch.get(midi);
+      if (!centers.has(pad)) {
+        const rect = pad.getBoundingClientRect();
+        centers.set(pad, {x: rect.left + rect.width/2, y: rect.top});
+      }
+      return centers.get(pad);
+    }
     function codeFor(e) {
       if (e.code && e.code !== 'Unidentified') return e.code;
-      const key = e.key.toUpperCase();
-      return /^[1-8]$/.test(key) ? 'Digit' + key : 'Key' + key;
+      if (e.key === ' ') return 'Space';
+      return e.key.length === 1 ? code(e.key) : e.key;
     }
     // Keep physical presses separate from the sounding voices. A browser
     // can omit the repeat flag, and the pedal can outlast the physical key.
@@ -174,39 +228,33 @@ const SkyKeys = (() => {
       strike(id, note);
     }
     function down(e) {
-      const code = codeFor(e);
-      const activate = e.key === 'Enter' || e.key === ' ';
-      const pad = activate && e.target.closest('#keyboard [data-code]');
-      if (pads.has(code) || pad || (activate && (e.target === $('garden') || !e.target.closest('button,a')))) {
-        press(e, code, pad ? pad.dataset.code : code);
-        return true;
-      }
-      if (e.repeat) return false;
-      if (e.key === 'Shift') {
-        shifts.add(code);
-        sustain();
-        return true;
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const position = codeFor(e);
+      if (position === 'Space') {
         e.preventDefault();
-        change(e.key === 'ArrowLeft' ? -1 : 1);
+        if (!e.repeat) { space = true; chordLayer(); }
+        return true;
+      }
+      const focused = e.key === 'Enter' && e.target.closest('#piano [data-code]');
+      if (pads.has(position) || focused) {
+        press(e, position, focused ? focused.dataset.code : position);
+        return true;
+      }
+      if (position === 'ShiftLeft' || position === 'ShiftRight') {
+        if (!e.repeat) { shifts.add(position); label(); }
         return true;
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         dynamics = e.key;
-        describeRange();
         return true;
       }
       return false;
     }
     function up(e) {
       const code = codeFor(e);
-      if (shifts.delete(code)) sustain();
-      if (e.key === dynamics) {
-        dynamics = '';
-        describeRange();
-      }
+      if (code === 'Space' && space) { space = false; chordLayer(); }
+      if (shifts.delete(code)) label();
+      if (e.key === dynamics) dynamics = '';
       const key = pressed.get(code);
       if (!key || key.timer !== undefined) return;
       key.at = performance.now();
@@ -225,15 +273,16 @@ const SkyKeys = (() => {
         clearTimeout(key.timer);
         pressed.delete(code);
       }
-      for (const group of groups.values()) group.pad?.classList.remove('held', 'sustained');
+      for (const group of groups.values()) group.item.pad.classList.remove('held', 'sustained');
       groups.clear();
       shifts.clear();
-      latch = false;
+      latch = space = locked = false;
       dynamics = '';
-      describeRange();
-      sustain();
+      pedal.setAttribute('aria-pressed', 'false');
+      label();
+      highlight(new Map());
     }
-    return {label, show, highlight, down, up, clear};
+    return {label, show, highlight, anchor, down, up, clear};
   }
   return {attach};
 })();

@@ -50,7 +50,7 @@ const SkyScale = (() => {
         name = patterns[patternOf(scale)]?.[0] || 'Custom';
       const description = 'Scale · ' + scale.names[0] + ' ' + name;
       $('tonic').textContent = scale.names[0];
-      $('scale').title = description + ' (C)';
+      $('scale').title = description;
       $('scale').setAttribute('aria-label', description);
     }
     function stopListening() {

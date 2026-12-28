@@ -4,6 +4,7 @@
 const SkyContinuation = (() => {
   'use strict';
   const music = typeof require === 'function' ? require('../music.js') : SkyMusic;
+  const piano = typeof require === 'function' ? require('../piano.js') : SkyPiano;
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   function line(input) {
@@ -61,7 +62,7 @@ const SkyContinuation = (() => {
             attacks++;
             stack = [];
           }
-          return best(logits, keys.filter(k => !stack.includes(k)), vary);
+          return best(logits, (input.piano || keys).filter(k => !stack.includes(k)), vary);
         }
         return best(logits, range(name === 'duration' ? 1 : 0,logits.length-1));
       });
@@ -69,7 +70,8 @@ const SkyContinuation = (() => {
       const [key, velocity, ticks, delta] = token;
       stack.push(key);
       const note = {
-        pitch: keys.indexOf(key) - 7,
+        pitch: piano.degree(key, {keys}),
+        ...(input.piano ? {key} : {}),
         offset,
         duration: clamp(ticks * 20, 65, room - offset),
         strength: clamp(velocity / 18, 0.38, 1.1),

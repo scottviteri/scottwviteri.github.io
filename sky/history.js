@@ -14,7 +14,7 @@ const SkyHistory = (() => {
         const tone = line.tones[i],
           duration = (line.tones[i + 1]?.t ?? line.duration) - tone.t;
         if (duration >= 30 || line.tones.length === 1)
-          events.push({t: offset + tone.t, pitch: tone.pitch, duration});
+          events.push({...tone, t: offset + tone.t, duration});
       }
     }
     events.sort((a, b) => a.t - b.t);
@@ -48,7 +48,7 @@ const SkyHistory = (() => {
       const ids = [];
       let at = events.length;
       const velocity = clamp(Math.round(18 * strength), 4, 28);
-      for (const {pitch, t, duration, entrance} of list) {
+      for (const {pitch, key, t, duration, entrance} of list) {
         const id = ++serial;
         ids.push(id);
         let i = events.length;
@@ -57,7 +57,7 @@ const SkyHistory = (() => {
         // pitch actually heard for later syncs to the transformer.
         // A generated first gap belongs to the model's musical time.
         // Keep the actual time for playback, interruptions and recall.
-        events.splice(i, 0, {pitch, key: music.midi(pitch), t, duration, flower, velocity, id, entrance});
+        events.splice(i, 0, {pitch, key: key ?? music.midi(pitch), t, duration, flower, velocity, id, entrance});
         at = Math.min(at, i);
         total++;
       }

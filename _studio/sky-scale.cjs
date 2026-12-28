@@ -2,12 +2,16 @@
 'use strict';
 const assert = require('node:assert/strict');
 const music = require('../sky/music.js');
+const piano = require('../sky/piano.js');
 const {patterns, patternOf} = require('../sky/scale.js');
 const {opening} = require('../sky/duet.js');
 const {session} = require('../sky/history.js');
 const {line} = require('../sky/large/line.js');
 
 const original = music.tuning();
+const fingerings = piano.rows.flatMap(([,row]) => row.filter(k => k !== null));
+assert.deepEqual([...new Set(fingerings)].sort((a,b) => a-b), piano.keys);
+assert.equal(fingerings.filter(k=>k===60).length,2);
 assert.deepEqual(original.keys, [45, 48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79]);
 assert.equal(Object.keys(patterns).length, 15);
 function writtenPitch(name) {
@@ -21,6 +25,15 @@ function writtenPitch(name) {
 for (let root = 0; root < 12; root++) {
   for (const [key, [, steps]] of Object.entries({...patterns, custom: ['Custom', [0, 1, 11]]})) {
     const scale = music.tuning(root, steps);
+    const chords = piano.chords(scale);
+    assert.equal(chords.length,8);
+    if (key === 'chromatic') assert.deepEqual(chords, piano.chords(music.tuning(root, patterns.major[1])));
+    const harmonicSteps = key === 'chromatic' ? patterns.major[1] : steps;
+    for (const chord of chords) {
+      assert(chord.name && !chord.name.includes('undefined'));
+      assert.equal(new Set(chord.notes).size,3);
+      assert(chord.notes.every(k=>piano.keys.includes(k) && harmonicSteps.includes((k-root)%12)));
+    }
     assert.equal(patternOf(scale), key);
     assert.equal(scale.keys[7], 60 + root);
     assert.equal(new Set(scale.names).size, 12);
@@ -84,5 +97,5 @@ assert.equal(
   'me'
 );
 console.log(
-  'Sky | 12 roots × 15 presets + custom, written pitches, model mask, history and duet starts passed.'
+  'Sky | 12 roots × 15 presets + custom, piano chords, written pitches, model mask, history and duet starts passed.'
 );

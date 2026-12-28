@@ -44,7 +44,7 @@ async function verify(browser) {
   await ready();
   const garden = await labels();
   assert.equal(garden[7], 'D4');
-  await p.keyboard.press('c');
+  await tap('#scale');
   await p.waitForSelector('#tuning[open]');
   assert.equal(await p.locator('#pattern option').count(), 16);
   assert.equal(await p.locator('#root option').count(), 12);
@@ -92,11 +92,11 @@ async function verify(browser) {
   await p.waitForSelector('#thumbs button:visible');
   assert.equal(await p.textContent('#high .root'), 'C4');
   assert.equal(await p.textContent('#high button:nth-child(2)'), 'E♭4');
-  await p.keyboard.press('v');
+  await tap('#duet');
   await p.waitForSelector('#partners[open]');
   assert.ok(await fits());
   assert.equal(await p.inputValue('#partners input:checked'), 'either');
-  assert.equal(await p.isVisible('#invite'), false);
+  assert.equal(await p.isVisible('#invite'), true);
   await tap('#start-duet');
   await hint('Your turn');
   assert.deepEqual(await tones(), []);
@@ -125,7 +125,7 @@ async function verify(browser) {
   await p.waitForTimeout(1450);
   assert.deepEqual(
     (await tones()).map(t => t.key),
-    [60]
+    [49]
   );
   console.log(
     'Sky',
@@ -141,7 +141,7 @@ async function verify(browser) {
   assert.equal(await p.isVisible('#free-opening'), false);
   assert.equal(await p.isDisabled('#invite'), true);
   await tap('#start-duet');
-  await p.keyboard.press('i');
+  await p.keyboard.press('Space');
   await hint('First note starts the loop');
   await tap('#duet');
   await tap('#solo');

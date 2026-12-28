@@ -1,5 +1,5 @@
-// The garden stores scale degrees. A single tuning supplies the sound,
-// printed notes and the MIDI keys available to the improviser.
+// The painting stores scale degrees. Piano tones also carry the exact
+// MIDI key that should sound, regardless of the current scale.
 const SkyMusic = (() => {
   const garden = [0, 2, 5, 7, 10];
   const mod = (x, n) => (x % n + n) % n;
@@ -249,7 +249,8 @@ const SkyMusic = (() => {
       // preview notes out of the WAV, echo, loop and musical history.
       pan.connect(audition ? monitor : bus);
       const tuning = audition || scale;
-      const hz = tuning.pitch(line.tones[0].pitch);
+      const {key, pitch} = line.tones[0];
+      const hz = key === undefined ? tuning.pitch(pitch) : 440 * 2 ** ((key - 69) / 12);
       const partials = (voice === 0 ? glass : wood).map(([ratio, peak, level, decay]) => {
         const osc = audio.createOscillator();
         const env = audio.createGain();

@@ -60,10 +60,11 @@ const SkyRain = (() => {
     line.duration = Math.max(65, duration, end.t, line.tones[line.tones.length - 1].t);
   }
 
-  function mirror(line) {
+  function mirror(line, reflect) {
     const flip = p => ({x: -p.x, y: -p.y, t: p.t});
-    return {...line, path: line.path.map(flip), beads: line.beads.map(flip),
-      tones: line.tones.map(({t,pitch}) => ({t,pitch: -pitch})), pan: -line.pan};
+    const tones = line.tones.map(({t,pitch,key}) =>
+      key === undefined ? {t, pitch: -pitch} : {t, ...reflect(key)});
+    return {...line, path: line.path.map(flip), beads: line.beads.map(flip), tones, pan: -line.pan};
   }
 
   // Keep the pivot fixed and every corner in view throughout a half turn.

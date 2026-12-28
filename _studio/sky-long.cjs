@@ -201,7 +201,8 @@ async function verify(browser) {
     assert.equal(await count(), 0);
     assert.equal(await p.textContent('#total'), '1');
     await tap('#dismiss');
-    await p.keyboard.press('i');
+    await tap('#duet');
+    await tap('#invite');
     await heard('leads');
     await large();
     assert.equal((await p.evaluate(() => received.filter(x => x.done).at(-1))).context, 0);
@@ -209,7 +210,8 @@ async function verify(browser) {
     await p.evaluate(() => {
       window.slowModel = true;
     });
-    await p.keyboard.press('i');
+    await tap('#duet');
+    await tap('#invite');
     await heard('Quartet');
     assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
     await tap('#play');
@@ -243,6 +245,50 @@ async function verify(browser) {
     await p.waitForSelector('#band');
     await tap('#play');
     log('manual invite, slow-turn fallback, grid, loop memory, forget passed');
+    // A physical keyboard on a tablet can play notes outside C major.
+    // Verify the actual model tokens, allowed replies and first gold chord.
+    await p.setViewportSize({width: 1180, height: 820});
+    if (!(await p.isVisible('#keyboard'))) await tap('#keys-toggle');
+    await p.waitForSelector('#keyboard:visible');
+    await p.evaluate(() => {
+      window.lit = [];
+      new MutationObserver(() => {
+        const names = [...new Set([...document.querySelectorAll('#piano .flower span')].map(x=>x.textContent))];
+        if (names.length) lit.push(names.sort());
+      }).observe(document.querySelector('#piano'), {subtree:true, attributes:true, attributeFilter:['class']});
+    });
+    for (const key of ['2','3','5','6']) {
+      await p.keyboard.press(key, {delay: 70});
+      await p.waitForTimeout(115);
+    }
+    await p.waitForFunction(() => lit.length > 0);
+    await large();
+    await heard('Your turn');
+    const piano = await p.evaluate(() => {
+      const {input,id} = sends.filter(s => s.large && s.data.input).at(-1).data;
+      const phrase = received.filter(x => x.id === id && x.notes).at(-1).notes;
+      const sync = sends.filter(s => s.large && s.data.sync).map(s => s.data.sync);
+      const keys = [];
+      for (const {from, notes} of sync) {
+        if (!from) keys.length = 0;
+        keys.splice(from, keys.length, ...notes.map(n => n[0]));
+      }
+      return {input, phrase, lit, keys};
+    });
+    const notes = [61,63,66,68];
+    const pitches = piano.phrase.map(n => n.key);
+    assert.deepEqual(piano.input.history.map(n => n.key), notes);
+    assert.deepEqual(piano.input.piano, Array.from({length:35}, (_,i) => i + 45));
+    assert(pitches.every(k => piano.input.piano.includes(k)));
+    const chord = piano.phrase.filter(n => !n.offset).map(n => require('../sky/piano.js').name(n.key));
+    assert.equal(chord.length, 3);
+    assert.deepEqual(piano.lit[0], chord.sort());
+    assert.deepEqual(piano.keys, notes.concat(pitches));
+    log('exact chromatic inputs, MusicAr-L chord lights and sounded history passed', pitches);
+    await tap('#help');
+    await tap('#forget');
+    await tap('#dismiss');
+    await p.setViewportSize({width: 844, height: 390});
     await select('quartet');
     if (initial.saved) {
       const n = weights();

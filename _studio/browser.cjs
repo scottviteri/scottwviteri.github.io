@@ -223,14 +223,14 @@ async function sky(browser){
   assert.equal((await attacks()).length,3,'Replay keeps the recorded note without the partner or the live answer');
   await p.tap('#play');
 
-  await p.keyboard.press('i');await hint('leads');await hint('Your turn');
+  await p.tap('#duet');await p.tap('#invite');await hint('leads');await hint('Your turn');
   await p.tap('#garden');await hint('answers');await hint('leads');await hint('Your turn');
   await p.keyboard.press('Escape');
   await reset();
-  await p.keyboard.press('d');
+  await p.keyboard.press('c');
   assert.equal((await attacks()).length,3);
   await p.keyboard.press('Escape');
-  await p.keyboard.press('m');assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
+  await p.tap('#sound');assert.equal(await p.getAttribute('#sound','aria-pressed'),'false');
   await reset();
   await p.tap('#garden');
   assert.deepEqual(await attacks(),[]);

@@ -146,6 +146,11 @@ const SkyPlayer = (() => {
         // Feed the history immediately but avoid drafting an entire reply
         // between every two fast taps. Never hold up the next downbeat.
         const response = $('response').value;
+        // The painting and Quartet still use fifteen positions. Let a
+        // piano phrase continue on the full board, including accidentals.
+        if (phrase.some(entry => entry.line.piano) || input.backing.some(n => n.key !== undefined)) {
+          input.piano = SkyPiano.keys;
+        }
         // A longer call can earn a longer turn. Leave the loop clock and
         // the concurrent Quartet fallback on their original budgets.
         const span = current.reduce((end, n) => Math.max(end, n.t + n.duration), 0);

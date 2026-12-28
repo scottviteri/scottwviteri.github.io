@@ -195,12 +195,13 @@ const SkyGlass = (() => {
     ctx.restore();
   }
 
-  function rain(ctx, textures, strokes, now, unit, quiet) {
+  function rain(ctx, textures, strokes, now, unit, quiet, linked) {
     for (const stroke of strokes) {
       const time = now - stroke.start;
-      if (time < 0) continue;
+      if (time < 0 || stroke.missed) continue;
       const {voice, line, answer} = stroke;
       bloom(ctx, voice, time / 720, answer ? .67 : .5, quiet);
+      if (linked && (answer || line.piano)) continue;
       trail(ctx, textures, stroke, time, unit, quiet);
       if (stroke.live) continue;
       const age = time - line.duration;
@@ -221,19 +222,102 @@ const SkyGlass = (() => {
   function renderer(canvas, image) {
     const ctx = canvas.getContext('2d');
     const textures = [pearl(image, 0), pearl(image, 1)];
+    const overlay = document.getElementById('connection');
+    const paths = overlay.getContext('2d');
     let w, h, density, fit, sheet;
+    let ratio;
     function resize(width, height) {
       w = Math.max(1, width);
       h = Math.max(1, height);
       density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(4000000 / (w*h)));
       canvas.width = Math.round(w * density);
       canvas.height = Math.round(h * density);
+      ratio = Math.min(density, 1.5);
+      if (!overlay.hidden) sizeOverlay();
       // Leave a narrow margin for the pitch labels on the left.
       sheet = w - Math.min(w * .22, 64);
       fit = framing(sheet, h, 0);
     }
 
-    function render(now, angle, zoom, strokes, quiet) {
+    function sizeOverlay() {
+      overlay.width = Math.round(innerWidth * ratio);
+      overlay.height = Math.round(innerHeight * ratio);
+      paths.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    // Use the painting's actual transform so the ends of the arcs follow
+    // the flowers through Turn, portrait framing and changes in loop height.
+    function connect(now, strokes, keys) {
+      if (!keys || !strokes.some(s => (s.line.piano || s.answer) &&
+          now >= s.start - (s.answer ? 360 : 0) && now <= s.start + 810)) {
+        if (!overlay.hidden) overlay.hidden = true;
+        return;
+      }
+      if (overlay.hidden) {
+        overlay.hidden = false;
+        sizeOverlay();
+      }
+      paths.clearRect(0, 0, innerWidth, innerHeight);
+      const {left, top} = canvas.getBoundingClientRect();
+      const m = ctx.getTransform();
+      const ends = flowers.map(({x,y}) => ({
+        x: left + (m.a*x + m.c*y + m.e)/density,
+        y: top + (m.b*x + m.d*y + m.f)/density,
+      }));
+      const glow = [0,0];
+      for (const s of strokes) {
+        if (s.missed || (!s.line.piano && !s.answer)) continue;
+        const age = now - s.start;
+        const role = s.answer ? 1 : 0;
+        // The flower's queued notes arrive on the attack. A live key
+        // lights immediately, then sends a droplet toward the daisy.
+        const t = s.answer ? 1 + age/360 : age/490;
+        if (t < 0 || t > 1.65) continue;
+        const tone = s.line.tones[0];
+        const key = tone.key ?? SkyMusic.midi(tone.pitch);
+        const start = keys.anchor(key, s.answer ? null : s.line.source);
+        const end = ends[s.voice], c = palette[role];
+        const point = u => {
+          const v = s.answer ? 1-u : u;
+          return {x: start.x + (end.x-start.x)*smooth(v),
+            y: end.y + (start.y-end.y)*(1-v)*(1-.42*v)};
+        };
+        const fade = clamp((1.65-t)/.65);
+        const head = point(Math.min(1,t));
+        paths.save();
+        paths.lineCap = 'round';
+        paths.beginPath();
+        for (let i=0; i<=20; i++) {
+          const p = point(Math.min(1,t)*i/20);
+          paths.lineTo(p.x, p.y);
+        }
+        paths.globalAlpha = .58 * fade;
+        paths.lineWidth = 2.7;
+        paths.strokeStyle = c.ink + '80';
+        paths.stroke();
+        paths.lineWidth = 1.35;
+        paths.strokeStyle = c.color;
+        paths.stroke();
+        paths.globalAlpha = fade;
+        light(paths, head.x, head.y, 17, c.color);
+        bead(paths, textures[role], head.x, head.y, 5.8);
+        paths.restore();
+        if (age >= 0) glow[role] += clamp(1 - age/650);
+      }
+      for (let i=0; i<2; i++) if (glow[i]) {
+        const x = left + m.e/density, y = top + m.f/density;
+        const radius = aperture * Math.hypot(m.a,m.b)/density;
+        paths.save();
+        paths.globalAlpha = Math.min(.84, .48*glow[i]);
+        circle(paths, x, y, radius + 2 + i*3);
+        paths.lineWidth = 2;
+        paths.strokeStyle = palette[i].color;
+        paths.stroke();
+        paths.restore();
+      }
+    }
+
+    function render(now, angle, zoom, strokes, quiet, keys) {
       const diagonal = Math.hypot(w, h) / 2;
       const unit = Math.min(2.25, Math.max(.8, Math.sqrt(1 / fit)));
       let scale = framing(sheet, h, angle) * Math.exp(zoom);
@@ -246,6 +330,7 @@ const SkyGlass = (() => {
       ctx.save();
       ctx.rotate(h > sheet ? angle - Math.PI/2 : angle);
       ctx.scale(scale, scale);
+      connect(now, strokes, quiet ? null : keys);
 
       function layer(s, depth) {
         // Crop the source before enlarging it. At high zoom a full 1536px
@@ -285,7 +370,7 @@ const SkyGlass = (() => {
           ctx.arc(0, 0, aperture, 0, tau, true);
           ctx.clip('evenodd');
         }
-        rain(ctx, textures, strokes, now, unit, quiet);
+        rain(ctx, textures, strokes, now, unit, quiet, keys);
         ctx.restore();
       }
       layer(scale, 0);
@@ -296,7 +381,7 @@ const SkyGlass = (() => {
 
   // In a loop the whole length is visible, including silence. Outside it,
   // the last four seconds of music scroll past the little gold playhead.
-  function score(ctx, strokes, now, loop, direction) {
+  function score(ctx, strokes, now, loop, direction, piano) {
     const width = ctx.canvas.width - 16;
     ctx.clearRect(0, 0, width + 16, 64);
     ctx.save();
@@ -318,20 +403,28 @@ const SkyGlass = (() => {
         ctx.fillRect(x-1, i % 4 ? -10 : -19, 3, i % 4 ? 20 : 38);
       }
     }
+    // The same semitone always occupies the same height in the piano view.
+    // Reserve the outer few pixels for octave extensions.
+    function height(tone) {
+      if (!piano) return -3.6 * tone.pitch;
+      const d = (tone.key ?? SkyMusic.midi(tone.pitch)) - 62;
+      const steps = Math.min(17, Math.abs(d));
+      return -Math.sign(d) * (steps * 1.35 + (Math.abs(d) - steps) * .25);
+    }
     function drawLine(line, offset, voice, duration, live) {
       let i = 0;
       ctx.beginPath();
       const color = palette[voice];
       for (const tone of line.tones) {
-        const x = px(offset + tone.t), y = -3.6 * tone.pitch;
+        const x = px(offset + tone.t), y = height(tone);
         if (!i++) ctx.moveTo(x,y);
         else ctx.lineTo(x,y);
       }
-      ctx.lineTo(px(offset + duration), -3.6 * line.tones[i-1].pitch);
+      ctx.lineTo(px(offset + duration), height(line.tones[i-1]));
       ctx.strokeStyle = live ? color.light : color.color;
       ctx.lineWidth = 3;
       ctx.stroke();
-      circle(ctx, px(offset), -3.6 * line.tones[0].pitch, 4.3);
+      circle(ctx, px(offset), height(line.tones[0]), piano ? 2.8 : 4.3);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fill();
     }
@@ -341,7 +434,7 @@ const SkyGlass = (() => {
     if (loop) {
       for (const entry of loop.entries) {
         const {line, offset} = entry;
-        const voice = SkyRain.flower(line.path[0], direction);
+        const voice = piano ? 0 : SkyRain.flower(line.path[0], direction);
         drawLine(line, offset, voice, line.duration, false);
         if (offset + line.duration > span) drawLine(line, offset-span, voice, line.duration, false);
       }
@@ -351,7 +444,7 @@ const SkyGlass = (() => {
       if (age < 0 || (loop && !stroke.live && !stroke.answer)) continue;
       const offset = elapsed - age;
       const duration = stroke.live ? age : stroke.line.duration;
-      drawLine(stroke.line, offset, stroke.voice, duration, true);
+      drawLine(stroke.line, offset, piano ? Number(stroke.answer) : stroke.voice, duration, true);
     }
     if (!loop || position.pass >= 0) {
       const x = px(elapsed);
