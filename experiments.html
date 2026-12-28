@@ -60,6 +60,7 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            text-decoration: none;
         }
 
         .nav-links {
@@ -97,7 +98,7 @@
             align-items: center;
             justify-content: center;
             position: relative;
-            padding: 30px 50px 0;
+            padding: 80px 50px 0;
         }
 
         .hero-content {
@@ -280,6 +281,11 @@
                 padding: 60px 20px;
             }
 
+            .demo-grid {
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+                padding: 10px 20px 60px;
+            }
+
             .timeline-date {
                 min-width: 100px;
                 font-size: 14px;
@@ -320,6 +326,7 @@
             100% { transform: rotate(360deg); }
         }
     </style>
+    <noscript><style>.loader { display: none; }</style></noscript>
 </head>
 <body>
     <!-- Loading Screen -->
@@ -333,7 +340,7 @@
     <!-- Navigation -->
     <nav id="navbar">
         <div class="nav-container">
-            <div class="logo">∴</div>
+            <a class="logo" href="./" aria-label="Back to home">∴</a>
         </div>
     </nav>
 
