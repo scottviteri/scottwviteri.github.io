@@ -129,11 +129,10 @@
 
   // Keep sample scheduling independent of painting. Only the UI follows
   // requestAnimationFrame. A throttled tab gets a longer scheduling horizon.
-  function schedule() {
+  function schedule(ahead=document.hidden?1.8:.1) {
     if(!running) return;
     const now=ctx.currentTime;
     next=Math.max(next,Math.ceil((now-origin-.035)/step()));
-    const ahead=document.hidden?1.8:.1;
     while(origin+next*step()<now+ahead) {
       const when=Math.max(origin+next*step(),now+.001);
       study.loops.forEach((row,i)=>{
@@ -190,17 +189,18 @@
     }
     frame=requestAnimationFrame(paint);
   }
+  function interrupted() {
+    if(ctx.state!=='running'&&running&&!document.hidden) {
+      pause();
+      notify('Audio paused. Tap Play to resume.');
+    }
+  }
   function unlock() {
     try {
       if(!ctx) {
         const Audio=window.AudioContext||window.webkitAudioContext;
         ctx=new Audio({latencyHint:'interactive'});
-        ctx.addEventListener('statechange',()=>{
-          if(ctx.state!=='running'&&running&&!document.hidden) {
-            pause();
-            notify('Audio paused. Tap Play to resume.');
-          }
-        });
+        ctx.addEventListener('statechange',interrupted);
       }
       if(ctx.state!=='running') ctx.resume().catch(()=>notify('Tap Play again to allow sound.'));
       if(!synth) {
@@ -356,6 +356,14 @@
     synth.cancel(pulse,rowIndex);
     pending=pending.filter(h=>h.pulse!==pulse||h.row!==rowIndex);
     synth.pluck(note,slot.colour,when,1.12);
+    // The pearl may have answered this pulse already. Let it hear the new note.
+    const pair=pulse<next&&Strings.harmonic(study,pulse);
+    if(pair&&(pair.low===note||pair.high===note)) {
+      synth.cancel(pulse,3);
+      pending=pending.filter(h=>h.pulse!==pulse||!h.pair);
+      synth.resonate(pair,pulse,when);
+      pending.push({at:when,pair,pulse,row:3});
+    }
     art.light(note,1.18);
     refresh();
   }
@@ -369,11 +377,13 @@
   harp.addEventListener('pointerdown',e=>{
     if(e.button!==0) return;
     const hit=art.locate(e.clientX,e.clientY);
+    // Leave any focused control. This also commits a typed tempo.
+    if(document.activeElement!==harp) document.activeElement?.blur();
+    harp.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,note:hit?.note??-1});
+    checkpoint();
     if(!hit) return;
     e.preventDefault();
-    harp.setPointerCapture(e.pointerId);
-    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,note:hit.note});
-    checkpoint();
     hover(hit.note);
     play(hit.note,hit.v);
   });
@@ -418,7 +428,7 @@
       hover((selected+(['ArrowRight','ArrowUp'].includes(e.key)?1:17))%18);
       announce();
     } else if(e.key==='Enter'&&!e.repeat) {
-      e.preventDefault(); checkpoint(); play(selected);
+      e.preventDefault(); checkpoint(); play(selected,e.shiftKey?.94:.6);
     }
   });
   function editStep(i,j) {
@@ -580,7 +590,9 @@
 
   document.querySelectorAll('dialog').forEach(d=>{
     d.querySelectorAll('.close,[data-close]').forEach(b=>b.addEventListener('click',()=>d.close()));
-    d.addEventListener('click',e=>{if(e.target===d) d.close();});
+    let outside=false;
+    d.addEventListener('pointerdown',e=>outside=e.target===d);
+    d.addEventListener('click',e=>{if(outside&&e.target===d) d.close();});
   });
   transport.addEventListener('click',toggle);
   $('prev').addEventListener('click',()=>changeStudy(current-1));
@@ -600,6 +612,8 @@
   $('export').addEventListener('click',render);
   link.addEventListener('click',()=>link.select());
   window.addEventListener('hashchange',openLink);
+  // Redrawing the engraving can hold up the page. Schedule past it.
+  window.addEventListener('resize',()=>schedule(1.5));
   document.addEventListener('keydown',e=>{
     if(document.querySelector('dialog[open]')||e.target.closest('input,textarea')) return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z') {
@@ -625,8 +639,18 @@
   document.addEventListener('keyup',e=>{
     if(keys.indexOf(e.key.toLowerCase())===art.hover&&e.target!==harp) hover(-1);
   });
+  // Some browsers allow sound only once the first touch has lifted.
+  for(const type of ['pointerup','touchend','click','keydown']) {
+    document.addEventListener(type,()=>{if(synth&&ctx.state!=='running') ctx.resume().catch(()=>{});});
+  }
   window.addEventListener('pagehide',()=>pause(true));
-  document.addEventListener('visibilitychange',()=>{if(running) schedule();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!running) return;
+    schedule();
+    if(document.hidden||ctx.state==='running') return;
+    ctx.resume().catch(()=>{});
+    setTimeout(interrupted,400);
+  });
   openLink();
   refresh();
 })();
