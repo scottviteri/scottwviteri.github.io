@@ -1,19 +1,11 @@
-// Both learned partners run outside the drawing and audio threads. One
-// future line can be current. A touch, a tempo change, or Stop invalidates it.
+// Only one MusicAr-L draft can be current. Playing a note, changing
+// tempo or pressing Stop invalidates that draft.
 const SkyPlayer = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const {flatten} = SkyHistory;
-  const labels = {original: 'Original', quartet: 'Quartet AI', musicar: 'MusicAr-L'};
-
-  function player(select) {
-    let worker,
-      sequence = 0,
-      waiting = null,
-      streaming = null,
-      last = [],
-      source = null;
-    const enabled = () => select.value !== 'original';
+  function player(button, changed) {
+    let sequence = 0, waiting = null, streaming = null, last = [];
     const history = SkyHistory.session(sync => {
       // Sending an edit while the decoder is still completing a reply
       // rewinds its draft. Commit the audible prefix together at the end.
@@ -22,7 +14,7 @@ const SkyPlayer = (() => {
       describeMemory();
     });
     const choice = SkyChoice.attach(
-      select,
+      button,
       history,
       result => {
         if (result.forecast !== undefined && waiting?.id === result.id && waiting.turn) {
@@ -37,23 +29,23 @@ const SkyPlayer = (() => {
           else if (result.done) finishStream();
           return;
         }
-        if (!waiting?.large || result.id !== waiting.id) return;
+        if (result.id !== waiting?.id) return;
         waiting.proposal = result.notes;
         waiting.done = result.done;
         if (result.done) finish();
       },
-      () => {
-        streaming = null;
-        if (waiting) waiting.large = false;
-        if (waiting?.small || !worker) finish();
+      ready => {
+        if (!ready) cancel();
+        changed(ready);
       }
     );
+    const enabled = choice.isReady;
     function describeMemory() {
       const count = history.size;
       $('memory-count').textContent =
         count.toLocaleString('en-US') + (count === 1 ? ' note' : ' notes') + ' in memory';
       $('forget').disabled = !count;
-      $('last-partner').textContent = source ? 'Last reply · ' + labels[source] : '';
+      $('last-partner').textContent = button.dataset.last ? 'Last reply · MusicAr-L' : '';
     }
     function finishStream() {
       const from = streaming.from;
@@ -68,7 +60,7 @@ const SkyPlayer = (() => {
       if (waiting) {
         clearTimeout(waiting.timer);
         clearTimeout(waiting.launch);
-        if (waiting.large) choice.send({cancel: true});
+        choice.send({cancel: true});
       }
       waiting = null;
     }
@@ -78,26 +70,6 @@ const SkyPlayer = (() => {
         callback(take(label));
       }
     }
-    function fail() {
-      worker?.terminate();
-      worker = null;
-      choice.small('fallback');
-      if (!waiting?.large) finish();
-    }
-    try {
-      worker = new Worker('partner.js?v=12');
-      worker.onerror = fail;
-      worker.onmessage = ({data}) => {
-        if (data.error) return fail();
-        if (data.ready) return choice.small('ready');
-        if (!waiting || data.id !== waiting.id) return;
-        waiting.small = data.notes;
-        if (!waiting.large) finish();
-      };
-    } catch {
-      fail();
-    }
-
     // Mark attacks as they happen. A proposed line or scheduled future
     // note must never become part of a conversation the player cut short.
     function sounded(stroke, now, cut = false) {
@@ -107,6 +79,10 @@ const SkyPlayer = (() => {
         const e = events.shift();
         if (stroke.entrance !== undefined) e.entrance = stroke.entrance;
         [stroke.latest] = history.add([e], true, stroke.strength);
+        if (!button.dataset.last) {
+          button.dataset.last = 'musicar';
+          describeMemory();
+        }
         last.push(e.pitch);
         if (last.length > 16) last.shift();
       }
@@ -147,35 +123,34 @@ const SkyPlayer = (() => {
         seed: Math.floor(Math.random() * 4294967296),
       };
       const id = ++sequence;
-      waiting = {id, label, callback, turn, large: choice.isReady()};
-      if (callback) waiting.timer = setTimeout(finish, waiting.large ? 1100 : 400);
-      if (worker) worker.postMessage({input, id});
-      if (waiting.large) {
-        // Feed the history immediately but avoid drafting an entire reply
-        // between every two fast taps. Never hold up the next downbeat.
-        const response = $('response').value;
-        // The painting and Quartet still use fifteen positions. Let a
-        // piano phrase continue on the full board, including accidentals.
-        if (phrase.some(entry => entry.line.piano) || input.backing.some(n => n.key !== undefined)) {
-          input.piano = SkyPiano.keys;
-        }
-        // A longer call can earn a longer turn. Leave the loop clock and
-        // the concurrent Quartet fallback on their original budgets.
+      waiting = {id, label, callback, turn};
+      if (callback) waiting.timer = setTimeout(finish, 4000);
+      // Feed the history immediately but avoid drafting between fast taps.
+      input.response = $('response').value;
+      if (phrase.some(entry => entry.line.piano) || input.backing.some(n => n.key !== undefined)) {
+        input.piano = SkyPiano.keys;
+      }
+      if (!loop && input.response !== 'free') {
         const span = current.reduce((end, n) => Math.max(end, n.t + n.duration), 0);
-        const room = loop || response === 'free' ? input.room : Math.min(8000, Math.max(2100, span));
-        const delay = label === 'invite' || label === 'loop' ? 0 : 145;
-        waiting.launch = setTimeout(() => {
-          if (waiting?.id === id) choice.send({input: {...input, response, room}, id});
-        }, delay);
-      } else if (!worker) finish();
+        input.room = Math.min(8000, Math.max(input.room, span));
+      }
+      const delay = label === 'invite' || label === 'loop' ? 0 : 145;
+      waiting.launch = setTimeout(() => {
+        if (waiting?.id === id) choice.send({input, id});
+      }, delay);
     }
     function take(label, extend) {
       const plan = enabled() && waiting?.label === label ? waiting : null;
-      const notes = plan?.proposal || plan?.small || null;
-      source = plan?.proposal ? 'musicar' : plan?.small ? 'quartet' : 'original';
+      if (!plan?.proposal?.length) {
+        cancel();
+        if (plan) choice.say('MusicAr-L missed this turn. Keep playing.');
+        return null;
+      }
+      const notes = plan.proposal;
+      last = [];
       // Let a slow device finish the same phrase as it plays. Only notes
       // arriving ahead of their onsets may join it. A touch cancels both.
-      if (plan?.proposal && !plan.done && extend) {
+      if (!plan.done && extend) {
         streaming = {id: plan.id, count: notes.length, extend, from: Infinity};
         waiting = null;
       } else cancel();
@@ -186,19 +161,12 @@ const SkyPlayer = (() => {
     return {
       enabled,
       ready() {
-        return !waiting || (waiting.large ? !!waiting.proposal : !!waiting.small);
+        return !!waiting?.proposal?.length || waiting?.done;
       },
       prepare,
       take,
       cancel,
       sounded,
-      announce(learned) {
-        last = [];
-        if (!learned) source = 'original';
-        select.dataset.last = source;
-        describeMemory();
-      },
-      selected: choice.selected,
       heard(line, start) {
         history.add(flatten([{line, offset: start}]), false, line.strength);
       },
@@ -213,10 +181,9 @@ const SkyPlayer = (() => {
       forget() {
         cancel();
         last = [];
-        source = null;
         history.clear();
         choice.send({reset: true, sync: history.delta()});
-        delete select.dataset.last;
+        delete button.dataset.last;
         describeMemory();
       },
       describe() {

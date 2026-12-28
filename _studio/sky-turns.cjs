@@ -1,5 +1,6 @@
 // Move a virtual clock across the handoff boundary in a silent page.
-// Use the real Quartet worker to check the call it receives on a return.
+// Use a deterministic draft so model speed and forecasts cannot move
+// the boundary. sky-long.cjs covers the actual MusicAr-L decoder.
 'use strict';
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
@@ -11,19 +12,22 @@ async function check(browser) {
   page.on('pageerror', e => errors.push(e.message));
   page.setDefaultTimeout(8000);
   await page.addInitScript(() => {
-    const Worker = window.Worker;
     window.calls = [];
-    window.Worker = class extends Worker {
-      postMessage(data,...args) {
-        if (data.input) calls.push(data.input);
-        return super.postMessage(data,...args);
+    window.Worker = class {
+      postMessage({load,id,input}) {
+        if (load) this.onmessage({data:{ready:true,saved:false}});
+        if (!input) return;
+        calls.push(input);
+        if (!window.late) this.onmessage({data:{id,done:true,context:0,pending:0,
+          notes:[{pitch:0,key:62,offset:0,duration:420,bend:0,strength:1}]}});
       }
+      terminate() {}
     };
   });
   const start = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time:start});
   await page.goto(new URL('sky/',base).href);
-  await page.waitForSelector('body.ready #engine[data-state=ready]');
+  await require('./sky-load.cjs')(page);
   await page.click('#sound');
   await page.clock.pauseAt(new Date(+start+60000));
   const skip = n => page.clock.fastForward(n);
@@ -37,7 +41,7 @@ async function check(browser) {
     await key.down(k);
     await skip(100);
     await key.up(k);
-    await page.waitForTimeout(80);
+    await skip(150);
   }
   async function reset(timing = 'auto') {
     await key.press('Escape');
@@ -52,7 +56,7 @@ async function check(browser) {
   }
   await reset();
   await tap('q');
-  await skip(1400);
+  await skip(1250);
   assert(await listening());
   assert.equal(await count(),1);
   await tap('w');
@@ -69,7 +73,7 @@ async function check(browser) {
     await reset();
     const before = await count();
     await tap('q');
-    await skip(dt);
+    await skip(dt-150);
     // 60 ms before the attack it is queued. At 100 ms past it the
     // flower is already audible. In either case the player has priority.
     assert.equal(await playing(),dt>1950);
@@ -89,7 +93,7 @@ async function check(browser) {
 
   await reset('patient');
   await tap('e');
-  await skip(2700);
+  await skip(2550);
   assert(await listening());
   await skip(330);
   assert(await playing());
@@ -108,6 +112,13 @@ async function check(browser) {
   assert(await playing(),await hint());
   await key.press('Escape');
   await skip(2500);
+  assert(!await playing() && !await listening());
+  await reset();
+  await page.evaluate(() => window.late = true);
+  await tap('q');
+  await skip(1900);
+  assert(await listening() && !await playing());
+  for (let i=0; i<7; i++) await skip(250);
   assert(!await playing() && !await listening());
   assert.deepEqual(errors,[]);
   console.log('More space, two 12 s rests, manual pass and Stop passed.');

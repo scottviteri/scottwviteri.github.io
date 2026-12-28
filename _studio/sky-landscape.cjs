@@ -38,7 +38,7 @@ async function check(browser) {
     };
   });
   await p.goto(new URL('sky/', base).href);
-  await p.waitForSelector('body.ready #engine[data-state=ready]');
+  await p.waitForSelector('body.ready');
   await p.evaluate(() => document.fonts.ready);
   const rotate = async ([width, height, left = 0, right = 0, bottom = 0]) => {
     await p.setViewportSize({width, height});
@@ -106,8 +106,7 @@ async function check(browser) {
     );
   }
   const tap = id => p.tap('#' + id);
-  await tap('duet');
-  await tap('solo');
+  assert.equal(await p.getAttribute('#duet','data-mode'), 'solo');
   for (const loop of [false, true]) {
     if (loop) await tap('loop');
     for (const size of sizes) {

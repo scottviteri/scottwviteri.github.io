@@ -50,8 +50,8 @@ async function verify(browser) {
     if (media && engine === 'chromium')
       await p.screenshot({path: media + '/' + engine + '-' + label + '.png'});
   };
-  const ready = () => p.waitForSelector('body.ready #engine[data-state=ready]');
-  const select = value => p.selectOption('#engine', value);
+  const ready = () => p.waitForSelector('body.ready');
+  const state = () => p.getAttribute('#engine','data-state');
   const tap = selector => p.tap(selector);
   const count = () =>
     p.evaluate(() => +document.querySelector('#memory-count').textContent.split(' ')[0].replace(',', ''));
@@ -60,20 +60,20 @@ async function verify(browser) {
   const large = () => p.waitForFunction(() => document.getElementById('engine').dataset.last === 'musicar');
   const weights = () => requests.filter(url => url.includes('/large/notes-')).length;
   const open = async () => {
-    await select('musicar');
+    await tap('#engine');
     await p.waitForSelector('#download[open]');
   };
-  const start = async () => {
+  const start = async (restore = false) => {
     const then = Date.now();
-    await tap('#load-model');
+    if (!restore) await tap('#load-model');
     await p.waitForFunction(
-      () => ['ready', 'fallback'].includes(document.querySelector('#engine').dataset.state),
+      () => ['ready', 'error'].includes(document.querySelector('#engine').dataset.state),
       undefined,
       {timeout: 180000}
     );
     assert.equal(
-      await p.inputValue('#engine'),
-      'musicar',
+      await state(),
+      'ready',
       JSON.stringify(await p.evaluate(() => received.slice(-2)))
     );
     await p.waitForFunction(() => Number(document.querySelector('#engine').dataset.pending) === 0);
@@ -84,33 +84,37 @@ async function verify(browser) {
   try {
     await p.goto(new URL('sky/', root).href);
     await ready();
-    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert.equal(await state(), 'idle');
     await open();
     await image('choice');
     await p.keyboard.press('i');
     assert.equal(await count(), 0);
     await tap('#cancel-model');
-    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert.equal(await state(), 'idle');
     assert(!requests.some(u => u.includes('/sky/large/')));
     await p.evaluate(() => {
       window.blockModel = true;
     });
     await open();
     await tap('#load-model');
-    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert.equal(await state(), 'error');
+    assert.equal(await p.getAttribute('#duet','data-mode'), 'solo');
     await p.evaluate(() => {
       window.blockModel = false;
     });
     await open();
     if (root.hostname === '127.0.0.1') {
       await tap('#load-model');
+      await tap('#hide-model');
+      await tap('#duet');
       await tap('#cancel-model');
-      assert.equal(await p.inputValue('#engine'), 'quartet');
+      assert.equal(await state(), 'idle');
       await open();
       await tap('#cancel-model');
     } else await tap('#cancel-model');
     await tap('#duet');
-    await tap('#solo');
+    await p.waitForSelector('#download[open]');
+    await tap('#cancel-model');
     await tap('#garden');
     await p.waitForTimeout(120);
     await tap('#garden');
@@ -120,13 +124,13 @@ async function verify(browser) {
     await p.selectOption('#root', '0');
     await p.selectOption('#pattern', 'major');
     await tap('#apply-scale');
+    await open();
+    const initial = await start();
     await tap('#duet');
     await p.selectOption('#harmony', 'chords');
     await tap('input[value=me] + span');
     await tap('#start-duet');
     await heard('Your turn');
-    await open();
-    const initial = await start();
     assert.equal(await p.getAttribute('#engine', 'data-context'), '2');
     assert((await p.evaluate(() => received.filter(x => x.percent >= 0).length)) > 3);
     await tap('#record');
@@ -219,9 +223,10 @@ async function verify(browser) {
     });
     await tap('#duet');
     await tap('#invite');
-    await heard('Quartet');
-    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
-    await tap('#play');
+    const beforeMiss = await count();
+    await p.waitForFunction(() => document.querySelector('#model-notice').textContent.includes('missed'));
+    assert.equal(await count(), beforeMiss);
+    assert.equal(await p.getAttribute('#engine', 'data-last'), 'musicar');
     await p.evaluate(() => {
       window.slowModel = false;
     });
@@ -251,7 +256,7 @@ async function verify(browser) {
     await tap('#dismiss');
     await p.waitForSelector('#band');
     await tap('#play');
-    log('manual invite, slow-turn fallback, grid, loop memory, forget passed');
+    log('manual invite, silent missed turn, grid, loop memory, forget passed');
     // A physical keyboard on a tablet can play notes outside C major.
     // Verify the actual model tokens, allowed replies and first gold chord.
     await p.setViewportSize({width: 1180, height: 820});
@@ -296,13 +301,30 @@ async function verify(browser) {
     await tap('#forget');
     await tap('#dismiss');
     await p.setViewportSize({width: 844, height: 390});
-    await select('quartet');
     if (initial.saved) {
       const n = weights();
-      await open();
-      const saved = await start();
+      await p.reload();
+      const saved = await start(true);
       assert.equal(saved.cached, 268754840);
       assert.equal(weights(), n, 'weight request on warm cache');
+      // A damaged saved file must not trigger a background download.
+      await p.evaluate(async () => {
+        const name = (await caches.keys()).find(k => k.startsWith('sky-musicar-'));
+        const cache = await caches.open(name);
+        const [part] = await cache.keys();
+        await cache.put(part, new Response('partial'));
+      });
+      await p.reload();
+      await p.waitForSelector('#engine[data-state=error]');
+      assert.equal(weights(), n, 'unprompted repair download');
+      assert.equal(await p.getAttribute('#duet','data-mode'), 'solo');
+      await tap('#garden');
+      assert.equal(await count(), 1);
+      await tap('#play');
+      await open();
+      const repaired = await start();
+      assert.equal(weights(), n + 1);
+      assert(repaired.cached > 200000000);
       await tap('#help');
       await tap('#remove-model');
       await p.waitForFunction(() => document.getElementById('remove-model').hidden);
@@ -312,21 +334,12 @@ async function verify(browser) {
       );
       await tap('#dismiss');
     }
-    await select('quartet');
-    await tap('#garden');
-    await heard('leads');
-    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
-    await heard('Your turn');
-    await tap('#garden');
-    const recent = await p.evaluate(
-      () => sends.filter(s => !s.large && s.data.input).at(-1).data.input.past?.recent
-    );
-    assert(recent.some(n => n.flower) && recent.some(n => !n.flower));
+    assert(!requests.some(url => /partner\.js|weights\.json|quartet\.js/.test(url)));
     const n = weights();
     await p.reload();
     await ready();
     assert.equal(await count(), 0);
-    assert.equal(await p.inputValue('#engine'), 'quartet');
+    assert.equal(await state(), 'idle');
     assert.equal(weights(), n);
     await p.waitForFunction(() => document.getElementById('total').textContent === '1');
     assert.deepEqual(
@@ -343,7 +356,7 @@ async function verify(browser) {
       await p
         .evaluate(() => [
           document.querySelector('#hint').textContent,
-          document.querySelector('#engine').value,
+          document.querySelector('#engine').title,
           document.querySelector('#engine').dataset,
           document.querySelector('#memory-count').textContent,
           window.received.slice(-1),

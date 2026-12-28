@@ -31,7 +31,7 @@ async function check(b) {
       constructor(...args) {
         super(...args);
         this.addEventListener('message', e => {
-          if (e.data.notes) replies.push(e.data.notes);
+          if (e.data.notes && e.data.done) replies.push(e.data.notes);
         });
       }
       postMessage(data, ...args) {
@@ -41,7 +41,8 @@ async function check(b) {
     };
   });
   await p.goto(new URL('sky/', base).href);
-  await p.waitForSelector('body.ready #engine[data-state=ready]');
+  await require('./sky-load.cjs')(p);
+  await p.selectOption('#harmony','chords',{force:true});
   const k = p.keyboard;
   const chord = '[data-code="Digit1"]';
   const holdChord = async () => {
@@ -113,17 +114,17 @@ async function check(b) {
   await k.up('1');
   await p.waitForFunction(() => replies.length);
   const {request, reply} = await p.evaluate(() => ({request: requests.at(-1), reply: replies.at(-1)}));
-  assert.equal(request.harmony, 'auto');
+  assert.equal(request.harmony, 'chords');
   assert.deepEqual(request.history.map(n => n.key), [48,52,55,60,64,67]);
   assert(request.history.slice(0, 3).every(n => n.t === 0 && n.duration >= 1150));
   const start = reply.filter(n => n.offset === reply[0].offset);
-  assert.equal(new Set(start.map(n => n.pitch)).size, 3);
+  assert.equal(new Set(start.map(n => n.key)).size, 3);
   await p.waitForFunction(() => attacks.length >= 27);
   await p.waitForSelector('#piano .flower');
   const played = (await tones()).slice(6, 9);
   assert.deepEqual(
     played.map(n => n.key),
-    start.map(n => request.keys[n.pitch + 7])
+    start.map(n => n.key)
   );
   assert(played.every(n => n.at === played[0].at), 'reply chord must use one audio timestamp');
   await wait('Your turn');

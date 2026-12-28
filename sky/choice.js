@@ -1,15 +1,11 @@
-// Opt-in model download. Merely visiting the garden never requests it.
-// The small worker remains available during loading and on a slow turn.
+// Only an explicit download may fetch weights. When restoring a saved
+// copy the worker stops if a cache entry disappears during startup.
 const SkyChoice = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const cacheName = 'sky-musicar-7a864a793d29';
-  function attach(select, history, received, unavailable) {
-    // Ignore a restored form value after refresh. Model loading is always
-    // an explicit choice, even if the files have been kept on this device.
-    select.value = 'quartet';
-    const dialog = $('download'),
-      option = select.querySelector('option[value=musicar]');
+  const cacheName = 'sky-musicar-7a864a793d29', expectedParts = 9;
+  function attach(button, history, received, changed) {
+    const dialog = $('download'), label = button.querySelector('span');
     const load = $('load-model'),
       cancel = $('cancel-model'),
       hide = $('hide-model');
@@ -17,15 +13,15 @@ const SkyChoice = (() => {
       remove = $('remove-model');
     const notice = $('model-notice'),
       meter = $('model-progress');
-    let worker = null,
-      ready = false,
-      previous = 'quartet',
-      small = 'loading';
-    let stalled,
-      messageTimer,
-      stored = false;
-    const selected = () => select.value === 'musicar';
-    const isReady = () => selected() && ready;
+    let worker = null, stalled, messageTimer, stored = 0;
+    const isReady = () => button.dataset.state === 'ready';
+    function state(value, title) {
+      button.dataset.state = value;
+      button.title = title;
+      button.setAttribute('aria-label', title);
+      button.setAttribute('aria-controls', isReady() ? 'partners' : 'download');
+      label.textContent = 'MusicAr-L';
+    }
     function say(message) {
       clearTimeout(messageTimer);
       notice.textContent = message;
@@ -34,81 +30,72 @@ const SkyChoice = (() => {
         notice.hidden = true;
       }, 4800);
     }
-    function showStored(value) {
-      stored = value;
-      remove.hidden = !stored || !!(worker && !ready);
+    function showStored(parts) {
+      stored = parts;
+      remove.hidden = !stored || !!(worker && !isReady());
     }
     async function checkCache() {
       try {
-        showStored(await caches.has(cacheName));
-        return stored ? (await (await caches.open(cacheName)).keys()).length : 0;
+        showStored((await caches.has(cacheName)) ? (await (await caches.open(cacheName)).keys()).length : 0);
       } catch {
         save.checked = false;
         save.disabled = true;
-        return 0;
+        showStored(0);
       }
+      return stored;
     }
     function stop() {
       clearTimeout(stalled);
       worker?.terminate();
       worker = null;
-      ready = false;
-      option.textContent = 'MusicAr-L';
-      delete select.dataset.context;
-      delete select.dataset.pending;
+      delete button.dataset.context;
+      delete button.dataset.pending;
       $('reading').textContent = '';
-      showStored(stored);
-    }
-    function restore() {
-      stop();
+      state('idle', 'Load MusicAr-L for a duet');
       if (dialog.open) dialog.close();
-      select.value = previous === 'quartet' && small === 'fallback' ? 'original' : previous;
-      select.dataset.state = small;
-      select.title = 'How the other flower improvises';
       checkCache();
     }
     function fail() {
-      restore();
-      const fallback = small === 'fallback' ? 'Original' : 'Quartet AI';
-      select.value = small === 'fallback' ? 'original' : 'quartet';
-      select.title = 'MusicAr-L unavailable. ' + fallback + ' is active.';
-      say('MusicAr-L couldn’t load. ' + fallback + ' is playing.');
-      unavailable();
+      stop();
+      state('error', 'Retry MusicAr-L');
+      say('MusicAr-L unavailable. Play solo or tap MusicAr-L to retry.');
+      changed(false);
     }
     function progress(percent) {
       clearTimeout(stalled);
       stalled = setTimeout(fail, 90000);
       meter.value = percent;
       $('model-amount').textContent = 'Loading · ' + percent + '%';
-      option.textContent = 'Load ' + percent + '%';
-      select.title = 'Loading MusicAr-L · ' + percent + '%. Choose a different partner to cancel.';
+      state('loading', 'Loading MusicAr-L · ' + percent + '%');
+      label.textContent = 'Load ' + percent + '%';
     }
     function reading(context, pending) {
-      select.dataset.context = String(context);
-      select.dataset.pending = String(pending);
+      button.dataset.context = String(context);
+      button.dataset.pending = String(pending);
       const status =
         pending > 0
           ? 'MusicAr-L is reading ' + pending + ' more ' + (pending === 1 ? 'note' : 'notes') + '…'
           : '';
       $('reading').textContent = status;
-      const old = option.textContent;
+      const old = label.textContent;
       if (pending > 12) {
         const progress = Math.floor((100 * context) / (context + pending));
         const title = 'Read ' + progress + '%';
-        if (old !== title) option.textContent = title;
+        if (old !== title) label.textContent = title;
       } else if (old !== 'MusicAr-L') {
-        option.textContent = 'MusicAr-L';
+        label.textContent = 'MusicAr-L';
       }
     }
-    function begin() {
+    function begin(cacheOnly = false) {
+      notice.hidden = true;
+      $('storage-model').textContent = '';
       load.hidden = true;
       save.disabled = true;
       hide.hidden = meter.hidden = $('model-amount').hidden = false;
-      cancel.textContent = 'Cancel download';
-      select.dataset.state = 'loading';
+      cancel.textContent = 'Cancel loading';
       progress(0);
       try {
-        const task = (worker = new Worker('large/worker.js?v=12'));
+        const task = (worker = new Worker('large/worker.js?v=13'));
         remove.hidden = true;
         task.onmessage = ({data}) => {
           if (task !== worker) return;
@@ -116,14 +103,12 @@ const SkyChoice = (() => {
           if (data.percent !== undefined) return progress(data.percent);
           if (data.ready) {
             clearTimeout(stalled);
-            ready = true;
-            option.textContent = 'MusicAr-L';
-            select.dataset.state = 'ready';
+            state('ready', 'MusicAr-L · Duet options · 2,048-note window');
             reading(0, history.size);
-            select.title = 'MusicAr-L · local · 2,048-note window';
             worker.postMessage({sync: history.delta()});
             if (dialog.open) dialog.close();
-            showStored(data.saved || stored);
+            showStored(data.saved ? expectedParts : stored);
+            changed(true);
             const note = history.size > 12 ? 'Listening to earlier notes…' : 'Ready to play';
             say(
               save.checked && !data.saved ? 'MusicAr-L ready · Download wasn’t saved' : 'MusicAr-L · ' + note
@@ -137,26 +122,24 @@ const SkyChoice = (() => {
         task.onerror = () => {
           if (task === worker) fail();
         };
-        task.postMessage({load: true, cacheName: save.checked ? cacheName : null});
-        hide.focus();
+        task.postMessage({load: true, cacheOnly, cacheName: save.checked ? cacheName : null});
+        if (dialog.open) hide.focus();
       } catch {
         fail();
       }
     }
     function choose() {
-      stop();
-      notice.hidden = true;
-      if (!selected()) {
-        previous = select.value;
-        select.dataset.state = small;
-        select.title = 'How the other flower improvises';
+      if (worker) {
+        if (!isReady()) dialog.showModal();
         return;
       }
-      select.dataset.state = 'confirm';
+      const retry = button.dataset.state === 'error';
+      notice.hidden = true;
+      state('confirm', 'Load MusicAr-L for a duet');
       hide.hidden = meter.hidden = $('model-amount').hidden = true;
       load.hidden = false;
       load.textContent = 'Load 269 MB';
-      cancel.textContent = 'Go back';
+      cancel.textContent = 'Play solo';
       save.disabled = false;
       save.checked = true;
       $('storage-model').textContent = '';
@@ -164,48 +147,42 @@ const SkyChoice = (() => {
       dialog.scrollTop = 0;
       checkCache().then(parts => {
         if (parts && save.checked && dialog.open && !worker)
-          load.textContent = parts === 9 ? 'Load saved model' : 'Resume download';
+          load.textContent = parts === expectedParts ? (retry ? 'Retry download' : 'Load saved model') : 'Resume download';
       });
     }
     save.onchange = () => {
       load.textContent = save.checked && stored ? 'Load model' : 'Load 269 MB';
     };
-    load.onclick = begin;
+    load.onclick = () => begin();
     hide.onclick = () => dialog.close();
-    cancel.onclick = restore;
+    cancel.onclick = stop;
     dialog.oncancel = e => {
       e.preventDefault();
-      restore();
+      stop();
     };
     remove.onclick = async () => {
       try {
         await caches.delete(cacheName);
-        showStored(false);
-        $('storage-model').textContent = ready
-          ? 'Download removed. You can still play until you switch partners.'
+        showStored(0);
+        $('storage-model').textContent = isReady()
+          ? 'Download removed. MusicAr-L stays active until you leave this page.'
           : 'Download removed.';
       } catch {
         $('storage-model').textContent = 'This browser couldn’t remove the download.';
       }
     };
+    save.checked = true;
+    state('idle', 'Load MusicAr-L for a duet');
+    checkCache().then(parts => {
+      if (parts === expectedParts && button.dataset.state === 'idle') begin(true);
+    });
     return {
       choose,
-      selected,
+      say,
       isReady,
       checkCache,
       send(data) {
         if (isReady()) worker.postMessage(data);
-      },
-      small(state) {
-        small = state;
-        if (state === 'fallback') {
-          select.querySelector('option[value=quartet]').disabled = true;
-          if (select.value === 'quartet') {
-            select.value = 'original';
-            select.title = 'Quartet unavailable. The original partner is active.';
-          }
-        }
-        if (!selected()) select.dataset.state = state;
       },
     };
   }

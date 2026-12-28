@@ -89,8 +89,11 @@ async function verify(browser, fallback = false) {
   const tap = s => p.tap(s);
   const hint = s => p.waitForFunction(text => document.querySelector('#hint').textContent.includes(text), s);
   const ready = async () => {
-    await p.waitForSelector('body.ready #engine[data-state="' + (fallback ? 'fallback' : 'ready') + '"]');
-    assert.equal(await p.inputValue('#engine'), fallback ? 'original' : 'quartet');
+    if (!fallback) return require('./sky-load.cjs')(p);
+    await p.waitForSelector('body.ready');
+    await tap('#engine');
+    await tap('#load-model');
+    await p.waitForSelector('#engine[data-state=error]');
   };
   async function begin() {
     await tap('#record');
@@ -119,8 +122,9 @@ async function verify(browser, fallback = false) {
     if (fallback) {
       await begin();
       await tap('#garden');
-      await hint('answers');
-      assert.equal(await p.getAttribute('#engine', 'data-last'), 'original');
+      await p.waitForTimeout(2600);
+      assert.equal(await p.getAttribute('#engine', 'data-last'), null);
+      assert.equal(await p.getAttribute('#duet','data-mode'), 'solo');
       const wav = await take('compatibility');
       assert.ok(wav.peak() > 500);
       assert.match(await p.textContent('#storage'), /only in this tab/);
@@ -168,7 +172,7 @@ async function verify(browser, fallback = false) {
     await hint('leads');
     await hint('Your turn');
     await p.waitForTimeout(300);
-    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
+    assert.equal(await p.getAttribute('#engine', 'data-last'), 'musicar');
     const duet = await take('duet');
     assert.ok(duet.seconds > 2);
     for (const side of [0, 1]) {
@@ -224,7 +228,7 @@ async function verify(browser, fallback = false) {
     await tap('#low .root');
     await hint('leads');
     await hint('Your turn');
-    assert.equal(await p.getAttribute('#engine', 'data-last'), 'quartet');
+    assert.equal(await p.getAttribute('#engine', 'data-last'), 'musicar');
     await p.locator('#high').getByRole('button', {name: 'E5'}).tap();
     await p.waitForFunction(() =>
       window.requests.some(r => r.beat === 500 && r.history.length && r.backing.length)

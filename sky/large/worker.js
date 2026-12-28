@@ -50,7 +50,7 @@ async function read(response, weights, offset, part) {
   return used === part.bytes && (await digest(weights.subarray(offset, offset + used))) === part.sha256;
 }
 
-async function load(cacheName) {
+async function load(cacheName, cacheOnly) {
   if (!self.crypto?.subtle || !self.WebAssembly) throw Error('Unsupported');
   const wasm = await WebAssembly.compile(await (await get('music.wasm?v=4')).arrayBuffer());
   const source = await (await get('manifest.json?v=4')).arrayBuffer();
@@ -79,6 +79,7 @@ async function load(cacheName) {
       /* A partial cache entry can be fetched again. */
     }
     if (!found) {
+      if (cacheOnly) throw Error('Saved weights unavailable');
       if (!(await read(await get(url), weights, offset, part))) throw Error('Incomplete weights');
       if (cache) {
         try {
@@ -126,7 +127,7 @@ tasks.port1.onmessage = () => {
 onmessage = ({data}) => {
   if (data.load && !started) {
     started = true;
-    load(data.cacheName).catch(fail);
+    load(data.cacheName, data.cacheOnly).catch(fail);
     return;
   }
   if (!active) return;

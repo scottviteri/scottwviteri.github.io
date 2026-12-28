@@ -87,21 +87,27 @@ h1 {
 .home { display: flex; gap: clamp(18px,3vw,54px); align-items: center; }
 .back { justify-self: start; min-width: 44px; }
 .back svg { width: 25px; }
-.choice { position: relative; color: #e4cbff; }
-.choice select {
-  min-height: 44px;
-  min-width: 110px;
-  padding: 0 22px 0 4px;
-  -webkit-appearance: none;
-  appearance: none;
-  text-align: center;
+.choice { color: #e4cbff; min-width: 100px; gap: 6px; white-space: nowrap; }
+.choice svg { width: 15px; }
+.choice:is([data-state=ready],[data-state=loading]) svg { display: none; }
+.choice[data-state=ready]::after, #midi[data-state=connected]::after {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: #abe4be; box-shadow: 0 0 8px #ace3b384;
 }
-.choice svg { position: absolute; width: 12px; right: 3px; top: calc(50% - 4px); pointer-events: none; }
+#midi { gap: 5px; min-width: 44px; }
+#midi[data-state=connected], #midi-guide { color: #abe4be; }
+#midi[data-state=waiting] { color: var(--honey); }
+#midi-devices { display: flex; align-items: center; gap: 15px; margin-top: 16px; }
+#midi-input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+#midi-status { overflow-wrap: anywhere; }
+#midi-notes { display: block; text-align: center; margin-top: 10px; color: #e4cbff; }
+@media (max-width: 759px), (max-height: 520px) {
+  #midi { display: none; }
+}
 #keys-toggle { min-width: 44px; gap: 7px; }
 #keys-toggle[aria-expanded=true] { color: var(--honey); }
 @media (max-width: 1230px) {
   .home { gap: 14px; }
-  #keys-toggle span { display: none; }
+  #keys-toggle span, #midi svg { display: none; }
 }
 @media (max-width: 970px) {
   .home { gap: 6px; }
@@ -551,7 +557,7 @@ dialog .actions { display: flex; align-items: center; justify-content: space-bet
 .openers input:checked + span { color: #ecd9ff; background: #ce8ffd1c; border-color: #e1c2ff88; }
 #opener-help, #timing-help, #harmony-help, #response-help { font-size: 14px; }
 #timing-row, #harmony-row, #response-row { display: flex; align-items: center; justify-content: space-between; color: var(--paper); margin-top: 16px; }
-#timing, #harmony, #response { color: #e4cbff; font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #e4cbff55; border-radius: 8px; }
+#timing, #harmony, #response, #midi-input { color: #e4cbff; font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #e4cbff55; border-radius: 8px; }
 #timing-help, #harmony-help, #response-help { margin-top: 6px; }
 #session { padding-block: 7px 12px; margin-top: 16px; border-block: 1px solid #badccd33; }
 #session .actions { margin: 0; }
@@ -585,7 +591,7 @@ kbd:first-child { margin: 0; }
   #help { grid-area: 1/4/2/5; margin: 0; justify-self: end; }
   h1 { grid-area: 1/1/2/-1; font-size: clamp(24px,7.2vw,31px); }
   .choice { justify-self: center; }
-  .choice select { font-size: 16px; }
+  .choice { font-size: 16px; }
   #sound { margin-right: 0; }
   #record { font-size: 15px; }
   #takes { justify-self: center; }
@@ -693,8 +699,8 @@ kbd:first-child { margin: 0; }
 }
 .side-play .home { grid-area: 1/1; }
 .side-play header .tools { grid-area: 1/3; }
-.side-play .choice select { min-width: 0; width: clamp(88px,calc(var(--side) - 44px),125px); padding: 0 14px 0 0; font-size: 13px; }
-.side-play .choice svg { width: 10px; right: 2px; }
+.side-play .choice { min-width: 0; width: clamp(88px,calc(var(--side) - 44px),125px); font-size: 13px; }
+.side-play .choice svg { width: 12px; }
 .side-play #record { min-width: 44px; font-size: 11px; flex-direction: column; gap: 4px; }
 .side-play #record::before { width: 9px; height: 9px; }
 .side-play #record span { max-width: 44px; overflow: hidden; text-overflow: ellipsis; }
@@ -808,7 +814,7 @@ kbd:first-child { margin: 0; }
 /* With less than five rows of touch targets, share the top row with
    the loop controls. Keep the middle open to notes at every height. */
 .short-play .home { max-width: 132px; }
-.short-play .choice select { width: 88px; }
+.short-play .choice { width: 88px; }
 .short-play.narrow-sides #record { justify-self: end; margin-right: 88px; }
 .short-play.narrow-sides #takes { justify-self: end; margin-right: 44px; }
 .short-play #band {

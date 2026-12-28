@@ -2,9 +2,19 @@
 
 [Play Now You Be the Sky](https://scottwviteri.com/sky/). Tap a line, pause, then play in the space the other flower leaves. You can interrupt it with a single note.
 
-Quartet AI is the default partner described here. The optional [MusicAr-L partner and session memory](large/README.md) let the flower listen further back. [Two beginnings](https://scottwviteri.com/sky/memory.html) lets you hear what happens when only the first sixteen notes differ.
+[MusicAr-L](large/README.md) is the only partner. Play solo immediately or choose **Duet** to download the model. A complete saved copy loads automatically on future visits. [Two beginnings](https://scottwviteri.com/sky/memory.html) lets you compare two saved continuations without downloading the model.
 
-## What the flower learns
+## MIDI keyboards
+
+Choose **MIDI** in the header or **? → MIDI keyboard**. Allow browser access and check the name in the input menu. The garden listens to one port and accepts all 16 channels. An input that appears after you open the dialog also works. Press **Done** to keep playing or **Disconnect** to stop listening.
+
+The [MIDI handler](../../sky/midi.js) uses Web MIDI on HTTPS or localhost. It requests input access when you press the button. It never writes to outputs or requests system exclusive messages. Note number determines pitch, velocity controls the attack and CC64 holds released notes per channel. MIDI shares the piano’s 12 voices, key lights, session history, loop and WAV recorder. Pitch bend and other expressive controllers are currently ignored. MIDI access lasts for the current page. A browser may remember the permission.
+
+Run `node _studio/sky-midi.cjs` against the local preview for a muted end-to-end test with simulated inputs, real recording and MusicAr-L inference.
+
+## Archived Quartet AI experiment
+
+The following training notes describe the retired Quartet worker. The live garden no longer loads it.
 
 Quartet AI models a **sequence of musical events**. A small recurrent neural network predicts one of 17 actions per sixteenth note. The choices are a rest, a hold, or a new attack on one of 15 scale degrees. The default D garden scale spans A2 to G5. The same degree can sound at different pitches when you change scales. Web Audio makes the sound.
 
@@ -23,17 +33,17 @@ The garden retains a rolling score of up to 2,048 notes in the open page. For Qu
 - **Answer.** Free play alternates leads and answers. On an answering turn, six of the twelve candidates treat your phrase as a silent second voice to harmonize with. The other six continue the melody. The ranking favors your intervals and onset pattern more strongly on answering turns.
 - **Loop.** The flower first listens to one pass. It leads on alternate passes and leaves at least 55% of a pass for you. Your most recent unlayered reply provides melodic context. The repeating part is the simultaneous other voice. At a chord the model keeps a low backing note and a high live note. The audio and loop keep every played note.
 - **Timing.** [The worker](../../sky/partner.js) runs [the sampler](../../sky/phrasing.js) on the device. It draws 12 candidate lines from the model. Constraints limit leaps, repetitions, awkward unisons and collisions with backing attacks. The page chooses a candidate, plays it through the existing instrument and discards stale work if you play again. Only the partner uses the quantized grid. Live gestures and the recorded loop keep their timing and bends.
-- **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around the central root. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. You can select it at any time. It also covers missed model deadlines or an unavailable worker.
+- **Original.** [The earlier partner](../../sky/duet.js) mirrors your melody around the central root. On alternate exchanges it extends the echo with a short question using the last few pitches and rhythmic templates. It has been retired along with the Quartet worker.
 
 ### When the flower comes in
 
 Open **Duet → Reply timing**. **Follow me** uses the spacing and duration of your notes to decide when to answer. **More space** adds two beats. **On cue** gives you as much time as you need. Tap **Pass** or press **Enter** after releasing your notes to hand over in any of these settings. Loop uses the fixed loop clock.
 
-[The timing code](../../sky/timing.js) groups the fingers of a chord into one attack and treats a slide as a single gesture. It looks for a pulse in recent intervals, leaves room for rests already heard in this phrase, and can respond sooner to a held ending, especially one that lands on the root. With a consistent pulse it schedules the first attack on a beat. Quartet uses the same beat to set its grid. Without a reliable pulse the entrance follows the rest directly. [MusicAr-L](large/README.md) can extend the wait using its own prediction for the next note.
+[The timing code](../../sky/timing.js) groups the fingers of a chord into one attack and treats a slide as a single gesture. It looks for a pulse in recent intervals, leaves room for rests already heard in this phrase, and can respond sooner to a held ending, especially one that lands on the root. With a consistent pulse it schedules the first attack on a beat. Without a reliable pulse the entrance follows the rest directly. [MusicAr-L](large/README.md) can extend the wait using its own prediction for the next note.
 
 A note played just before the reply or within 450 ms of its start reclaims the turn. The next call includes both sides of the pause. The flower leaves extra space after a collision, then gradually returns to normal as it gets to finish its replies. Stop and Forget clear this adjustment.
 
-Run `node _studio/sky-timing.cjs` for the timing calculations and `node _studio/sky-turns.cjs` for the muted browser checks with a virtual clock and the real Quartet worker.
+Run `node _studio/sky-timing.cjs` for the timing calculations and `node _studio/sky-turns.cjs` for the muted browser checks with a virtual clock and deterministic model timing. The real decoder runs in `node _studio/sky-long.cjs`.
 
 The network stays fixed while you play. Inference is local. There is no model service, account, microphone access or upload of notes or recordings.
 
@@ -97,11 +107,9 @@ Each physical key starts its notes once. A held key stays down through keyboard 
 
 Hold **Space** and press **1–8** for three-note chords. Releasing Space first lets you play the other black keys over a held chord. Clicking **Chords** keeps the shortcuts on. Seven-note scales stack thirds. Chromatic borrows the major scale on the selected root. Other scales use compact voicings from their available pitches. In C major, try **1, 6, 4, 5** under a melody on **Q, E, T, Y**.
 
-The [piano map](../../sky/piano.js) stores exact MIDI pitches alongside the nearest painting position. MusicAr-L receives those exact pitches in its history. In Continue and Vary it can answer a piano phrase across A2–G5. Quartet AI uses the nearest of the painting’s 15 positions. MusicAr-L’s Free sampler also works within those positions.
+The [piano map](../../sky/piano.js) stores exact MIDI pitches alongside the nearest painting position. MusicAr-L receives those exact pitches in its history. In Continue and Vary it can answer a piano phrase across A2–G5. MusicAr-L’s Free sampler works within the painting’s 15 positions.
 
-Duet offers three AI harmony choices. Melody uses the earlier single line. Chords asks for three voices on selected attacks. Auto adds a light harmony to a single line and brings out fuller chords in response to simultaneous or sustained notes. For Quartet and Free, the [shared harmony code](../../sky/harmony.js) chooses how many voices enter together and favors intervals from the call, consonance in the current tuning, nearby motion and space around the backing part.
-
-For Quartet AI, each added part runs the same trained network with its own state, paired with the chosen melody. Its pitch scores inform each supporting note. The melody supplies the rhythm. MusicAr-L uses a separate token per pitch, including zero time gaps for chord tones. Both keep their original weights. Original retains its mirrored response. The two saved listening examples retain their original melody settings.
+Duet offers three harmony choices. Melody uses a single line. Chords asks for three voices on selected attacks. Auto follows the model’s prediction for simultaneous notes in Continue and Vary. Free uses the [harmony code](../../sky/harmony.js) to choose how many voices enter together. Each pitch has a separate token, including zero time gaps for chord tones.
 
 Run `node _studio/sky-harmony.cjs` for both local networks and `node _studio/sky-keys.cjs` for the keyboard, loop, recorder and sounding replies in a browser.
 

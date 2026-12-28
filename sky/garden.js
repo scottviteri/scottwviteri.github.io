@@ -19,12 +19,12 @@
   const canInvite = () => !writing() && !layer && (!loop || loop.position(performance.now()).pass >= 1);
   const lookAhead = 90;
   let scene, frame, angle = 0, zoom = 0, turnMotion, zoomMotion;
-  let reversed = false, diving = false, duet = true, sound = music.supported;
+  let reversed = false, diving = false, duet = false, sound = music.supported;
   let loop = null, layer = false, click = false;
   let strokes = [], memory = [], phraseStart = 0, soloUntil = 0, exchanges = 0;
   let handoff = null, caution = 0;
   let partner = null, yourTurn = false;
-  let player, recorder, keys, replies = [];
+  let player, recorder, keys, midi, replies = [];
 
   function onFrame() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
@@ -63,7 +63,7 @@
     pressed($('dive'), diving);
     flag($('scale'), 'disabled', writing());
     flag($('duet'), 'disabled', writing());
-    text($('duet').querySelector('span'), duet ? 'Duet' : 'Solo');
+    flag($('engine'), 'disabled', writing());
     text($('dive').querySelector('span'), diving ? 'Return' : 'Dive');
     if ($('partners').open) flag($('invite'), 'disabled', !canInvite());
     flag($('band'), 'hidden', !loop);
@@ -109,9 +109,7 @@
       !$('keyboard').hidden ? 'Hold Space + 1–8 for chords' :
       duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
       'Tap a note. Slide up or down to bend it.';
-    const fallback = player.selected() && partner && now >= partner.start &&
-      $('engine').dataset.last !== 'musicar' && !layer && !firstPass;
-    text($('hint'), hint + (fallback ? ($('engine').dataset.last === 'quartet' ? ' · Quartet' : ' · Original') : ''));
+    text($('hint'), hint);
     const accent = partner ? String(partner.voice) : '';
     if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
     flag(score, 'hidden', !loop && (!playing || diving));
@@ -172,12 +170,6 @@
     yourTurn = false;
   }
 
-  function question(now, source, voice, room = 2100, learned = null) {
-    const notes = learned || SkyDuet.question(source, room, loop?.beat);
-    player.announce(learned);
-    return playNotes(now, voice, notes);
-  }
-
   function playNotes(now, voice, notes) {
     const flowerPos = toScreen(flowers[voice], scene.portrait);
     const sign = direction();
@@ -204,16 +196,11 @@
   }
 
   const answeringVoice = line => line.piano ? 1 : 1-flower(line.path[0], direction());
-  function reflect(key) {
-    const mirrored = SkyPiano.fit(2*SkyMusic.midi(0) - key);
-    return {key: mirrored, pitch: SkyPiano.degree(mirrored, SkyMusic.scale)};
-  }
-
-  function invite(now, source, learned = null) {
+  function invite(now, source, notes) {
+    if (!notes?.length) return;
     hushPartner();
     const voice = source.length ? answeringVoice(source[0].line) : reversed ? 0 : 1;
-    const room = loop ? Math.min(2600, loop.period*.45) : 2100;
-    partner = {voice, start: now, leadAt: now, end: question(now, source, voice, room, learned)};
+    partner = {voice, start: now, leadAt: now, end: playNotes(now, voice, notes)};
     if (loop) replies = [];
   }
 
@@ -238,29 +225,10 @@
       partner.end = Math.max(partner.end, playNotes(now, partner.voice, notes));
       return true;
     });
-    if (learned) {
-      const voice = answeringVoice(memory[0].line);
-      const leadAt = exchanges++ % 2 === 0 ? now : Infinity;
-      // Quartet may include a leading rest. Align the first audible attack
-      // to the handoff and preserve the intervals after it.
-      const pickup = learned[0].offset;
-      const notes = pickup ? learned.map(n => ({...n, offset:n.offset-pickup})) : learned;
-      partner = {voice, start: now, leadAt, call, end: question(now, memory, voice, 2100, notes)};
-      return;
-    }
-    player.announce(null);
-    let end = now;
-    for (const {line, offset} of memory) {
-      const voice = answeringVoice(line);
-      strokeAt(SkyRain.mirror(line, reflect), now + offset, voice, true);
-      end = Math.max(end, now + offset + line.duration);
-    }
-    // Leave the first answer recognisable. Every other exchange extends
-    // the echo into an invitation, then waits indefinitely for the player.
+    if (!learned) return;
     const voice = answeringVoice(memory[0].line);
-    const leadAt = exchanges++ % 2 === 0 ? end + 430 : Infinity;
-    if (Number.isFinite(leadAt)) end = question(leadAt, memory, voice);
-    partner = {voice, start: now, leadAt, end, call};
+    const leadAt = exchanges++ % 2 === 0 ? now : Infinity;
+    partner = {voice, start: now, leadAt, call, end: playNotes(now, voice, learned)};
   }
 
   function newLoop() {
@@ -272,7 +240,9 @@
     // AND the most recent unrecorded human reply. The latter is context
     // only. It never becomes a layer on the recording.
     const pos = loop.position(now);
-    if (player.enabled() && pos.pass >= 0 && pos.pass % 2 === 0 && pos.left < 850 &&
+    // Do not start a second draft after the next downbeat has been
+    // scheduled, even if MusicAr-L missed its turn.
+    if (pos.pass >= 0 && pos.pass % 2 === 0 && pos.left < 850 && pos.left > lookAhead &&
         loop.entries.length && duet && !partner && !writing() && !layer &&
         !player.pending('loop') && !player.pending('invite')) {
       player.prepare('loop', replies, {loop});
@@ -297,8 +267,15 @@
       if (handoff.passed) {
         // Usually the draft is already waiting. A very quick explicit pass
         // can arrive before the model has had a chance to start.
-        if (player.ready() || now - handoff.passed >= 420) answer(now + 20);
-      } else if (handoff.at <= now + lookAhead) answer(Math.max(now, handoff.at));
+        if (player.ready() || now - handoff.passed >= 4000) answer(now + 20);
+      } else if (handoff.at <= now + lookAhead) {
+        // Give a slow decoder another beat without moving off the grid.
+        // A new human attack still cancels the draft during this wait.
+        handoff.deadline ??= handoff.at + 1500;
+        const next = handoff.at + (handoff.grid?.beat ?? 250);
+        if (!player.ready() && next <= handoff.deadline) handoff.at = next;
+        else answer(Math.max(now, handoff.at));
+      }
     }
     if (partner && partner.end <= now) {
       if (partner.call && !partner.call.passed) caution *= .6;
@@ -391,6 +368,7 @@
     replies = [];
     fingers.clear();
     keys.clear(!document.hidden);
+    midi.clear();
     strokes = [];
     handoff = null;
     soloUntil = caution = 0;
@@ -548,7 +526,7 @@
       player.heard(s.line,s.start);
     }
     if (!loop && !writing() && memory.length) {
-      if (duet) listen(now);
+      if (duet && !cancelled) listen(now);
       else soloUntil = now + 1100;
     }
     onFrame();
@@ -690,12 +668,22 @@
     onFrame();
   }
 
+  function setMode(on) {
+    duet = on;
+    const ready = player.enabled(), button = $('duet');
+    button.dataset.mode = on ? 'duet' : 'solo';
+    text(button.querySelector('span'), on || !ready ? 'Duet' : 'Solo');
+    button.title = !ready ? 'Load MusicAr-L for a duet' : on ? 'Duet options' : 'Solo · Open duet options';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-controls', ready ? 'partners' : 'download');
+    onFrame();
+  }
+
   function setupDuet() {
     const dialog = $('partners');
     const opener = () => dialog.querySelector('input[name=opener]:checked').value;
     function describeOpener() {
-      const follow = player.selected() && $('response').value !== 'free';
-      $('response-row').hidden = $('response-help').hidden = !player.selected();
+      const follow = $('response').value !== 'free';
       text($('response-help'), {
         continue: 'Follow your phrase with the most likely timing and notes. Piano phrases can use every semitone.',
         vary: 'Follow the predicted rhythm and explore other likely notes.',
@@ -721,9 +709,7 @@
     function setDuet(on) {
       dialog.close();
       hushPartner();
-      duet = on;
-      $('duet').dataset.mode = on ? 'duet' : 'solo';
-      $('duet').setAttribute('aria-label', on ? 'Duet options' : 'Solo · Open duet options');
+      setMode(on);
       if (on && !loop) {
         // The first human phrase is always followed by an answer.
         exchanges = 1;
@@ -735,12 +721,12 @@
       }
       onFrame();
     }
-    $('duet').onclick = () => {
+    $('engine').onclick = $('duet').onclick = () => {
       if (writing()) return;
+      if (!player.enabled()) return player.choose();
       $('free-opening').hidden = Boolean(loop);
       $('timing-row').hidden = $('timing-help').hidden = Boolean(loop);
       $('loop-opening').hidden = !loop;
-      $('harmony-row').hidden = $('harmony-help').hidden = !player.enabled();
       $('solo').hidden = !duet;
       $('invite').disabled = !canInvite();
       $('start-duet').hidden = duet && Boolean(loop);
@@ -820,25 +806,29 @@
 
   function init() {
     scene = SkyGlass.renderer(garden.querySelector('canvas'), image);
-    player = SkyPlayer.player($('engine'));
+    player = SkyPlayer.player($('engine'), ready => {
+      if (!ready) {
+        $('partners').close();
+        hushPartner();
+      }
+      setMode(ready);
+    });
+    setMode(false);
     recorder = SkyRecorder.attach(music);
-    keys = SkyKeys.attach(keyNote, releaseKey, () => diving ? 0 : maxVoices - fingers.size);
+    const available = () => diving ? 0 : maxVoices - fingers.size;
+    keys = SkyKeys.attach(keyNote, releaseKey, available);
+    midi = SkyMidi.attach(keyNote, releaseKey, available, wake);
     SkyScale.attach(music, applyScale);
     setupDuet();
     buildKeys();
-    // Return to playing after choosing the tempo or partner with a mouse.
+    // Return to playing after choosing the loop settings with a mouse.
     // Leave native arrow-key navigation intact for keyboard users.
-    for (const select of [$('engine'), $('tempo'), $('beats')]) {
+    for (const select of [$('tempo'), $('beats')]) {
       let clicked = false;
       select.addEventListener('pointerdown', () => clicked = true);
       select.addEventListener('keydown', () => clicked = false);
       select.addEventListener('change', () => { if (clicked) select.blur(); });
     }
-    $('engine').onchange = () => {
-      hushPartner();
-      player.choose();
-      onFrame();
-    };
     $('forget').onclick = () => {
       hushPartner();
       memory = [];
@@ -902,7 +892,7 @@
       guide.scrollTop = 0;
     };
     $('dismiss').onclick = () => guide.close();
-    for (const dialog of [guide,$('partners'),$('tuning')]) {
+    for (const dialog of [guide,$('partners'),$('tuning'),$('midi-settings')]) {
       dialog.addEventListener('click', e => {
         const r = dialog.getBoundingClientRect();
         if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right ||
@@ -915,6 +905,7 @@
     phone.addEventListener('change', resize);
     new ResizeObserver(resize).observe(garden);
     window.addEventListener('blur', () => {
+      midi.clear();
       for (const p of fingers.values()) endNote(p, performance.now());
       fingers.clear();
       keys.clear();

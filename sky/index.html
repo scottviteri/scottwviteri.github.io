@@ -11,7 +11,7 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=12">
+  <link rel="stylesheet" href="garden.css?v=13">
   <script defer src="rain.js?v=11"></script>
   <script defer src="duet.js?v=5"></script>
   <script defer src="music.js?v=12"></script>
@@ -20,12 +20,13 @@
   <script defer src="scale.js?v=11"></script>
   <script defer src="glass.js?v=11"></script>
   <script defer src="history.js?v=11"></script>
-  <script defer src="choice.js?v=12"></script>
+  <script defer src="choice.js?v=13"></script>
   <script defer src="timing.js?v=12"></script>
-  <script defer src="player.js?v=12"></script>
+  <script defer src="player.js?v=13"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=7"></script>
-  <script defer src="garden.js?v=12"></script>
+  <script defer src="midi.js?v=13"></script>
+  <script defer src="garden.js?v=13"></script>
 </head>
 <body>
   <header>
@@ -33,14 +34,14 @@
       <a href="../#sky" class="back" aria-label="Back to Elsewhere">
         <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M30 11H2m10-9L2 11l10 9"/></svg><span>Elsewhere</span>
       </a>
-      <label class="choice controls">
-        <select id="engine" aria-label="Flower partner" title="How the other flower improvises">
-          <option value="quartet">Quartet AI</option>
-          <option value="musicar">MusicAr-L</option>
-          <option value="original">Original</option>
-        </select>
-        <svg viewBox="0 0 16 10" aria-hidden="true"><path d="m2 2 6 6 6-6"/></svg>
-      </label>
+      <button class="choice controls" id="engine" aria-haspopup="dialog" aria-controls="download" title="Load MusicAr-L for a duet">
+        <span>MusicAr-L</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>
+      </button>
+      <button class="controls" id="midi" aria-controls="midi-settings" aria-haspopup="dialog" title="Connect a MIDI keyboard" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 21v-3h4v3"/><path stroke-width="2.4" d="M6 12h0m2-4h0m4-2h0m4 2h0m2 4h0"/></svg>
+        MIDI
+      </button>
       <button id="keys-toggle" class="controls" aria-expanded="false" aria-controls="keyboard" title="Show or hide the keyboard" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/><path stroke-width="3.5" d="M7 6v6M12 6v6M17 6v6"/></svg>
         <span>Keys</span>
@@ -136,7 +137,7 @@
       <canvas width="880" height="64" id="score" aria-hidden="true" hidden></canvas>
     </div>
     <div class="tools">
-      <button id="duet" aria-haspopup="dialog" aria-controls="partners" title="Who starts the duet?" data-mode="duet">
+      <button id="duet" aria-haspopup="dialog" aria-controls="download" title="Load MusicAr-L for a duet" data-mode="solo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 9l12-3"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="14.5" rx="3" ry="2.5"/></svg>
         <span>Duet</span>
       </button>
@@ -170,6 +171,22 @@
       <button id="apply-scale" class="primary">Apply</button>
     </div>
   </dialog>
+  <dialog id="midi-settings" class="settings" aria-labelledby="midi-title">
+    <h2 id="midi-title">MIDI keyboard</h2>
+    <p id="midi-status" role="status"></p>
+    <label id="midi-devices" hidden>Input
+      <select id="midi-input"></select>
+    </label>
+    <p id="midi-monitor" hidden>Play a few notes to check the connection.
+      <output id="midi-notes" aria-live="off">–</output>
+    </p>
+    <p>Play chords, vary your touch and use the sustain pedal. Your notes stay in this tab. The garden only listens to the selected input.</p>
+    <div class="actions">
+      <button id="midi-disconnect" hidden>Disconnect</button>
+      <button id="midi-retry" hidden>Try again</button>
+      <button id="midi-done" class="primary" autofocus>Done</button>
+    </div>
+  </dialog>
   <dialog id="partners" class="settings" aria-labelledby="partners-title">
     <button id="cancel-duet" class="close" aria-label="Close duet options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="partners-title">Duet</h2>
@@ -201,14 +218,14 @@
       </select>
     </label>
     <p id="harmony-help"></p>
-    <label id="response-row" hidden>MusicAr-L
+    <label id="response-row">MusicAr-L
       <select id="response" aria-label="MusicAr-L response" aria-describedby="response-help" autocomplete="off">
         <option value="continue" selected>Continue</option>
         <option value="vary">Vary</option>
         <option value="free">Free</option>
       </select>
     </label>
-    <p id="response-help" hidden></p>
+    <p id="response-help"></p>
     <div class="actions">
       <button id="solo">Play solo</button>
       <button id="invite" title="Ask for one phrase">Invite once</button>
@@ -219,7 +236,7 @@
     <h2 id="download-title">MusicAr-L</h2>
     <p id="download-about">The flower continues your phrase using up to <b>2,048 notes</b> from both of you. Open Duet to choose how freely it plays.</p>
     <p>Allow <b>269 MB</b> for the first download. The model uses about 411 MB of memory, plus the browser. Wi-Fi is a good idea on a phone.</p>
-    <p>Everything plays on this device. If a reply runs late, Quartet AI takes that turn.</p>
+    <p>Play solo while the model loads. Once it’s ready, play the first phrase. A saved copy loads automatically next time.</p>
     <label class="remember"><input type="checkbox" id="cache-model" checked> Keep the model on this device</label>
     <p class="model-credit">Adapted from Dmytro Hilei’s <a class="credit" href="https://huggingface.co/Dimitri-206265/musicar-L" target="_blank" rel="noopener noreferrer">MusicAr-L</a>. The weights are compressed to 4 bits and shared under <a class="credit" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> for noncommercial use.</p>
     <progress hidden id="model-progress" aria-label="Loading MusicAr-L" max="100" value="0"></progress>
@@ -241,6 +258,8 @@
       </div>
       <p id="sound-status" role="status"></p>
     </section>
+    <button id="midi-guide" aria-haspopup="dialog" aria-controls="midi-settings">MIDI keyboard</button>
+    <p>Connect your keyboard and choose <b>MIDI</b>. Allow access and check the input name. Play at any pitch, with or without the pedal. <b>Disconnect</b> stops listening.</p>
     <section id="session" aria-label="Musical memory">
       <div class="actions">
         <b id="memory-count">0 notes in memory</b>
@@ -261,17 +280,16 @@
     <p>Hold <b>left Shift</b> to play an octave lower or <b>right Shift</b> for an octave higher. Notes you’re already holding keep their pitch. Click <b>Sustain</b> to let notes ring after you release them. Hold <kbd>↑</kbd> to accent or <kbd>↓</kbd> to soften new notes. <kbd>Esc</kbd> stops playback.</p>
     <p><b>Scale</b> lets you pick a root and a pattern or build a scale by tapping notes. Listen to it before applying. This browser remembers your choice. Reset and Apply bring back the original D garden scale.</p>
     <p>Turn your phone sideways to play the full height of the picture, even in Loop. The <b>thumb keys</b> appear when there’s room. Low notes are on the left and high notes on the right. Both hands share the root.</p>
-    <p>Tap the painting to start yourself. Or open <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. Play at any time to take the turn back.</p>
+    <p>Choose <b>Duet</b> to load MusicAr-L. Once ready, play a phrase or reopen <b>Duet</b> and choose <b>Either</b> for a surprise, <b>Me</b> or <b>Flower</b>. Press <b>Start duet</b>. Play at any time to take the turn back.</p>
     <p><b>Reply timing</b> controls how the flower listens between phrases. <b>Follow me</b> follows your pulse, gives you room for rests and can answer sooner after a held ending. <b>More space</b> adds two beats. <b>On cue</b> waits until you pass the turn.</p>
     <p>After releasing your notes, tap <b>Pass</b> or press <kbd>Enter</kbd> for a reply. The little ring shows how much time you have before an automatic reply. Keep playing to continue the same phrase. Loop follows its own clock.</p>
     <p>Choose <b>Play solo</b> to turn off replies. Open <b>Solo</b> for <b>Invite once</b> to hear one phrase or start another duet.</p>
-    <p>Under <b>Duet → AI harmony</b>, Auto lets the partner choose when to add harmony. Choose <b>Chords</b> for three-note harmonies or <b>Melody</b> for a single line. Original keeps its mirror response.</p>
+    <p>Under <b>Duet → AI harmony</b>, Auto lets the partner choose when to add harmony. Choose <b>Chords</b> for three-note harmonies or <b>Melody</b> for a single line.</p>
     <p>With <b>MusicAr-L</b>, open <b>Duet</b> to choose a response. <b>Continue</b> takes the model’s top playable prediction at each step. <b>Vary</b> lets it try other likely pitches. <b>Free</b> lets both pitch and rhythm wander. Try repeating a phrase twice, then play just the beginning and pause.</p>
-    <p><b>Quartet AI</b> learned from <a class="credit" href="https://github.com/OpenScore/StringQuartets" target="_blank" rel="noopener noreferrer">OpenScore String Quartets</a>. It hears recent phrases and can bring back an earlier motif. <b>MusicAr-L</b> follows a longer sequence of notes from both players. <b>Original</b> mirrors your steps around the root and sometimes adds a little question.</p>
-    <p>Your notes stay here. Both models stay fixed. Reload for a fresh conversation. If MusicAr-L needs a moment, the cue will name the partner filling in.</p>
+    <p>MusicAr-L runs here on your device. Your notes stay here. Reload for a fresh conversation. If the flower misses a turn, keep playing.</p>
     <p><b>Record</b> captures both flowers and all your layers, even with Sound off. The click and scale previews stay out of the recording. The garden never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
     <p><b>Loop</b> opens an empty score. Choose the beats and tempo. The first note starts recording, or <b>Count in</b> gives you four beats first. Turn on <b>Click</b> for a metronome.</p>
-    <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. Both AI partners hear the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
+    <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. MusicAr-L hears the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
     <p><b>Turn</b> swaps the flowers. Choose <b>Dive</b> to travel into the drop. Slide to change depth and tap to return.</p>
   </dialog>
   <dialog id="library" aria-labelledby="library-title">

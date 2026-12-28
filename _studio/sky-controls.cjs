@@ -26,7 +26,7 @@ async function verify(browser) {
     Math.random = () => window.coin;
   });
   const tap = selector => p.tap(selector);
-  const ready = () => p.waitForSelector('body.ready #engine[data-state=ready]');
+  const ready = () => require('./sky-load.cjs')(p);
   const hint = text => p.waitForFunction(t => document.querySelector('#hint').textContent.includes(t), text);
   const tones = () => p.evaluate(() => window.tones.filter((_, i) => i % 3 === 0));
   const reset = () =>

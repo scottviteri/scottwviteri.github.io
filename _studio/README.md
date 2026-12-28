@@ -59,6 +59,8 @@ The browser checks also need the Playwright package and Chromium. With the local
 node _studio/browser.cjs
 node _studio/sky-controls.cjs
 node _studio/sky-keys.cjs
+node _studio/sky-midi.cjs
+node _studio/sky-turns.cjs
 node _studio/sky-landscape.cjs
 node _studio/sky-sound.cjs
 node _studio/sky-audio.cjs
@@ -72,8 +74,8 @@ To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _st
 ## Materials
 
 - [Illustrations](plates.md) records the final prompts and published paths for the original seven portal plates and the four fictional hotel scenes.
-- [Quartet AI](sky-model/README.md) explains how the garden improvises, how to rebuild the music model and how to test the recorder. The recording tests also run in Playwright WebKit with `SKY_ENGINE=webkit node _studio/sky-audio.cjs`.
-- [MusicAr-L and session memory](sky-model/large/README.md) covers the optional model, the local decoder and the [listening comparison](../sky/memory.html). The `sky-long.cjs` test uses the model’s 269 MB download, so run it against the local preview. Set `SKY_ENGINE=webkit` for WebKit.
+- [Playing the garden](sky-model/README.md) covers the instrument, MIDI inputs, recorder, and the archived Quartet training study. The recording tests also run in Playwright WebKit with `SKY_ENGINE=webkit node _studio/sky-audio.cjs`.
+- [MusicAr-L and session memory](sky-model/large/README.md) covers the garden’s only duet partner, the local decoder and the [listening comparison](../sky/memory.html). Duet browser tests, including `browser.cjs sky`, load 269 MB per fresh profile. Run them against the local preview. Set `SKY_ENGINE=webkit` for WebKit.
 - [Texture generator](orrery-pigments.cpp) paints the star surface and sky used by A Single Sun.
 - [Instrument notes](undertow.md) explain Undertow’s controls, string synthesis and WAV exports.
 - The font licenses live next to the fonts in each site. The scripts in this directory are for testing and making assets. Visitors do not load them.

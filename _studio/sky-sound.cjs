@@ -71,7 +71,7 @@ async function check(browser) {
     };
   });
   const tap = id => p.tap('#' + id);
-  const ready = () => p.waitForSelector('body.ready #engine[data-state=ready]');
+  const ready = () => require('./sky-load.cjs')(p);
   // A short first tap can reach the analyser after its initial transient.
   // Count the sustained tone too. A silent signal is identically zero.
   const sounded = () =>
