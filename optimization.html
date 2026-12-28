@@ -46,7 +46,7 @@
         }
 
         .back-link {
-            position: fixed;
+            position: absolute;
             top: 20px;
             left: 20px;
             color: #00ff88;
@@ -100,6 +100,7 @@
             border-radius: 10px;
             background: rgba(0, 0, 0, 0.5);
             cursor: grab;
+            touch-action: pan-y pinch-zoom;
         }
 
         #landscapeCanvas:active {
@@ -125,6 +126,10 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 8px;
             color: white;
+        }
+
+        select option {
+            background: #1a1a1a;
         }
 
         .optimizer-cards {
@@ -378,14 +383,14 @@
                     <select id="function" onchange="changeLossFunction()">
                         <option value="rosenbrock">Rosenbrock Valley</option>
                         <option value="beale">Beale Function</option>
-                        <option value="himmelblau">Himmelblau</option>
+                        <option value="himmelblau" selected>Himmelblau</option>
                         <option value="saddle">Saddle Point</option>
                         <option value="rastrigin">Rastrigin (Many Local Minima)</option>
                     </select>
                 </div>
 
                 <div class="control-group">
-                    <label for="learningRate">Learning Rate: <span style="color: #00ff88; float: right;" id="lrValue">0.01</span></label>
+                    <label for="learningRate">Learning Rate: <span style="color: #00ff88; float: right;" id="lrValue">0.010</span></label>
                     <input type="range" id="learningRate" min="0.001" max="0.1" step="0.001" value="0.01">
                 </div>
 
@@ -399,25 +404,25 @@
                 <button class="secondary" onclick="compareAll()">Compare All</button>
 
                 <div class="optimizer-cards">
-                    <div class="optimizer-card active" data-optimizer="sgd" onclick="selectOptimizer('sgd')">
+                    <div class="optimizer-card active" tabindex="0" role="button" aria-pressed="true" data-optimizer="sgd" onclick="selectOptimizer('sgd')">
                         <div class="optimizer-path" style="background: #ff6b00;"></div>
                         <div class="optimizer-name">SGD</div>
                         <div class="optimizer-description">Stochastic Gradient Descent - Simple but effective</div>
                     </div>
                     
-                    <div class="optimizer-card" data-optimizer="momentum" onclick="selectOptimizer('momentum')">
+                    <div class="optimizer-card" tabindex="0" role="button" aria-pressed="false" data-optimizer="momentum" onclick="selectOptimizer('momentum')">
                         <div class="optimizer-path" style="background: #00ff88;"></div>
                         <div class="optimizer-name">Momentum</div>
                         <div class="optimizer-description">SGD with momentum - Accelerates in consistent directions</div>
                     </div>
                     
-                    <div class="optimizer-card" data-optimizer="adam" onclick="selectOptimizer('adam')">
+                    <div class="optimizer-card" tabindex="0" role="button" aria-pressed="false" data-optimizer="adam" onclick="selectOptimizer('adam')">
                         <div class="optimizer-path" style="background: #0088ff;"></div>
                         <div class="optimizer-name">Adam</div>
                         <div class="optimizer-description">Adaptive learning rates with momentum</div>
                     </div>
                     
-                    <div class="optimizer-card" data-optimizer="rmsprop" onclick="selectOptimizer('rmsprop')">
+                    <div class="optimizer-card" tabindex="0" role="button" aria-pressed="false" data-optimizer="rmsprop" onclick="selectOptimizer('rmsprop')">
                         <div class="optimizer-path" style="background: #ff00ff;"></div>
                         <div class="optimizer-name">RMSprop</div>
                         <div class="optimizer-description">Root Mean Square Propagation - Good for non-stationary objectives</div>
@@ -482,12 +487,14 @@
         let isDragging = false;
         let lastMouseX = 0;
         let lastMouseY = 0;
+        let viewBeforeDrag;
         
         // Optimization state
         let selectedOptimizer = 'sgd';
         let optimizerPaths = {};
         let isRunning = false;
-        let currentFunction = 'rosenbrock';
+        let resetCount = 0;
+        let currentFunction = document.getElementById('function').value;
         
         // Loss functions
         const lossFunctions = {
@@ -512,6 +519,15 @@
                 return A * 2 + (x * x - A * Math.cos(2 * Math.PI * x)) + 
                               (y * y - A * Math.cos(2 * Math.PI * y));
             }
+        };
+        
+        // Each function is drawn and searched from -range to range in x and y
+        const ranges = {
+            rosenbrock: 3,
+            beale: 4.5,
+            himmelblau: 5,
+            saddle: 3,
+            rastrigin: 3
         };
         
         // Gradient computation
@@ -617,9 +633,16 @@
             drawLandscape();
         }
         
+        // Height of the surface above a point: a log scale, signed for negative losses, in proportion to the width
+        function surfaceHeight(x, y) {
+            const loss = lossFunctions[currentFunction](x, y);
+            return -Math.sign(loss) * Math.log(1 + Math.abs(loss)) * ranges[currentFunction] / 30;
+        }
+        
         // 3D to 2D projection
         function project3D(x, y, z) {
-            const scale = 150 * zoom;
+            // At zoom 1 the whole surface fits the canvas from every angle
+            const scale = Math.min(canvas.width, canvas.height) / (ranges[currentFunction] * 2.95) * zoom;
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
             
@@ -653,20 +676,19 @@
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             
-            const fn = lossFunctions[currentFunction];
             const resolution = 30;
-            const range = 3;
+            const range = ranges[currentFunction];
             
             // Draw surface mesh
-            ctx.strokeStyle = 'rgba(0, 255, 136, 0.2)';
-            ctx.lineWidth = 0.5;
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.5)';
+            ctx.lineWidth = 1;
             
             for (let i = 0; i <= resolution; i++) {
                 ctx.beginPath();
                 for (let j = 0; j <= resolution; j++) {
                     const x = (i / resolution - 0.5) * range * 2;
                     const y = (j / resolution - 0.5) * range * 2;
-                    const z = -Math.log(1 + fn(x, y)) * 0.1;
+                    const z = surfaceHeight(x, y);
                     
                     const point = project3D(x, y, z);
                     if (j === 0) {
@@ -683,7 +705,7 @@
                 for (let i = 0; i <= resolution; i++) {
                     const x = (i / resolution - 0.5) * range * 2;
                     const y = (j / resolution - 0.5) * range * 2;
-                    const z = -Math.log(1 + fn(x, y)) * 0.1;
+                    const z = surfaceHeight(x, y);
                     
                     const point = project3D(x, y, z);
                     if (i === 0) {
@@ -711,13 +733,16 @@
             for (const [optimizer, path] of Object.entries(optimizerPaths)) {
                 if (path.length < 2) continue;
                 
+                // From one start RMSprop often follows Adam, so its smaller marks let Adam show underneath
+                const size = optimizer === 'rmsprop' && optimizerPaths.adam ? 0.6 : 1;
+                
                 ctx.strokeStyle = colors[optimizer];
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 
                 for (let i = 0; i < path.length; i++) {
                     const point = path[i];
-                    const z = -Math.log(1 + lossFunctions[currentFunction](point.x, point.y)) * 0.1;
+                    const z = surfaceHeight(point.x, point.y);
                     const projected = project3D(point.x, point.y, z);
                     
                     if (i === 0) {
@@ -731,11 +756,11 @@
                 // Draw points
                 for (let i = 0; i < path.length; i += 5) {
                     const point = path[i];
-                    const z = -Math.log(1 + lossFunctions[currentFunction](point.x, point.y)) * 0.1;
+                    const z = surfaceHeight(point.x, point.y);
                     const projected = project3D(point.x, point.y, z);
                     
                     ctx.beginPath();
-                    ctx.arc(projected.x, projected.y, 3, 0, Math.PI * 2);
+                    ctx.arc(projected.x, projected.y, 3 * size, 0, Math.PI * 2);
                     ctx.fillStyle = colors[optimizer];
                     ctx.fill();
                 }
@@ -743,11 +768,11 @@
                 // Draw endpoint
                 if (path.length > 0) {
                     const lastPoint = path[path.length - 1];
-                    const z = -Math.log(1 + lossFunctions[currentFunction](lastPoint.x, lastPoint.y)) * 0.1;
+                    const z = surfaceHeight(lastPoint.x, lastPoint.y);
                     const projected = project3D(lastPoint.x, lastPoint.y, z);
                     
                     ctx.beginPath();
-                    ctx.arc(projected.x, projected.y, 6, 0, Math.PI * 2);
+                    ctx.arc(projected.x, projected.y, 6 * size, 0, Math.PI * 2);
                     ctx.fillStyle = colors[optimizer];
                     ctx.fill();
                     ctx.strokeStyle = 'white';
@@ -757,14 +782,22 @@
             }
         }
         
+        // Random starting point
+        function randomStart() {
+            return { x: (Math.random() - 0.5) * 4, y: (Math.random() - 0.5) * 4 };
+        }
+        
         // Run optimization
-        async function runOptimization() {
+        async function runOptimization(name = selectedOptimizer, start = randomStart()) {
             if (isRunning) return;
             isRunning = true;
+            document.getElementById('convergence').textContent = '-';
             
+            const resets = resetCount;
             const lr = parseFloat(document.getElementById('learningRate').value);
             const steps = parseInt(document.getElementById('steps').value);
             const fn = lossFunctions[currentFunction];
+            const range = ranges[currentFunction];
             
             // Initialize optimizer
             const optimizers = {
@@ -774,14 +807,11 @@
                 rmsprop: new RMSprop(lr)
             };
             
-            const optimizer = optimizers[selectedOptimizer];
-            const path = [];
+            const optimizer = optimizers[name];
+            const path = [start];
             const state = {};
-            
-            // Random starting point
-            let x = (Math.random() - 0.5) * 4;
-            let y = (Math.random() - 0.5) * 4;
-            path.push({ x, y });
+            let { x, y } = start;
+            let converged = false;
             
             let minLoss = fn(x, y);
             
@@ -794,8 +824,9 @@
                 y += step.y;
                 
                 // Clamp to bounds
-                x = Math.max(-3, Math.min(3, x));
-                y = Math.max(-3, Math.min(3, y));
+                const clamped = Math.abs(x) > range || Math.abs(y) > range;
+                x = Math.max(-range, Math.min(range, x));
+                y = Math.max(-range, Math.min(range, y));
                 
                 path.push({ x, y });
                 
@@ -808,22 +839,22 @@
                 document.getElementById('iterations').textContent = i + 1;
                 document.getElementById('progressBar').style.width = ((i + 1) / steps * 100) + '%';
                 
-                // Check convergence
-                if (i > 10 && Math.abs(path[i].x - path[i-1].x) < 0.0001 && 
-                    Math.abs(path[i].y - path[i-1].y) < 0.0001) {
-                    document.getElementById('convergence').textContent = 'Yes';
-                    break;
-                }
+                // Check convergence: a tiny step on flat ground, not at the edge or where a swing turns back
+                converged = i > 10 && !clamped && Math.hypot(step.x, step.y) < 0.0001 &&
+                    Math.hypot(gradient.x, gradient.y) < 0.1;
+                if (converged) break;
                 
                 // Animation
                 if (i % 2 === 0) {
-                    optimizerPaths[selectedOptimizer] = path.slice();
+                    optimizerPaths[name] = path.slice();
                     drawLandscape();
                     await new Promise(resolve => setTimeout(resolve, 50));
+                    if (resets !== resetCount) return;
                 }
             }
             
-            optimizerPaths[selectedOptimizer] = path;
+            document.getElementById('convergence').textContent = converged ? 'Yes' : 'No';
+            optimizerPaths[name] = path;
             drawLandscape();
             isRunning = false;
         }
@@ -834,10 +865,12 @@
             
             optimizerPaths = {};
             const optimizers = ['sgd', 'momentum', 'adam', 'rmsprop'];
+            const resets = resetCount;
+            const start = randomStart();
             
             for (const opt of optimizers) {
-                selectedOptimizer = opt;
-                await runOptimization();
+                await runOptimization(opt, start);
+                if (resets !== resetCount) return;
             }
         }
         
@@ -845,18 +878,20 @@
         function selectOptimizer(optimizer) {
             selectedOptimizer = optimizer;
             document.querySelectorAll('.optimizer-card').forEach(card => {
-                card.classList.remove('active');
+                const active = card.dataset.optimizer === optimizer;
+                card.classList.toggle('active', active);
+                card.setAttribute('aria-pressed', active);
             });
-            document.querySelector(`[data-optimizer="${optimizer}"]`).classList.add('active');
         }
         
         function changeLossFunction() {
             currentFunction = document.getElementById('function').value;
-            optimizerPaths = {};
-            drawLandscape();
+            resetVisualization();
         }
         
         function resetVisualization() {
+            resetCount++; // A run in progress stops when it sees this
+            isRunning = false;
             optimizerPaths = {};
             document.getElementById('currentLoss').textContent = '-';
             document.getElementById('minLoss').textContent = '-';
@@ -877,16 +912,19 @@
             drawLandscape();
         }
         
-        // Mouse controls
-        canvas.addEventListener('mousedown', (e) => {
+        // Mouse and touch controls
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary || e.button !== 0) return;
             isDragging = true;
+            canvas.setPointerCapture(e.pointerId);
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
+            viewBeforeDrag = [rotation, elevation];
             canvas.style.cursor = 'grabbing';
         });
         
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isDragging || !e.isPrimary) return;
             
             const deltaX = e.clientX - lastMouseX;
             const deltaY = e.clientY - lastMouseY;
@@ -900,7 +938,14 @@
             drawLandscape();
         });
         
-        canvas.addEventListener('mouseup', () => {
+        // The swipe turned out to scroll or zoom the page, so undo its first few pixels
+        canvas.addEventListener('pointercancel', (e) => {
+            if (!isDragging || !e.isPrimary) return;
+            [rotation, elevation] = viewBeforeDrag;
+            drawLandscape();
+        });
+        
+        canvas.addEventListener('lostpointercapture', () => {
             isDragging = false;
             canvas.style.cursor = 'grab';
         });
@@ -913,12 +958,27 @@
         });
         
         // Event listeners
+        document.querySelectorAll('.optimizer-card').forEach(card => {
+            card.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                selectOptimizer(card.dataset.optimizer);
+            });
+        });
+        
         document.getElementById('learningRate').addEventListener('input', (e) => {
             document.getElementById('lrValue').textContent = parseFloat(e.target.value).toFixed(3);
         });
         
         document.getElementById('steps').addEventListener('input', (e) => {
             document.getElementById('stepsValue').textContent = e.target.value;
+        });
+        
+        // Browsers may put back earlier choices after a reload or Back, so catch up with them
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) return;
+            for (const id of ['learningRate', 'steps']) document.getElementById(id).dispatchEvent(new Event('input'));
+            changeLossFunction();
         });
         
         // Initialize
