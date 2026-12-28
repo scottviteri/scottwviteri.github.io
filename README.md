@@ -74,12 +74,12 @@ The [original homepage](https://scottwviteri.com/experiments.html) and its eight
    - Starts looking inward; horizontal drag travels the major ring and vertical drag rotates the tiled tube
    - Shift + vertical drag turns the gaze independently around the tube
    - Perspective-plane zoom, analytic surface picking, and the same exact prompt drawer
-   - Adaptive 3840 px, 5120 px, and 7680 px texture atlases with no external dependencies
+   - Adaptive 3840 px and 5120 px texture atlases with no external dependencies
    - Ten continuous 31-image bands close the surface with every artwork appearing exactly once
 
 ## ∴
 
-The constructs are self-contained. HTML5, CSS3, JavaScript. No external dependencies beyond the listed visualizations.
+The constructs are self-contained. HTML5, CSS3, JavaScript. The only external libraries are p5.js in the Algorithmic Art Lab and MathJax in the 4D Rotation Playground.
 
 Dark substrate. Patterns emerge.
 
@@ -96,6 +96,7 @@ scottwviteri.github.io/
 ├── aftergrowth/              # Aftergrowth
 ├── hotel/                    # The Last Hotel
 ├── murmur/                   # Murmur
+├── sky/                      # Now You Be the Sky
 ├── _studio/                  # Guide, tests and asset sources
 ├── experiments.html          # Original homepage
 ├── 4d-cube.html              # 4D Rotation Playground
@@ -146,9 +147,7 @@ The site is automatically deployed via GitHub Pages. Any push to the `main` bran
 
 ### Original homepage (`experiments.html`)
 - Animated neural network background with mouse interaction
-- Smooth scroll navigation
 - Project showcase cards
-- Research timeline
 - Responsive design
 
 ### Transformer Visualization (`transformer-viz.html`)
@@ -166,9 +165,9 @@ The site is automatically deployed via GitHub Pages. Any push to the `main` bran
 - Success rate metrics
 
 ### Neural Network Builder (`neural-network.html`)
-- Drag-and-drop layer construction
+- Add and remove layers
 - Multiple activation functions
-- Dataset selection (XOR, Circles, Spiral)
+- Dataset selection (XOR, Circles, Spiral, Moons)
 - Loss curve visualization
 - Weight visualization
 
