@@ -259,8 +259,9 @@
   function Canvas(canvas, field, plasma) {
     const ctx=canvas.getContext('2d'), sprite=paintSprite(plasma), coldSprite=paintSprite(plasma,true);
     function draw(frame, paths, time, flash) {
-      const {w,h,look,f,phase}=frame;
+      const {w,h,cx,cy,look,f,phase}=frame;
       const dpr=canvas.width/w;
+      const far=2*Math.atan(Math.hypot(Math.max(cx,w-cx),Math.max(cy,h-cy))/(2*f));
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.fillStyle='#07101e'; ctx.fillRect(0,0,w,h);
       if (field) {
@@ -274,7 +275,9 @@
         ctx.globalAlpha=1;
       }
       for (const p of paths) {
-        if (!p.on) continue;
+        // Behind the viewer the flat rings and glow would cover the whole sky.
+        const reach=Math.asin(Math.min(1,2.6*Math.sin(p.angular)));
+        if (!p.on || Math.acos(M.clamp(p.view[2]))-reach>far) continue;
         const {x,y,r}=p;
         const cool=M.clamp((p.delay-1.2)/3.2,0,1);
         const {age,pulse,dim}=lightOf(p,flash,frame.reduced);
