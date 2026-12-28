@@ -45,7 +45,7 @@
         }
 
         .back-link {
-            position: fixed;
+            position: absolute;
             top: 20px;
             left: 20px;
             color: #00ff88;
@@ -87,7 +87,7 @@
             border-radius: 8px;
             color: white;
             flex: 1;
-            min-width: 300px;
+            min-width: min(300px, 100%);
         }
 
         button {
@@ -121,7 +121,7 @@
 
         .visualization-container {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 30px;
             margin-bottom: 30px;
         }
@@ -140,10 +140,41 @@
             color: #00ff88;
         }
 
+        .panel-note {
+            color: #aaa;
+            font-size: 14px;
+            line-height: 20px;
+        }
+
+        .panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 5px 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel-header .panel-title {
+            margin-bottom: 0;
+        }
+
+        #attentionValue {
+            flex: 1 0 200px;
+            height: 20px;
+        }
+
         .attention-matrix {
             display: grid;
             gap: 2px;
             margin-top: 20px;
+        }
+
+        .attention-matrix.dense {
+            gap: 0;
+        }
+
+        .attention-matrix.dense .attention-cell {
+            border-radius: 0;
         }
 
         .attention-cell {
@@ -163,6 +194,10 @@
             box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
         }
 
+        .attention-matrix.large .attention-cell:hover {
+            transform: none;
+        }
+
         .token-display {
             display: flex;
             gap: 10px;
@@ -175,6 +210,8 @@
             background: rgba(255, 255, 255, 0.1);
             border-radius: 8px;
             position: relative;
+            min-width: 0;
+            overflow-wrap: anywhere;
             transition: all 0.3s ease;
         }
 
@@ -191,6 +228,7 @@
         }
 
         #embeddingCanvas {
+            max-width: 100%;
             border-radius: 10px;
             background: rgba(0, 0, 0, 0.3);
         }
@@ -237,6 +275,7 @@
 
         .layer-selector {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             margin: 20px 0;
             justify-content: center;
@@ -247,6 +286,7 @@
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 6px;
+            color: #fff;
             cursor: pointer;
             transition: all 0.3s ease;
         }
@@ -259,7 +299,7 @@
 
         @media (max-width: 768px) {
             .visualization-container {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
             
             h1 {
@@ -317,7 +357,10 @@
 
         <div class="visualization-container">
             <div class="vis-panel">
-                <h3 class="panel-title">Attention Weights Heatmap</h3>
+                <div class="panel-header">
+                    <h3 class="panel-title">Attention Weights Heatmap</h3>
+                    <div id="attentionValue" class="panel-note"></div>
+                </div>
                 <div id="attentionMatrix" class="attention-matrix">
                     <!-- Attention matrix visualization will be inserted here -->
                 </div>
@@ -333,6 +376,7 @@
 
         <div class="vis-panel">
             <h3 class="panel-title">Tokenized Input</h3>
+            <div id="tokenNote" class="panel-note"></div>
             <div id="tokenDisplay" class="token-display">
                 <!-- Tokens will be displayed here -->
             </div>
@@ -341,7 +385,8 @@
         <div class="info-panel">
             <div class="info-title">Understanding Attention Mechanisms</div>
             <p>The attention mechanism allows the model to focus on different parts of the input sequence when processing each token. 
-            Brighter colors indicate stronger attention weights. Hover over the attention matrix to see exact values and relationships.</p>
+            Brighter colors indicate stronger attention weights. Hover over the attention matrix, or tap it, to see exact values and relationships.
+            The word vectors here are fixed random numbers, not trained, so the patterns show how attention works, not what the words mean.</p>
         </div>
 
         <div class="stats-grid">
@@ -371,6 +416,9 @@
         let currentLayer = 0;
         let currentHead = 0;
 
+        const maxTokens = 128;
+        const vectorSize = 8;
+
         const examples = [
             "The quick brown fox jumps over the lazy dog",
             "Attention is all you need for natural language processing",
@@ -381,8 +429,9 @@
         ];
 
         function randomExample() {
-            const randomIndex = Math.floor(Math.random() * examples.length);
-            document.getElementById('inputText').value = examples[randomIndex];
+            const input = document.getElementById('inputText');
+            const others = examples.filter(example => example !== input.value);
+            input.value = others[Math.floor(Math.random() * others.length)];
             processText();
         }
 
@@ -391,94 +440,108 @@
             return text.toLowerCase().split(/\s+/).filter(token => token.length > 0);
         }
 
-        function computeAttention(tokens, modelType) {
-            const n = tokens.length;
+        // Random numbers from a normal distribution, always the same for the same name
+        function seededRandom(name) {
+            let seed = 2166136261;
+            for (const char of name) {
+                seed = Math.imul(seed ^ char.codePointAt(0), 16777619);
+            }
+            const uniform = () => {
+                seed = seed + 0x6D2B79F5 | 0;
+                let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+            return () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform());
+        }
+
+        function dot(a, b) {
+            return a.reduce((sum, value, i) => sum + value * b[i], 0);
+        }
+
+        // One vector per token: a random one for the word, plus a small sinusoidal one for its position
+        function embedTokens(tokens) {
+            return tokens.map((token, i) => {
+                const random = seededRandom('word ' + token);
+                const word = Array.from({ length: vectorSize }, () => random());
+                const scale = Math.sqrt(vectorSize / dot(word, word));
+                return word.map((value, k) => {
+                    const angle = i / Math.pow(100, (k - k % 2) / vectorSize);
+                    return value * scale + 0.5 * (k % 2 ? Math.cos(angle) : Math.sin(angle));
+                });
+            });
+        }
+
+        // Multiply every vector by the same random matrix
+        function project(vectors, name, size) {
+            const random = seededRandom(name);
+            const matrix = Array.from({ length: size }, () =>
+                Array.from({ length: vectorSize }, () => random() / Math.sqrt(vectorSize)));
+            return vectors.map(vector => matrix.map(row => dot(row, vector)));
+        }
+
+        function computeAttention(vectors, modelType) {
             let weights = [];
             
             if (modelType === 'simple') {
-                // Simple dot-product attention
-                weights = [generateAttentionMatrix(n)];
+                // Simple dot-product attention between the token vectors themselves
+                weights = [attend(vectors, vectors)];
             } else if (modelType === 'multihead') {
                 // Multi-head attention (8 heads)
                 for (let h = 0; h < 8; h++) {
-                    weights.push(generateAttentionMatrix(n, h));
+                    weights.push(attend(project(vectors, 'query ' + h, vectorSize), project(vectors, 'key ' + h, vectorSize)));
                 }
             } else if (modelType === 'bert') {
-                // BERT-style bidirectional attention
-                weights = [generateBidirectionalAttention(n)];
+                // BERT-style bidirectional attention: can attend to all positions
+                weights = [attend(project(vectors, 'bert query', vectorSize), project(vectors, 'bert key', vectorSize))];
             }
             
             return weights;
         }
 
-        function generateAttentionMatrix(n, seed = 0) {
-            const matrix = [];
-            
-            for (let i = 0; i < n; i++) {
-                const row = [];
-                let sum = 0;
-                
-                // Generate raw scores
-                for (let j = 0; j < n; j++) {
-                    // Create interesting patterns based on distance and position
-                    const distance = Math.abs(i - j);
-                    const localAttention = Math.exp(-distance * 0.3);
-                    const globalAttention = Math.random() * 0.3;
-                    const selfAttention = (i === j) ? 1.5 : 0;
-                    
-                    const score = localAttention + globalAttention + selfAttention + 
-                                  Math.sin(seed + i * j * 0.5) * 0.2;
-                    row.push(Math.exp(score));
-                    sum += Math.exp(score);
-                }
+        // softmax(QK^T / sqrt(d)), one row per query
+        function attend(queries, keys) {
+            return queries.map(query => {
+                const row = keys.map(key => Math.exp(dot(query, key) / Math.sqrt(vectorSize)));
+                const sum = row.reduce((a, b) => a + b);
                 
                 // Softmax normalization
-                matrix.push(row.map(val => val / sum));
-            }
-            
-            return matrix;
-        }
-
-        function generateBidirectionalAttention(n) {
-            const matrix = [];
-            
-            for (let i = 0; i < n; i++) {
-                const row = [];
-                let sum = 0;
-                
-                for (let j = 0; j < n; j++) {
-                    // BERT-style: can attend to all positions
-                    const score = Math.random() + (i === j ? 1 : 0);
-                    row.push(Math.exp(score));
-                    sum += Math.exp(score);
-                }
-                
-                matrix.push(row.map(val => val / sum));
-            }
-            
-            return matrix;
-        }
-
-        function generateEmbeddings(tokens) {
-            // Generate 2D embeddings for visualization
-            return tokens.map((token, i) => {
-                const angle = (i / tokens.length) * Math.PI * 2;
-                const radius = 100 + Math.random() * 50;
-                return {
-                    token: token,
-                    x: 250 + Math.cos(angle) * radius + (Math.random() - 0.5) * 30,
-                    y: 150 + Math.sin(angle) * radius + (Math.random() - 0.5) * 30
-                };
+                return row.map(val => val / sum);
             });
+        }
+
+        function generateEmbeddings(tokens, vectors) {
+            // Generate 2D embeddings for visualization
+            const points = project(vectors, 'view', 2);
+            
+            // Fill the canvas, with room for the dots and labels at the edges
+            const canvas = document.getElementById('embeddingCanvas');
+            canvas.width = Math.min(500, canvas.parentElement.clientWidth);
+            const fit = (axis, from, to) => {
+                const values = points.map(point => point[axis]);
+                const min = Math.min(...values);
+                const range = Math.max(...values) - min;
+                return values.map(value => range ? from + (to - from) * (value - min) / range : (from + to) / 2);
+            };
+            const xs = fit(0, 60, canvas.width - 60);
+            const ys = fit(1, 30, canvas.height - 15);
+            return tokens.map((token, i) => ({ token: token, x: xs[i], y: ys[i] }));
+        }
+
+        function shorten(token) {
+            return token.length > 16 ? token.slice(0, 15) + '…' : token;
         }
 
         function visualizeAttention(weights, layerIdx = 0) {
             const matrix = weights[layerIdx];
             const container = document.getElementById('attentionMatrix');
             container.innerHTML = '';
+            document.getElementById('attentionValue').textContent = '';
             
             const n = matrix.length;
-            container.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+            container.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+            container.classList.toggle('large', n <= 6);
+            container.classList.toggle('dense', n > 50);
             
             let maxVal = 0;
             matrix.forEach(row => {
@@ -496,6 +559,7 @@
                     const intensity = val / maxVal;
                     const color = `rgba(0, 255, 136, ${intensity})`;
                     cell.style.background = color;
+                    cell.style.color = intensity > 0.5 ? '#000' : '#fff';
                     
                     // Add value text for larger matrices
                     if (n <= 10) {
@@ -504,12 +568,17 @@
                     
                     cell.title = `${currentTokens[i]} → ${currentTokens[j]}: ${val.toFixed(3)}`;
                     
-                    cell.addEventListener('mouseenter', () => {
+                    const showCell = () => {
                         highlightTokens(i, j);
-                    });
+                        document.getElementById('attentionValue').textContent =
+                            `${shorten(currentTokens[i])} → ${shorten(currentTokens[j])}: ${val.toFixed(3)}`;
+                    };
+                    cell.addEventListener('mouseenter', showCell);
+                    cell.addEventListener('click', showCell); // WebKit ignores taps without it
                     
                     cell.addEventListener('mouseleave', () => {
                         unhighlightTokens();
+                        document.getElementById('attentionValue').textContent = '';
                     });
                     
                     container.appendChild(cell);
@@ -541,21 +610,24 @@
             const ctx = canvas.getContext('2d');
             
             // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             
             // Draw connections (attention weights)
             if (attentionWeights.length > 0) {
                 const matrix = attentionWeights[currentLayer];
-                ctx.strokeStyle = 'rgba(0, 255, 136, 0.1)';
+                const strongest = Math.max(...matrix.flatMap((row, i) => row.filter((_, j) => i !== j)));
                 
                 embeddings.forEach((emb1, i) => {
                     embeddings.forEach((emb2, j) => {
-                        if (i !== j && matrix[i][j] > 0.1) {
+                        const strength = matrix[i][j] / strongest;
+                        if (i !== j && strength > 0.3) {
                             ctx.beginPath();
                             ctx.moveTo(emb1.x, emb1.y);
                             ctx.lineTo(emb2.x, emb2.y);
-                            ctx.lineWidth = matrix[i][j] * 3;
+                            ctx.strokeStyle = `rgba(0, 255, 136, ${strength * 0.8})`;
+                            ctx.lineWidth = strength * 3;
                             ctx.stroke();
                         }
                     });
@@ -573,7 +645,7 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.font = '12px monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(emb.token, emb.x, emb.y - 12);
+                ctx.fillText(shorten(emb.token), emb.x, emb.y - 12, 120);
             });
         }
 
@@ -621,10 +693,7 @@
         function updateStats(matrix) {
             const n = matrix.length;
             document.getElementById('numTokens').textContent = n;
-            
-            const modelType = document.getElementById('modelSelect').value;
-            const heads = modelType === 'multihead' ? 8 : 1;
-            document.getElementById('numHeads').textContent = heads;
+            document.getElementById('numHeads').textContent = attentionWeights.length;
             
             // Find max attention
             let maxAtt = 0;
@@ -649,18 +718,22 @@
 
         function processText() {
             const text = document.getElementById('inputText').value;
-            if (!text) return;
+            if (!text.trim()) return;
             
             const modelType = document.getElementById('modelSelect').value;
             
             // Tokenize
-            currentTokens = tokenize(text);
+            const words = tokenize(text);
+            currentTokens = words.slice(0, maxTokens);
+            document.getElementById('tokenNote').textContent =
+                words.length > maxTokens ? `Showing the first ${maxTokens} of ${words.length} words.` : '';
             
             // Compute attention
-            attentionWeights = computeAttention(currentTokens, modelType);
+            const vectors = embedTokens(currentTokens);
+            attentionWeights = computeAttention(vectors, modelType);
             
             // Generate embeddings
-            embeddings = generateEmbeddings(currentTokens);
+            embeddings = generateEmbeddings(currentTokens, vectors);
             
             // Reset layer selection
             currentLayer = 0;
@@ -672,9 +745,9 @@
             visualizeEmbeddings();
         }
 
-        // Initialize with default text
-        window.onload = () => {
-            processText();
+        // Initialize with default text, or with the text a browser puts back after Back
+        window.onpageshow = (e) => {
+            if (!e.persisted) processText();
         };
     </script>
 </body>
