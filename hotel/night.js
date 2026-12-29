@@ -71,6 +71,7 @@
   function enter(){
     save();show();
     if(window.matchMedia('(max-width:860px)').matches && scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+    if($('room').getBoundingClientRect().top<0||$('prose').getBoundingClientRect().bottom>innerHeight)$('location').scrollIntoView({block:'start',behavior:'instant'});
     $('room').focus({preventScroll:true});
     $('prose').classList.remove('turn');
     void $('prose').offsetWidth;
@@ -89,6 +90,10 @@
     if(!signals.length)return '';
     const names=signals.map(a=>'the '+alias[a]);
     return names.length===1?names[0]:names.slice(0,-1).join(', ')+' and '+names.at(-1);
+  }
+  // Walking back to the lobby door takes a minute too.
+  function missed(){
+    return game.moves.length+(room(game.moves)?1:0)>game.tide;
   }
   function timetable(){
     const t=game.moves.length;
@@ -109,14 +114,15 @@
     const current=chorus(game,t,false);
     const future=Array.from({length},(_,i)=>i).find(i=>i>=t&&chorus(game,i,false).length);
     $('notice').textContent=active?
-      game.returned?'Hold the lobby door at '+time(game.tide)+', when all three signals sound.':
+      game.returned?missed()?'All three signals sound at '+time(game.tide)+'. You can hold the door on the next night.':
+        'Hold the lobby door at '+time(game.tide)+', when all three signals sound.':
       current.length?'This minute, your earlier visits supply '+join(current)+'.':
       future!==undefined?'At '+time(future)+' your earlier visits will supply '+join(chorus(game,future,false))+'.':
       'The bell, the waltz and the light must coincide.':
-      game.phase==='midnight'?'The gold signals will repeat at exactly these times.':'Three signals met at '+time(game.tide)+'.';
+      game.phase==='midnight'?'Every lit signal will repeat at exactly the minute shown.':'Three signals met at '+time(game.tide)+'.';
   }
   function playScene(index) {
-    const night=game.nights.length,t=game.moves.length,prev=game.moves[t-1],r=rooms[index];
+    const night=game.nights.length,t=game.moves.length,prev=game.moves[t-1],r=rooms[index],note=game.nights.at(-1)?.note;
     $('location').textContent=r[0];$('room').textContent=r[1];
     if(!t) {
       if(!night){
@@ -126,8 +132,8 @@
       }else if(game.returned){
         write('They will ring, play and shine without you now. Someone must stay at the front door and hold it open for them.');
         write('You remember when the boat came. '+time(game.tide)+'.','aside');
+        if(note)write('A note in your handwriting reads “'+note+'”','aside');
       }else{
-        const note=game.nights.at(-1).note;
         write(night===1?'The clock slips back five minutes. You see yourself come in through the revolving door. Neither of you apologises.':
           'There are '+(night+1)+' wet coats in the hall. A familiar figure passes you on the stairs.');
         if(note)write('A note in your handwriting reads “'+note+'”','aside');
@@ -143,7 +149,7 @@
       else write(r[game.moves.slice(0,-1).includes(prev)?3:2]);
       const other=chorus(game,t-1,false).filter(m=>prev!==m);
       if(other.length){
-        write('At '+time(t-1)+' another you supplied '+join(other)+'.','aside');
+        write('At '+time(t-1)+(other.length>1?' your other selves':' another you')+' supplied '+join(other)+'.','aside');
       }else if(t===4){
         write('One minute left. At midnight the desk clerk will turn the page.','aside');
       }
@@ -201,7 +207,7 @@
       $('location').textContent='An ending';$('room').textContent=title;
       write(first);write(last);
       c.append(choice('primary','copy','Keep the guest book',icon('book'),icon('arrow'),download),
-        choice('alternative','reset','Another visit','','',()=>{$('open').click();$('forget').click();$('confirm').scrollIntoView({block:'nearest'});}));
+        choice('alternative','reset','Another visit','','',()=>{$('open').click();$('forget').click();$('cancel').focus({preventScroll:true});$('confirm').scrollIntoView({block:'nearest'});}));
     }
   }
   function show(){
@@ -233,7 +239,7 @@
     $('confirm').hidden=true;$('pages').replaceChildren();
     $('guestbook').querySelector('details').open=false;
     $('tip').textContent=game.returned?
-      'On the next night, stay at the desk. Wait until the watch says '+time(game.tide)+', then hold the door open.':
+      (missed()?'On the next night':'Tonight')+', stay at the desk. Wait until the watch says '+time(game.tide)+', then hold the door open.':
       'Pick a minute after 23:55. For instance, ring at 23:57 on one visit. On the next, walk to the ballroom, wait until 23:57 and play. On another, open the shutter in the lantern room at that very minute. You can spend the other minutes as you like.';
     for(const {title,lines,note} of log().reverse()){
       const page=document.createElement('div');page.className='log';

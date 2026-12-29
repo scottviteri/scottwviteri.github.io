@@ -530,6 +530,9 @@ footer .tools { gap: clamp(16px,1.9vw,36px); }
 @media (max-width: 740px) {
   .cue:has(#pass:not([hidden])) #score { height: 20px; }
 }
+@media (max-height: 520px) {
+  .cue:has(#pass:not([hidden])) #score { height: 14px; }
+}
 #hint[data-voice="0"] { color: #debfff; }
 #hint[data-voice="1"] { color: var(--honey); }
 #clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -939,5 +942,6 @@ kbd:first-child { margin: 0; }
   #garden { position: static; outline: none; }
   .ready #garden img { position: static; visibility: visible; }
   #garden.reverse img { transform: rotate(180deg); }
-  header, footer, #band, #pitch, #garden canvas, #keyboard, #connection, .sr, dialog { display: none; }
+  header, footer, #band, #pitch, #thumbs, #garden canvas, #keyboard, #connection,
+  #retry-sound, #model-notice, .sr, dialog { display: none !important; }
 }

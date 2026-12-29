@@ -110,10 +110,10 @@
     $('sound').querySelector('span').textContent=label;
     if(audible)whistle(+child);
   };
-  function call(side,x=.55,y=.438,drag=false){
+  function call(side,x=.55,y=.438,drag=false,heard=false){
     if(side===1&&!split&&!linked)return;
-    if(!drag)whistle(side,y);
-    if(child){send('call',{side,x,y,drag});return;}
+    if(!drag&&!heard)whistle(side,y);
+    if(child){send('call',{side,x,y,drag,heard:audible});return;}
     if(paused)toggle(false);
     flight.summon(side,x,y);
     if(!drag)calls[side]={x,y,time:flight.time};
@@ -131,9 +131,11 @@
     sky.onpointermove=e=>{if(e.isPrimary&&sky.hasPointerCapture(e.pointerId))aim(e);};
   });
   function reunite(signal=true){
-    if(signal)send('home');
+    if(signal){send('home');token='';}
     clearTimeout(deadline);
-    peer=null;linked=false;otherBox=null;split=false;child=false;token='';reloading=false;
+    peer=null;linked=false;otherBox=null;split=false;child=false;reloading=false;
+    lastCount=-1;
+    if(flight.birds.some(b=>b.side))paused=false;
     flight.reunite();calls=[null,null];positions=flight.pack();
     arrange();
   }
@@ -155,9 +157,9 @@
     const left=Math.max(0,Math.round(window.screenX+window.outerWidth-w*.8));
     try{peer=window.open(target.href,'_blank','popup,width='+w+',height='+h+',left='+left+',top='+Math.max(0,window.screenY));}catch {peer=null;}
     if(!peer||peer.closed){peer=null;divide(true);return;}
-    deadline=setTimeout(()=>{if(!linked){reunite();divide(true);}},9000);
+    deadline=setTimeout(()=>{if(!linked){peer.close();reunite(false);divide(true);}},9000);
   };
-  $('split').onclick=()=>divide();
+  $('split').onclick=()=>{if(peer){peer.close();reunite(false);}divide();};
   $('join').onclick=()=>reunite();
   $('return').onclick=()=>{send('leave');window.close();};
   $('toDay').onclick=()=>call(0);
@@ -165,7 +167,14 @@
   $('freeze').onclick=()=>toggle(!paused);
   $('guide').onclick=()=>$('notes').showModal();
   $('close').onclick=()=>$('notes').close();
-  $('notes').onclick=e=>{if(e.target===$('notes'))$('notes').close();};
+  let outside=false;
+  $('notes').onpointerdown=e=>{
+    const r=$('notes').getBoundingClientRect();
+    outside=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+  };
+  $('notes').onclick=()=>{if(outside)$('notes').close();};
+  // A button pressed with a pointer gives up focus, so Space still pauses.
+  document.addEventListener('click',e=>{if(e.detail)e.target.closest('button,a')?.blur();},true);
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||$('notes').open)return;
     if(e.key.toLowerCase()==='d')call(0);
@@ -189,7 +198,12 @@
   }
   window.addEventListener('message',e=>{
     const m=e.data;
-    if(!peer||e.origin!==location.origin||e.source!==peer||!m||m.tag!=='murmur'||m.token!==token)return;
+    if(!token||e.origin!==location.origin||!m||m.tag!=='murmur'||m.token!==token)return;
+    // A night window that left can come back with the same token, until One sky is chosen.
+    if(!peer&&!split&&m.kind==='hello')peer=e.source;
+    // The last message from a closing page arrives without a source.
+    const closing=!e.source&&['sleep','leave','home'].includes(m.kind);
+    if(!peer||(!closing&&e.source!==peer))return;
     if(child){
       if(m.kind==='home'){window.close();return;}
       if(m.kind!=='frame')return;
@@ -211,7 +225,7 @@
       // A background tab may not get animation frames. Its visible companion keeps time.
       if(document.hidden||performance.now()-last>60)animate(performance.now());
     }
-    if(m.kind==='call')call(m.side,m.x,m.y,m.drag);
+    if(m.kind==='call')call(m.side,m.x,m.y,m.drag,m.heard);
     if(m.kind==='pause')toggle(m.paused);
     if(m.kind==='sleep'){
       // Keep bird identities through a refresh of the night window.
@@ -233,16 +247,18 @@
     if(peer)send(child?'sleep':'home');
     if(audio)audio.suspend();
   });
+  function greet(){
+    linked=false;
+    send('hello',{box:box()});
+    deadline=setTimeout(()=>{if(!linked)orphan();},9000);
+  }
   window.addEventListener('pageshow',e=>{
     if(!e.persisted)return;
-    if(child)orphan();else reunite(false);
+    if(child)greet();else reunite(false);
     if(audio&&audible)audio.resume();
   });
   window.addEventListener('resize',resize);
   arrange();
-  if(child){
-    send('hello',{box:box()});
-    deadline=setTimeout(()=>{if(!linked)orphan();},9000);
-  }
+  if(child)greet();
   requestAnimationFrame(frame);
 })();

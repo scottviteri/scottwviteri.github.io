@@ -57,6 +57,8 @@ article::after{content:"";z-index:-1;background:
 .eyebrow b{font-weight:inherit;order:2}
 .copy h2{font:500 clamp(62px,min(7.35vw,13.4vh),170px)/.95 var(--serif);letter-spacing:-.055em;margin:0 0 .2em -.035em;text-wrap:balance}
 .copy h2 em{font-weight:500}
+/* No wider than the words, so a mouse drag beside them still changes the world. */
+.copy h2,.eyebrow{width:fit-content}
 #estuary h2 em{display:block}
 #umbra h2{font-size:clamp(54px,min(6.55vw,12vh),150px)}
 .copy p{font-size:clamp(16px,1.29vw,24px);line-height:1.56;max-width:min(23em,36vw);font-weight:400;letter-spacing:-.01em;text-wrap:pretty;color:#efece3e6;text-shadow:0 1px 5px #091313;min-height:1.5em}
@@ -169,7 +171,8 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #tabs.many{overflow:auto;scrollbar-width:thin;scrollbar-color:#d9bd85 transparent}
 .many .tab{flex:1 0 auto;margin-bottom:5px}
-.many .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96%}
+.many .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96%;padding-bottom:.25em;margin-bottom:-.25em}
+.many .tab:focus-visible{outline-offset:-3px}
 .commands [hidden]{display:none}
 @media (max-width:970px),(max-aspect-ratio:10/12),(max-height:610px){
  .many .tab{flex:1 0 44px}
@@ -180,7 +183,7 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 }
 /* Leave extra room for the longer titles and darken the edge of the plates under text. */
 @media (min-width:1181px) {
- .tab{flex:1 1 auto;gap:.48em;font-size:clamp(15px,1.21vw,25px)}
+ .tab{flex:1 1 auto;gap:.48em;font-size:clamp(14px,1.06vw,25px)}
  .tab-label{padding-right:.12em}
 }
 @media (min-width:761px) and (min-aspect-ratio:10/12) {
@@ -217,6 +220,11 @@ dialog::backdrop{background:#020b11a6;backdrop-filter:blur(5px)}
 }
 @media (min-width:761px) and (min-aspect-ratio:10/12){
  #murmur::before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(90deg,rgba(var(--shade),.28),rgba(var(--shade),.65) 40%,transparent 60%)}
+}
+@media (max-width:760px) and (orientation:landscape) and (max-height:610px){
+ #sky::before,#murmur::before,#estuary::before{position:absolute;inset:0;content:"";z-index:-1}
+ #sky::before{background:linear-gradient(90deg,rgba(var(--shade),.75),rgba(var(--shade),.68) 45%,transparent 66%)}
+ #murmur::before,#estuary::before{background:linear-gradient(90deg,rgba(var(--shade),.28),rgba(var(--shade),.65) 45%,transparent 62%)}
 }
 @media (orientation:landscape) and (max-height:355px) {
  main,article{min-height:320px}

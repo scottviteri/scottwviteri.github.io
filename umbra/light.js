@@ -10,20 +10,20 @@
   const state=unpack(location.hash.slice(1));
   let study=0,custom=!!state,mask=state?state.mask:presets[0][1].slice(),amount=state?state.amount:0;
   let active=0, mode='draw', result, gliding=false, frame, moving, stroke, pointer, fixed=-1;
-  let yaw=.68,pitch=.405, cursor={x:9,y:9},kbd=false, repaint=0;
+  let yaw=.68,pitch=.405, cursor={x:9,y:9},kbd=false,sliding=false, repaint=0;
   const undo=[],redo=[];
   const total=v=>v.toLocaleString('en-US');
   function store(){
     return {mask:mask.slice(),custom,study,amount};
   }
-  function remember(){
-    undo.push(store());
+  function remember(entry=store()){
+    undo.push(entry);
     if(undo.length>80) undo.shift();
-    redo.length=0;
+    redo.length=0;sliding=false;
   }
   function restore(entry) {
     ({mask,custom,study,amount}=entry);
-    stroke=null;
+    stroke=null;sliding=false;
     refresh();
   }
   function undoStroke(from,to){
@@ -94,7 +94,8 @@
     const k=result.missing.length;
     $('match').textContent=k?total(k)+(k===1?' impossible square':' impossible squares'):result.total?'All three shadows match':'All shadows empty';
     $('report').classList.toggle('conflict',!!k);
-    $('fix').hidden=k===0;
+    // This panel can move the grid, so it waits for the end of a stroke.
+    if(!stroke) $('fix').hidden=k===0;
     $('amount').disabled=!result.order.length;
     masks();
     cancelAnimationFrame(repaint);repaint=requestAnimationFrame(renderSculpture);
@@ -111,8 +112,12 @@
   $('redo').onclick=()=>undoStroke(redo,undo);
   $('extend').onclick=()=>{remember();custom=true;mask=extend(mask);refresh();};
   $('trim').onclick=()=>{remember();custom=true;mask=result.seen.slice();refresh();};
-  $('amount').oninput=e=>{amount=e.target.valueAsNumber/100;cancelAnimationFrame(repaint);repaint=requestAnimationFrame(renderSculpture);};
+  $('amount').oninput=e=>{
+    if(!sliding){remember();sliding=true;refresh();}
+    amount=e.target.valueAsNumber/100;cancelAnimationFrame(repaint);repaint=requestAnimationFrame(renderSculpture);
+  };
   $('fill').onclick=()=>{
+    if(mask.subarray(area*active,area*(active+1)).every(v=>v)) return;
     remember();custom=true;mask.fill(1,area*active,area*(active+1));refresh();
   };
   directions.forEach((button,i)=>button.onclick=()=>{
@@ -126,36 +131,39 @@
   $('draw').onclick=()=>tool('draw');$('erase').onclick=()=>tool('erase');
   function coords(e){
     const rect=grid.getBoundingClientRect();
-    const col=(v,l,w)=>Math.max(0,Math.min(n-1,Math.floor(n*(v-l)/w)));
+    const col=(v,l,w)=>Math.floor(n*(v-l)/w);
     return {x:col(e.clientX,rect.left,rect.width),y:col(e.clientY,rect.top,rect.height)};
   }
+  const clamp=({x,y})=>({x:Math.max(0,Math.min(n-1,x)),y:Math.max(0,Math.min(n-1,y))});
   const id=pos=>area*active+pos.y*n+pos.x;
   function dab(next) {
     const dx=next.x-stroke.x,dy=next.y-stroke.y;
     const steps=Math.max(1,Math.abs(dx),Math.abs(dy));
     for(let d=1;d<=steps;d++){
       const p={x:Math.round(stroke.x+dx*d/steps),y:Math.round(stroke.y+dy*d/steps)};
-      mask[id(p)]=stroke.value;
+      if(p.x<0||p.x>=n||p.y<0||p.y>=n||mask[id(p)]===stroke.value) continue;
+      if(stroke.before){remember(stroke.before);stroke.before=null;}
+      mask[id(p)]=stroke.value;custom=true;
     }
-    stroke.x=next.x;stroke.y=next.y;custom=true;refresh();
+    stroke.x=next.x;stroke.y=next.y;refresh();
   }
   grid.oncontextmenu=e=>e.preventDefault();
   grid.onpointerdown=e=>{
     if(stroke||!e.isPrimary)return;
     grid.setPointerCapture(e.pointerId);
     kbd=false;pointer=true;
-    cursor=coords(e);
+    cursor=clamp(coords(e));
     const value=e.button===2||mode==='erase'?0:1;
-    remember();
-    stroke={...cursor,value,id:e.pointerId};dab(cursor);
+    stroke={...cursor,value,id:e.pointerId,before:store()};dab(cursor);
   };
   grid.onpointermove=e=>{
     if(!e.isPrimary)return;
-    kbd=false;pointer=true;cursor=coords(e);
-    if(stroke && stroke.id===e.pointerId) dab(cursor);
+    const at=coords(e);
+    kbd=false;pointer=true;cursor=clamp(at);
+    if(stroke && stroke.id===e.pointerId) dab(at);
     else drawMask(grid,active,true);
   };
-  grid.onlostpointercapture=()=>{stroke=null;pointer=false;masks();};
+  grid.onlostpointercapture=()=>{stroke=null;pointer=false;refresh();};
   grid.onpointerleave=()=>{pointer=false;drawMask(grid,active,true);};
   grid.onfocus=()=>{kbd=true;drawMask(grid,active,true);};
   grid.onblur=()=>{kbd=false;drawMask(grid,active,true);};
@@ -214,12 +222,19 @@
   }
   model.onpointerdown=e=>{
     if(!e.isPrimary)return;
-    stop();model.setPointerCapture(e.pointerId);moving={x:e.clientX,y:e.clientY};
+    if(gliding)stop();
+    model.setPointerCapture(e.pointerId);moving={x:e.clientX,y:e.clientY,yaw,pitch,fixed};
   };
   model.onpointermove=e=>{
     if(!moving||!e.isPrimary)return;
     const s=Math.PI/Math.max(240,Math.min(650,model.clientWidth*.62));
-    rotate((moving.x-e.clientX)*s,(e.clientY-moving.y)*s);moving={x:e.clientX,y:e.clientY};
+    rotate((moving.x-e.clientX)*s,(e.clientY-moving.y)*s);moving.x=e.clientX;moving.y=e.clientY;
+  };
+  // A swipe that scrolls the page starts as a small turn. Take it back.
+  model.onpointercancel=e=>{
+    if(!moving||!e.isPrimary)return;
+    ({yaw,pitch}=moving);sculpt.point(yaw,pitch);
+    if(moving.fixed>=0)aim(moving.fixed);
   };
   model.onlostpointercapture=()=>moving=null;
   model.ondblclick=()=>aim(-1);
@@ -237,7 +252,7 @@
       return;
     }
     if(key==='d'||key==='e'){tool(key==='d'?'draw':'erase');return;}
-    if(['f','r','t'].includes(key)){aim(['f','r','t'].indexOf(key));return;}
+    if(['f','r','t'].includes(key)){if(!stroke)aim(['f','r','t'].indexOf(key));return;}
     if(e.target===model&&e.key.startsWith('Arrow')){
       e.preventDefault();
       rotate((e.key==='ArrowRight')*.12-(e.key==='ArrowLeft')*.12,(e.key==='ArrowUp')*.12-(e.key==='ArrowDown')*.12);

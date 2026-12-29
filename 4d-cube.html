@@ -12,7 +12,7 @@
          text-transform: uppercase; letter-spacing: 0.5px; }
 
     #root { display: flex; gap: 18px; align-items: flex-start; }
-    #left-col { display: flex; flex-direction: column; gap: 4px; flex: 0 1 auto; }
+    #left-col { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; max-width: 700px; }
     #views { display: flex; gap: 16px; align-items: flex-start; }
     #tiles { display: flex; gap: 6px; flex-wrap: wrap; }
     #panel { width: 360px; display: flex; flex-direction: column; gap: 12px; flex: 0 0 360px; }
@@ -25,11 +25,13 @@
       background: linear-gradient(to right,
         hsl(240,85%,48%), hsl(180,85%,48%), hsl(120,85%,48%), hsl(60,85%,48%), hsl(0,85%,48%));
     }
-    #depth-legend .ticks { display: flex; justify-content: space-between; margin-top: 2px; }
+    #depth-legend .ticks { position: relative; display: flex; justify-content: space-between; margin-top: 2px; }
+    #depth-legend .mid { position: absolute; left: 70.7%; transform: translateX(-50%); white-space: nowrap; }
     #depth-legend .title { text-align: center; margin-top: 1px; color: #777; }
 
     .vbox { background: white; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
-    .vbox > svg { display: block; }
+    #views .vbox { flex: 1 1 0; min-width: 0; max-width: 342px; box-sizing: border-box; }
+    .vbox > svg { display: block; width: 100%; height: auto; box-sizing: border-box; }
     .vbox > .caption { font-size: 11px; color: #666; margin-top: 4px; text-align: center; }
     #cube-user { border: 2px solid #888; border-radius: 2px; }
     #cube-target { border: 2px dashed #888; border-radius: 2px; }
@@ -84,6 +86,13 @@
     .stat .val { font-weight: bold; }
 
     .toggle-game { display: inline-block; margin-left: auto; }
+
+    @media (max-width: 1000px) { #depth-legend .mid span { display: none; } }
+    @media (max-width: 820px) {
+      #root { flex-direction: column; align-items: stretch; }
+      #left-col { flex: none; }
+      #panel { flex: none; width: auto; max-width: 700px; }
+    }
   </style>
 </head>
 <body>
@@ -103,11 +112,11 @@
     <div id="left-col">
       <div id="views">
         <div class="vbox">
-          <svg id="cube-user" width="320" height="320" xmlns="http://www.w3.org/2000/svg"></svg>
+          <svg id="cube-user" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg"></svg>
           <div class="caption" id="user-caption">generic 2-frame projection — all 4 axes mixed</div>
         </div>
         <div class="vbox" id="target-vbox" style="display:none">
-          <svg id="cube-target" width="320" height="320" xmlns="http://www.w3.org/2000/svg"></svg>
+          <svg id="cube-target" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg"></svg>
           <div class="caption">TARGET — match this</div>
         </div>
       </div>
@@ -121,7 +130,7 @@
         <div class="bar"></div>
         <div class="ticks">
           <span>0</span>
-          <span>√2 ≈ 1.41 (axis-aligned vertices)</span>
+          <span class="mid">√2 ≈ 1.41<span> (axis-aligned vertices)</span></span>
           <span>2 (max)</span>
         </div>
         <div class="title">color = depth (distance from the 2D viewing plane, in 4-space)</div>
@@ -153,8 +162,8 @@
 
       <div class="panel-card">
         <h2>axis-pair selector (K<sub>4</sub>)</h2>
-        <svg id="k4" width="280" height="200" xmlns="http://www.w3.org/2000/svg"
-             style="display:block; margin:0 auto; background:#fafafa; border-radius:4px">
+        <svg id="k4" width="280" height="200" viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg"
+             style="display:block; max-width:100%; margin:0 auto; background:#fafafa; border-radius:4px">
           <g id="k4-edges"></g>
           <g id="k4-nodes"></g>
         </svg>
@@ -285,10 +294,10 @@ for (let a = 0; a < 16; a++) {
   }
 }
 
-// Projection matrices (2×4) for views
+// Projection matrices (2×4) for views. The rows of each are orthonormal, as the depth formula requires.
 const mainProjection = [
   [0.9098, 0.1300, 0.3882, 0.0683],
-  [0.3309, 0.2922, 0.5825, 0.6825],
+  [-0.2854, 0.2689, 0.4362, 0.8100],
 ];
 const coordPlanes = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 function coordProjection(i, j) {
@@ -317,6 +326,7 @@ let movesTotalRadians = 0;
 let winsCount = 0;
 const MATCH_THRESHOLD = 0.10;
 let lastMatched = false;
+let nextTimer = 0;   // pause between a win and the next target
 
 const LEVELS = [
   // First levels use single-plane targets ("one axis pair"/2 axes moved from identity)
@@ -340,7 +350,8 @@ let personalBests = {};
 function loadPersonalBests() {
   try {
     const saved = localStorage.getItem('4dCubePersonalBests');
-    if (saved) personalBests = JSON.parse(saved);
+    const bests = JSON.parse(saved);
+    if (bests && typeof bests === 'object') personalBests = bests;
   } catch (e) {}
 }
 function savePersonalBests() {
@@ -541,7 +552,7 @@ function renderMatrix(M, el) {
       const mag = Math.min(1, Math.abs(v));
       const alpha = mag * 0.35;
       const color = v >= 0 ? `rgba(80,130,200,${alpha})` : `rgba(220,80,80,${alpha})`;
-      cell.style.background = color;
+      cell.style.backgroundImage = `linear-gradient(${color}, ${color})`;  // over the white cell
       el.appendChild(cell);
     }
   }
@@ -578,6 +589,7 @@ function randomRotationMatrix(kind) {
 
 function applyLevelVisibility(level) {
   document.getElementById('tiles-section').style.display = level.showTiles  ? '' : 'none';
+  document.getElementById('target-tiles-section').style.display = level.showTiles ? '' : 'none';
   document.getElementById('matrix-user-card').style.display  = level.showMatrix ? '' : 'none';
   document.getElementById('matrix-target-section').style.display = level.showMatrix ? '' : 'none';
   document.getElementById('level-name').textContent = level.name;
@@ -586,6 +598,7 @@ function applyLevelVisibility(level) {
 }
 
 function newTarget() {
+  clearTimeout(nextTimer);
   const level  = LEVELS[currentLevelIdx];
   const result = randomRotationMatrix(level.kind);
   R_target      = result.R;
@@ -595,6 +608,19 @@ function newTarget() {
   lastMatched = false;
   document.getElementById('game-card').classList.remove('matched');
   drawAll();
+}
+
+// Start the next level once this one is complete (the last one starts over), then set a target.
+function nextTarget() {
+  if (!gameOn) return;
+  if (levelWins >= LEVELS[currentLevelIdx].winsToAdvance) {
+    if (currentLevelIdx < LEVELS.length - 1) currentLevelIdx++;
+    levelWins = 0;
+    applyLevelVisibility(LEVELS[currentLevelIdx]);
+    startLevelTimer();
+    updateTimerDisplay();
+  }
+  newTarget();
 }
 
 function updateGameStats() {
@@ -643,6 +669,8 @@ function updateGameStats() {
       `${levelWins}/${LEVELS[currentLevelIdx].winsToAdvance}`;
     document.getElementById('game-card').classList.add('matched');
     arrowDir = 0;
+    heldArrows = [];
+    updateUI();
 
     // Record min time on level completion (for leaderboard)
     if (levelWins >= LEVELS[currentLevelIdx].winsToAdvance) {
@@ -658,22 +686,7 @@ function updateGameStats() {
       updateBestDisplay();
     }
 
-    setTimeout(() => {
-      if (!gameOn) return;
-      const lvl = LEVELS[currentLevelIdx];
-      if (levelWins >= lvl.winsToAdvance && currentLevelIdx < LEVELS.length - 1) {
-        currentLevelIdx++;
-        levelWins = 0;
-        applyLevelVisibility(LEVELS[currentLevelIdx]);
-        updateBestDisplay();
-        startLevelTimer();
-        updateTimerDisplay();
-      }
-      newTarget();
-    }, 1600);
-  } else if (d >= MATCH_THRESHOLD) {
-    lastMatched = false;
-    document.getElementById('game-card').classList.remove('matched');
+    nextTimer = setTimeout(nextTarget, 1600);
   }
 }
 
@@ -706,7 +719,7 @@ document.getElementById('game-toggle').addEventListener('click', () => {
   }
   drawAll();
 });
-document.getElementById('new-target-btn').addEventListener('click', newTarget);
+document.getElementById('new-target-btn').addEventListener('click', nextTarget);
 document.getElementById('restart-level-btn').addEventListener('click', () => {
   levelWins = 0;
   applyLevelVisibility(LEVELS[currentLevelIdx]);
@@ -742,6 +755,12 @@ document.getElementById('next-level-btn').addEventListener('click', () => {
 let dt = 1.5 * Math.PI / 180;
 let heldDigits = [];   // axes momentarily held (internal 0-3); overrides persistent selection when length is 2 or 4
 let negateHeld = false;  // '-' or '_' currently held → acts like Shift modifier
+let heldArrows = [];   // directions of the arrow keys currently held, latest last
+
+// Is this key meant for a field? The speed slider does not count: arrows, digits and Esc still work after using it.
+function isTyping(e) {
+  return !!e.target?.matches?.('input:not([type=range]), textarea, select');
+}
 
 function isNegateKey(e) {
   return e.key === '-' || e.key === '_'
@@ -760,12 +779,15 @@ function digitFromEvent(e) {
   }
   return null;
 }
+function arrowFromEvent(e) {
+  return e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? +1 : 0;
+}
 
 // Linear cycle order through the 6 coord planes — lexicographic
 const PLANE_CYCLE = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 
 function cyclePlane(direction) {
-  let currentIdx = -1;
+  let currentIdx = direction > 0 ? -1 : 0;   // from no plane: Tab → first, Shift+Tab → last
   if (selOrder.length >= 2) {
     const a = Math.min(selOrder[0], selOrder[1]);
     const b = Math.max(selOrder[0], selOrder[1]);
@@ -779,13 +801,15 @@ function cyclePlane(direction) {
 }
 
 function handleKeydown(e) {
-  // Tab cycles through planes — handle before INPUT check so it works outside inputs
-  if (e.key === 'Tab' && (!e.target || e.target.tagName !== 'INPUT')) {
+  if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Tab cycles through planes
+  if (e.key === 'Tab') {
     e.preventDefault();
     cyclePlane(e.shiftKey ? -1 : +1);
     return;
   }
-  if (e.target && e.target.tagName === 'INPUT') return;
+  const arrow = arrowFromEvent(e);
+  if (arrow) e.preventDefault();   // would scroll the page or move the slider
   if (e.repeat) return;
   const d = digitFromEvent(e);
   if (d !== null) {
@@ -799,25 +823,16 @@ function handleKeydown(e) {
           selOrder.sort((a,b)=>a-b);
           edgeSigns = [+1];
         }
-      } else if (selOrder.length === 2) {
-        // replace or extend to Clifford if possible
-        if (!selOrder.includes(d)) {
-          // start new or ignore; for simplicity reset to single then add
-          selOrder = [selOrder[1], d].sort((a,b)=>a-b);
-          edgeSigns = [+1];
-        }
       }
     }
     updateUI();
     return;
   }
   if (isNegateKey(e))                       { negateHeld = true; updateUI(); }
-  else if (e.key === 'Escape')              { selOrder = []; edgeSigns = []; updateUI(); }
-  else if (e.key === 'ArrowLeft')           { arrowDir = -1; updateUI(); }
-  else if (e.key === 'ArrowRight')          { arrowDir = +1; updateUI(); }
+  else if (e.key === 'Escape')              { selOrder = []; edgeSigns = []; if (!heldArrows.length) arrowDir = 0; updateUI(); }
+  else if (arrow)                           { heldArrows = heldArrows.filter(a => a !== arrow).concat(arrow); arrowDir = arrow; updateUI(); }
 }
 function handleKeyup(e) {
-  if (e.target && e.target.tagName === 'INPUT') return;
   const d = digitFromEvent(e);
   if (d !== null) {
     const i = heldDigits.indexOf(d);
@@ -825,12 +840,19 @@ function handleKeyup(e) {
     updateUI();
     return;
   }
+  const arrow = arrowFromEvent(e);
   if (isNegateKey(e))                       { negateHeld = false; updateUI(); }
-  else if (e.key === 'ArrowLeft'  && arrowDir === -1) { arrowDir = 0; updateUI(); }
-  else if (e.key === 'ArrowRight' && arrowDir === +1) { arrowDir = 0; updateUI(); }
+  else if (heldArrows.includes(arrow))      { heldArrows = heldArrows.filter(a => a !== arrow); arrowDir = heldArrows[0] || 0; updateUI(); }
 }
 window.addEventListener('keydown', handleKeydown);
 window.addEventListener('keyup',   handleKeyup);
+// Keys released in another window are never reported here. A typed command keeps running.
+window.addEventListener('blur', () => {
+  heldDigits = [];
+  negateHeld = false;
+  if (heldArrows.length) { heldArrows = []; arrowDir = 0; }
+  updateUI();
+});
 
 // Effective selection: held keys override persistent when count is 2 or 4
 function effective() {
@@ -848,23 +870,29 @@ function effective() {
 // Speed slider
 const speedSlider = document.getElementById('speed');
 const speedVal    = document.getElementById('speed-val');
-speedSlider.addEventListener('input', e => {
-  const deg = parseFloat(e.target.value);
+function syncSpeed() {
+  const deg = parseFloat(speedSlider.value);
   dt = deg * Math.PI / 180;
   speedVal.textContent = deg.toFixed(2) + '°/f';
-});
+}
+speedSlider.addEventListener('input', syncSpeed);
+window.addEventListener('pageshow', syncSpeed);   // the browser may restore the slider without an input event
 
 // Direction buttons (left under cube): big squares, hold down continuously to rotate.
 // Only for mobile (simplifies main tick loop: unified arrowDir state).
 const dirLeft = document.getElementById('dir-left');
 const dirRight = document.getElementById('dir-right');
+let buttonHeld = false;
 
 function setDirection(dir) {
+  buttonHeld = true;
   arrowDir = dir;
   updateUI();
 }
 
 function stopDirection() {
+  if (!buttonHeld) return;   // the pointer only passed over the button
+  buttonHeld = false;
   arrowDir = 0;
   updateUI();
 }
@@ -959,12 +987,12 @@ function buildK4() {
   }
 }
 
-function selectedEdgeKeys() {
-  // The effective selection (held overrides persistent)
+function selectedEdgeKeys(axes) {
+  // Unless axes are given, the effective selection (held overrides persistent)
   const eff = (typeof effective === 'function') ? effective()
             : { axes: selOrder, signs: edgeSigns };
   const out = [];
-  const a = eff.axes;
+  const a = axes || eff.axes;
   if (a.length >= 2) out.push(edgeKey(a[0], a[1]));
   if (a.length === 4) out.push(edgeKey(a[2], a[3]));
   return out;
@@ -975,7 +1003,7 @@ function isEdgeSelected(i, j) {
 
 function clickEdge(i, j, shift) {
   const key = edgeKey(i, j);
-  const sel = selectedEdgeKeys();
+  const sel = selectedEdgeKeys(selOrder);   // clicks edit the persistent selection
   const idx = sel.indexOf(key);
   if (idx >= 0) {
     // Already selected
@@ -996,7 +1024,7 @@ function clickEdge(i, j, shift) {
   }
   // Not currently selected — try to add (with sign)
   const newSign = shift ? -1 : +1;
-  if (selOrder.length === 0) {
+  if (selOrder.length < 2) {
     selOrder  = [i, j];
     edgeSigns = [newSign];
   } else if (selOrder.length === 2) {
@@ -1100,7 +1128,9 @@ function updateUI() {
   if (n === 2) {
     interpEl.innerHTML = `Rotating in ${signed(0, 'plane-a')} &nbsp; ${dir}${ovHint}`;
   } else if (n === 4) {
-    const sameSign = eff.signs[0] * eff.signs[1] > 0;
+    let orient = eff.signs[0] * eff.signs[1];   // flips with every pair of axes out of order, as in (1,3) ⊕ (2,4)
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) if (eff.axes[a] > eff.axes[b]) orient = -orient;
+    const sameSign = orient > 0;
     const kind = sameSign ? '[left-isoclinic]' : '[right-isoclinic]';
     interpEl.innerHTML =
       `${signed(0, 'plane-a')} <b>⊕</b> ${signed(1, 'plane-b')} &nbsp; ${dir}${ovHint}` +
@@ -1242,9 +1272,11 @@ Input: clickEdge, handleKeydown for hold digits 1-4 and arrows.
 
 The entire interactive experience (including this help) is inside this one HTML file.`;
 
-// Simple OpenAI-compatible call (works for Grok/xAI, OpenAI, etc.)
-async function callOpenAICompatible(question, apiKey, model = 'grok-beta') {
-  const base = 'https://api.x.ai/v1'; // change to https://api.openai.com/v1 for OpenAI
+const LM_MODELS = { anthropic: 'claude-opus-4-8', xai: 'grok-4.7' };
+
+// xAI (Grok) call, in the OpenAI-compatible format
+async function callOpenAICompatible(question, apiKey, model = LM_MODELS.xai) {
+  const base = 'https://api.grok.com/v1';
   const resp = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     mode: 'cors',
@@ -1258,7 +1290,7 @@ async function callOpenAICompatible(question, apiKey, model = 'grok-beta') {
         { role: 'system', content: 'You are an expert on this exact project. Use only the provided context. Be precise and helpful. If the user asks for code changes, provide exact diff-style snippets.' },
         { role: 'user', content: `Here is the full project context:\n\n${REPO_CONTEXT}\n\nQuestion: ${question}` }
       ],
-      max_tokens: 800
+      max_completion_tokens: 800
     })
   });
   const data = await resp.json();
@@ -1267,7 +1299,7 @@ async function callOpenAICompatible(question, apiKey, model = 'grok-beta') {
 }
 
 // Anthropic (Claude) call
-async function callAnthropic(question, apiKey, model = 'claude-opus-4-8') {
+async function callAnthropic(question, apiKey, model = LM_MODELS.anthropic) {
   const resp = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     mode: 'cors',
@@ -1289,14 +1321,14 @@ async function callAnthropic(question, apiKey, model = 'claude-opus-4-8') {
   });
   const data = await resp.json();
   if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-  return data.content?.[0]?.text || 'No response';
+  return data.content?.find(b => b.type === 'text')?.text || 'No response';
 }
 
 async function askRepoLM() {
   const key = document.getElementById('lm-api-key').value.trim();
   if (!key) { alert('Please enter your API key'); return; }
   const provider = document.getElementById('lm-provider').value;
-  const model = document.getElementById('lm-model').value.trim() || (provider === 'anthropic' ? 'claude-opus-4-8' : 'grok-beta');
+  const model = document.getElementById('lm-model').value.trim() || LM_MODELS[provider];
   const q = document.getElementById('lm-question').value.trim();
   if (!q) return;
 
@@ -1318,31 +1350,31 @@ async function askRepoLM() {
       answer = await callOpenAICompatible(q + extraContext, key, model);
     }
     respDiv.textContent = answer;
-    localStorage.setItem('lm-api-key', key);
   } catch (err) {
     respDiv.textContent = 'Error: ' + err.message;
   }
 }
 
-// Auto-fill key if previously saved
-setTimeout(() => {
-  const savedKey = localStorage.getItem('lm-api-key');
-  if (savedKey) {
-    const k = document.getElementById('lm-api-key');
-    if (k) k.value = savedKey;
-  }
-}, 500);
+// A key belongs to the chosen provider. Never carry it across a switch
+// or restore an unlabelled key from a previous visit.
+function changeProvider(provider) {
+  document.getElementById('lm-api-key').value = '';
+  document.getElementById('lm-model').value = LM_MODELS[provider];
+}
 
 // Close on escape or outside click
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'h' || e.key === 'H' || e.key === '?') {
+  if ((e.key === 'h' || e.key === 'H' || e.key === '?') && !isTyping(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const m = document.getElementById('help-modal');
     if (m) m.style.display = (m.style.display === 'block') ? 'none' : 'block';
   }
   if (e.key === 'Escape') {
     const m = document.getElementById('help-modal');
-    if (m && m.style.display === 'block') m.style.display = 'none';
+    if (m && m.style.display === 'block') { m.style.display = 'none'; e.stopPropagation(); }   // this Esc leaves the selection alone
   }
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#help-modal')) closeHelp();
 });
 </script>
 
@@ -1359,7 +1391,7 @@ document.addEventListener('keydown', (e) => {
     • <b>Shift-click</b> or <b>hold - + click</b> → negative sign (dashed)<br>
     • <b>Tab / Shift+Tab</b> → cycle planes<br>
     • <b>Hold 1–4</b> → momentary override (yellow highlight on nodes)<br>
-    • <b>If keys aren't working:</b> Check for browser extensions that intercept keyboard input (e.g. Vimium, Vimium C, or other vim/emacs mode extensions). Try disabling them for this site. Mouse and arrow keys should still work.
+    • <b>If keys aren't working:</b> Check for browser extensions that intercept keyboard input (e.g. Vimium, Vimium C, or other vim/emacs mode extensions). Try disabling them for this site. Mouse and arrow keys should still work.<br>
     • <b>Hold -</b> while overriding → negative for that plane<br>
     • <b>← / →</b> keys or the big on-screen square hold buttons (left of/ under view) → rotate while held (mobile-friendly); release to stop<br>
     • <b>Esc</b> → clear selection<br>
@@ -1412,15 +1444,16 @@ document.addEventListener('keydown', (e) => {
 
   <div>
     <strong>Ask LM about the repo</strong><br>
-    <small>Provide your API key (stored only in this browser). The LM will receive the README + key code excerpts in context.<br>
-    <strong>Note:</strong> Direct browser API calls can fail due to CORS — the special header is included for Anthropic. Use https server, not file://.</small>
+    <small>Ask sends your question, the README and project excerpts to the selected provider using your API key.
+    The page keeps your key in this tab only. Changing providers clears it.
+    Browser restrictions may block direct API calls.</small>
     <div style="margin-top:6px;">
-      <input id="lm-api-key" type="password" placeholder="API key (e.g. Anthropic or OpenAI)" style="width:100%; font-family:monospace; margin-bottom:4px;">
-      <select id="lm-provider" style="font-family:monospace; width:100%; margin-bottom:4px;">
+      <input id="lm-api-key" type="password" autocomplete="off" placeholder="API key (Anthropic or xAI)" style="width:100%; font-family:monospace; margin-bottom:4px;">
+      <select id="lm-provider" autocomplete="off" onchange="changeProvider(this.value)" style="font-family:monospace; width:100%; margin-bottom:4px;">
         <option value="anthropic" selected>Anthropic (Claude)</option>
-        <option value="openai">OpenAI-compatible (Grok, OpenAI, etc.)</option>
+        <option value="xai">xAI (Grok)</option>
       </select>
-      <input id="lm-model" type="text" value="claude-opus-4-8" placeholder="model name" style="width:100%; font-family:monospace; margin-bottom:4px;">
+      <input id="lm-model" type="text" autocomplete="off" value="claude-opus-4-8" placeholder="model name" style="width:100%; font-family:monospace; margin-bottom:4px;">
       <textarea id="lm-question" placeholder="e.g. How does the rotation matrix work? Suggest a way to add 5D support." rows="2" style="width:100%; font-family:monospace; box-sizing:border-box;"></textarea>
       <button onclick="askRepoLM()" style="margin-top:4px; font-family:monospace;">Ask</button>
       <div id="lm-response" style="margin-top:6px; white-space:pre-wrap; background:#f8f8f8; padding:6px; border:1px solid #ddd; max-height:200px; overflow:auto; font-size:12px;"></div>

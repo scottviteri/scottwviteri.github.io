@@ -9,9 +9,9 @@
   <meta name="description" content="Hear how MusicAr-L continues the same unfinished melody with two different ways of choosing the next note.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="memory.css?v=4">
-  <script defer src="music.js?v=7"></script>
+  <script defer src="music.js?v=16"></script>
   <script defer src="continuation-example.js?v=10"></script>
-  <script defer src="memory.js?v=10"></script>
+  <script defer src="memory.js?v=16"></script>
 </head>
 <body>
   <main>
@@ -24,8 +24,8 @@
     <div class="controls">
       <button id="both" class="listen" disabled><span class="icon"></span><span id="play-label">Play both</span></button>
       <fieldset><legend>How much to play</legend>
-        <label><input type="radio" name="extent" value="short" checked><span>Last six</span></label>
-        <label><input type="radio" name="extent" value="long"><span>Full phrase</span></label>
+        <label><input type="radio" name="extent" value="short" checked autocomplete="off"><span>Last six</span></label>
+        <label><input type="radio" name="extent" value="long" autocomplete="off"><span>Full phrase</span></label>
       </fieldset>
     </div>
     <div id="lines">

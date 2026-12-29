@@ -20,7 +20,7 @@
   const tabs = [];
   const name = page => page.querySelector('h2').textContent.trim();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let current = 0, pending, audio, volume, nextNote, counter = 0, audioOn = false;
+  let current = 0, pending, settling = 0, audio, volume, nextNote, counter = 0, audioOn = false;
   worlds.forEach((page, i) => {
     const heading = page.querySelector('h2');
     const sigil = '<svg class="sigil" aria-hidden="true" viewBox="0 0 48 48">' + (icons[page.id] || '<circle cx="24" cy="24" r="15"/>') + '</svg>';
@@ -51,6 +51,7 @@
     a.addEventListener('click', () => {
       directory.close();
       select(i);
+      remember();
     });
     $('all').append(a);
   });
@@ -64,6 +65,14 @@
     const tab = tabs[current].getBoundingClientRect();
     shelf.scrollLeft += tab.left - bar.left + (tab.width - bar.width) / 2;
   }
+  // Safari refuses rapid address changes after the first hundred, as when an
+  // arrow key is held down. Write only the world where the selection settles.
+  function remember() {
+    clearTimeout(settling);
+    settling = 0;
+    try { history.replaceState(null, '', '#' + worlds[current].id); } catch {}
+  }
+  document.addEventListener('click', e => { if (settling && e.target.closest('a')) remember(); }, true);
   const readHash = () => Math.max(0, worlds.findIndex(page => page.id === location.hash.slice(1)));
   function select(i, write = true) {
     current = (i + count) % count;
@@ -77,7 +86,8 @@
     }
     document.documentElement.style.setProperty('--accent', next.dataset.accent || '#f6d69a');
     if (write) {
-      try { history.replaceState(null, '', '#' + next.id); } catch {}
+      clearTimeout(settling);
+      settling = setTimeout(remember, 120);
       $('announce').textContent = (current + 1) + ' of ' + count + '. ' + name(next) + '. ' + next.querySelector('p').textContent;
       if (audioOn) chime(true);
     }
@@ -91,7 +101,13 @@
   $('previous').onclick = () => select(current - 1);
   $('directory').onclick = () => directory.showModal();
   $('close').onclick = () => directory.close();
-  directory.addEventListener('click', e => { if (e.target === directory) directory.close(); });
+  // The empty end of a tall panel has the same target as the backdrop, so go by position.
+  let outside = false;
+  directory.addEventListener('pointerdown', e => {
+    const panel = directory.getBoundingClientRect();
+    outside = e.clientX < panel.left || e.clientX > panel.right || e.clientY < panel.top || e.clientY > panel.bottom;
+  });
+  directory.addEventListener('click', e => { if (outside && e.target === directory) directory.close(); });
   document.addEventListener('keydown', e => {
     if (directory.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
@@ -106,7 +122,9 @@
   });
   const touch = $('worlds');
   touch.addEventListener('pointerdown', e => {
-    pending = e.isPrimary ? {x:e.clientX, y:e.clientY, id:e.pointerId} : null;
+    // A mouse dragged across the words selects them.
+    const words = e.pointerType === 'mouse' && e.target.closest('h2,p,.eyebrow');
+    pending = e.isPrimary && !words ? {x:e.clientX, y:e.clientY, id:e.pointerId} : null;
   });
   touch.addEventListener('pointercancel', () => pending = null);
   touch.addEventListener('pointerup', e => {
@@ -115,6 +133,9 @@
     pending = null;
     if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.4) && !e.target.closest('a')) select(current - Math.sign(dx));
   });
+  // Once the page is enlarged, a drag moves the view.
+  const lens = window.visualViewport;
+  if (lens) lens.addEventListener('resize', () => { touch.style.touchAction = lens.scale > 1.01 ? 'auto' : ''; });
 
   // The ambience is made entirely from slow beating partials. No audio is opened before a gesture.
   function chime(first) {

@@ -67,11 +67,18 @@
     paint(g,crystal,crystal.total,limit,scheme);
     g.restore();
   }
+  // Safari has no canvas filter. There, shrink the image until a pixel is about the size of the blur.
+  const shrunk='filter' in CanvasRenderingContext2D.prototype?[]:[220,110,55,27].map(canvas);
   function blot(c,img,w,opacity,blur){
     c.save();
     c.globalCompositeOperation='screen';
     c.globalAlpha=opacity;
     c.filter='blur('+blur+'px)';
+    for(const s of shrunk){
+      if(img.width<w/blur)break;
+      const g=s.getContext('2d');
+      g.clearRect(0,0,s.width,s.width);g.drawImage(img,0,0,s.width,s.width);img=s;
+    }
     c.drawImage(img,0,0,w,w);
     c.restore();
   }

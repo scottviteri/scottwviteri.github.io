@@ -45,7 +45,7 @@
         }
 
         .back-link {
-            position: fixed;
+            position: absolute;
             top: 20px;
             left: 20px;
             color: #00ff88;
@@ -88,11 +88,6 @@
             height: 600px;
             border-radius: 10px;
             background: rgba(0, 0, 0, 0.5);
-            cursor: grab;
-        }
-
-        #networkCanvas:active {
-            cursor: grabbing;
         }
 
         .control-group {
@@ -114,6 +109,10 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             border-radius: 8px;
             color: white;
+        }
+
+        select option {
+            background: #1a1a1a;
         }
 
         button {
@@ -190,8 +189,8 @@
 
         .dataset-preview {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
             margin-top: 15px;
         }
 
@@ -202,7 +201,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
+            font-size: 10px;
             position: relative;
         }
 
@@ -362,9 +361,6 @@
                     <label for="layerType">Layer Type</label>
                     <select id="layerType">
                         <option value="dense">Dense (Fully Connected)</option>
-                        <option value="conv">Convolutional</option>
-                        <option value="dropout">Dropout</option>
-                        <option value="batchnorm">Batch Normalization</option>
                     </select>
                 </div>
 
@@ -387,6 +383,7 @@
                 <button onclick="addLayer()">Add Layer</button>
                 <button class="secondary" onclick="autoArchitecture()">Auto-Generate</button>
                 
+                <p class="layer-details">Training uses one sigmoid output for binary classification. A final layer with one neuron becomes that output.</p>
                 <div class="layer-list" id="layerList">
                     <div class="layer-item">
                         <div class="layer-info">
@@ -431,9 +428,9 @@
                 <div class="training-section">
                     <div class="control-group">
                         <label for="learningRate">Learning Rate</label>
-                        <input type="range" id="learningRate" min="0.001" max="1" step="0.001" value="0.01">
+                        <input type="range" id="learningRate" min="0.001" max="1" step="0.001" value="0.3">
                         <div style="text-align: right; color: #00ff88; font-size: 12px;">
-                            <span id="lrValue">0.01</span>
+                            <span id="lrValue">0.300</span>
                         </div>
                     </div>
 
@@ -444,7 +441,7 @@
 
                     <div class="control-group">
                         <label for="epochs">Epochs</label>
-                        <input type="number" id="epochs" min="1" max="1000" value="100">
+                        <input type="number" id="epochs" min="1" max="1000" value="300">
                     </div>
 
                     <button onclick="startTraining()">Start Training</button>
@@ -455,7 +452,7 @@
                 <div class="metrics-grid">
                     <div class="metric-card">
                         <div class="metric-value" id="lossValue">0.000</div>
-                        <div class="metric-label">Loss</div>
+                        <div class="metric-label">Mean squared error</div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-value" id="accuracyValue">0%</div>
@@ -471,6 +468,7 @@
                     </div>
                 </div>
 
+                <p class="layer-details">Training minimizes binary cross-entropy. The chart tracks mean squared error.</p>
                 <div class="loss-chart">
                     <canvas id="lossCanvas"></canvas>
                 </div>
@@ -496,11 +494,18 @@
                 this.activation = activation;
                 this.input = null;
                 this.output = null;
-                this.gradients = null;
+                this.clearGradients();
+            }
+
+            clearGradients() {
+                this.gradients = {
+                    weights: this.weights.map(row => row.map(() => 0)),
+                    bias: this.bias.map(() => 0)
+                };
             }
 
             initializeWeights(inputSize, outputSize) {
-                // Xavier initialization
+                // Scale the initial weights by the number of inputs.
                 const weights = [];
                 const scale = Math.sqrt(2.0 / inputSize);
                 for (let i = 0; i < inputSize; i++) {
@@ -546,18 +551,21 @@
                 }
             }
 
-            activationDerivative(x) {
+            // Carry an error on the output back to before the activation
+            activationBackward(error) {
+                const out = this.output;
                 switch (this.activation) {
                     case 'relu':
-                        return x.map(val => val > 0 ? 1 : 0);
+                        return error.map((err, j) => out[j] > 0 ? err : 0);
                     case 'sigmoid':
-                        const sig = this.applyActivation(x);
-                        return sig.map(val => val * (1 - val));
+                        return error.map((err, j) => err * out[j] * (1 - out[j]));
                     case 'tanh':
-                        const tanh = this.applyActivation(x);
-                        return tanh.map(val => 1 - val * val);
+                        return error.map((err, j) => err * (1 - out[j] * out[j]));
+                    case 'softmax':
+                        const mean = error.reduce((sum, err, j) => sum + err * out[j], 0);
+                        return error.map((err, j) => out[j] * (err - mean));
                     default:
-                        return x.map(() => 1);
+                        return error;
                 }
             }
         }
@@ -583,25 +591,44 @@
             }
 
             backward(target) {
-                const output = this.layers[this.layers.length - 1].output;
-                let error = output.map((val, i) => val - target[i]);
+                const last = this.layers.length - 1;
+                let error = this.layers[last].output.map((val, i) => val - target[i]);
                 
                 // Backpropagate through layers
-                for (let i = this.layers.length - 1; i >= 0; i--) {
+                for (let i = last; i >= 0; i--) {
                     const layer = this.layers[i];
                     const newError = new Array(layer.weights.length).fill(0);
                     
+                    // For the binary sigmoid output, prediction minus target is
+                    // already the cross-entropy derivative with respect to its input.
+                    if (i < last) {
+                        error = layer.activationBackward(error);
+                    }
+
                     // Calculate gradients
                     for (let j = 0; j < layer.weights[0].length; j++) {
                         for (let k = 0; k < layer.weights.length; k++) {
-                            const gradient = error[j] * layer.input[k];
-                            layer.weights[k][j] -= this.learningRate * gradient;
+                            layer.gradients.weights[k][j] += error[j] * layer.input[k];
                             newError[k] += error[j] * layer.weights[k][j];
                         }
-                        layer.bias[j] -= this.learningRate * error[j];
+                        layer.gradients.bias[j] += error[j];
                     }
                     
                     error = newError;
+                }
+            }
+
+            // Apply the average gradient of a batch
+            update(batchSize) {
+                const rate = this.learningRate / batchSize;
+                for (const layer of this.layers) {
+                    for (let j = 0; j < layer.bias.length; j++) {
+                        for (let k = 0; k < layer.weights.length; k++) {
+                            layer.weights[k][j] -= rate * layer.gradients.weights[k][j];
+                        }
+                        layer.bias[j] -= rate * layer.gradients.bias[j];
+                    }
+                    layer.clearGradients();
                 }
             }
 
@@ -621,6 +648,7 @@
         let dataset = [];
         let labels = [];
         let isTraining = false;
+        let trainingRun = 0;
         let currentEpoch = 0;
         let totalIterations = 0;
         let lossHistory = [];
@@ -637,6 +665,8 @@
             canvas.height = canvas.clientHeight;
             lossCanvas.width = lossCanvas.clientWidth;
             lossCanvas.height = lossCanvas.clientHeight;
+            drawNetwork();
+            drawLossChart();
         }
 
         // Generate datasets
@@ -703,17 +733,77 @@
             return { data, labels };
         }
 
+        function generateMoonsDataset(n = 100) {
+            const data = [];
+            const labels = [];
+            const noise = () => (Math.random() - 0.5) * 0.1;
+
+            for (let i = 0; i < n / 2; i++) {
+                const angle = Math.random() * Math.PI;
+                const x = Math.cos(angle) * 0.7;
+                const y = Math.sin(angle) * 0.7;
+
+                // Upper moon
+                data.push([x - 0.35 + noise(), y - 0.175 + noise()]);
+                labels.push([0]);
+
+                // Lower moon
+                data.push([0.35 - x + noise(), 0.175 - y + noise()]);
+                labels.push([1]);
+            }
+
+            return { data, labels };
+        }
+
         // UI Functions
+
+        // Value of a number field, kept within its limits
+        function readNumber(id) {
+            const field = document.getElementById(id);
+            const value = Math.trunc(field.value || field.defaultValue);
+            return Math.min(Math.max(value, field.min), field.max);
+        }
+
+        // Give a layer new weights that fit the layer before it
+        function fitLayer(index) {
+            const layer = networkLayers[index];
+            if (!layer) return;
+            network.layers[index - 1] = new Layer(networkLayers[index - 1].neurons, layer.neurons, layer.activation);
+        }
+
         function addLayer() {
             const type = document.getElementById('layerType').value;
-            const neurons = parseInt(document.getElementById('neurons').value);
+            const neurons = readNumber('neurons');
             const activation = document.getElementById('activation').value;
             
-            networkLayers.push({ type, neurons, activation });
-            network.addLayer(neurons, activation);
+            // The output layer stays last
+            let index = networkLayers.length;
+            if (networkLayers[index - 1].type === 'output') index--;
+
+            networkLayers.splice(index, 0, { type, neurons, activation });
+            network.layers.splice(index - 1, 0, null);
+            fitLayer(index);
+            fitLayer(index + 1);
             
             updateLayerList();
             drawNetwork();
+        }
+
+        // Each point has one label, so the network must end in one neuron
+        function addOutputLayer() {
+            const last = networkLayers.at(-1);
+            if (last.type === 'output') return;
+            if (last.neurons === 1) {
+                // Reuse the weights of an explicitly added final neuron.
+                last.type = 'output';
+                last.activation = network.layers.at(-1).activation = 'sigmoid';
+                updateLayerList();
+                return;
+            }
+
+            networkLayers.push({ type: 'output', neurons: 1, activation: 'sigmoid' });
+            network.addLayer(1, 'sigmoid');
+            updateLayerList();
         }
 
         function updateLayerList() {
@@ -733,7 +823,7 @@
                 item.innerHTML = `
                     <div class="layer-info">
                         <div class="layer-name">Layer ${index + 1} (${layer.type})</div>
-                        <div class="layer-details">${layer.neurons} neurons, ${layer.activation}</div>
+                        <div class="layer-details">${layer.neurons} ${layer.neurons === 1 ? 'neuron' : 'neurons'}, ${layer.activation}</div>
                     </div>
                     <button class="remove-btn" onclick="removeLayer(${index + 1})">Remove</button>
                 `;
@@ -742,13 +832,21 @@
         }
 
         function removeLayer(index) {
+            if (network.layers.length === 1) {
+                clearNetwork();
+                return;
+            }
+
             networkLayers.splice(index, 1);
             network.layers.splice(index - 1, 1);
+            fitLayer(index);
             updateLayerList();
             drawNetwork();
         }
 
         function clearNetwork() {
+            stopTraining('Ready to train');
+            resetMetrics();
             network = new NeuralNetwork();
             networkLayers = [{ type: 'input', neurons: 2 }];
             updateLayerList();
@@ -765,7 +863,7 @@
                 { type: 'input', neurons: 2 },
                 { type: 'dense', neurons: 8, activation: 'relu' },
                 { type: 'dense', neurons: 6, activation: 'relu' },
-                { type: 'dense', neurons: 1, activation: 'sigmoid' }
+                { type: 'output', neurons: 1, activation: 'sigmoid' }
             ];
             
             updateLayerList();
@@ -792,23 +890,27 @@
                     labels = spiral.labels;
                     break;
                 default:
-                    const moons = generateCirclesDataset();
+                    const moons = generateMoonsDataset();
                     dataset = moons.data;
                     labels = moons.labels;
             }
             
             visualizeDataset();
+            resetMetrics();
+            if (!isTraining) document.getElementById('statusText').textContent = 'Ready to train';
         }
 
         function visualizeDataset() {
             const preview = document.getElementById('datasetPreview');
             preview.innerHTML = '';
             
-            // Show first 10 data points
-            for (let i = 0; i < Math.min(10, dataset.length); i++) {
+            // Show 10 points spread over the dataset, an odd step apart because the classes alternate
+            const step = dataset.length > 10 ? 11 : 1;
+            const round = val => (Math.round(val * 10) / 10 + 0).toFixed(1); // + 0 turns -0 into 0
+            for (let i = 0; i < dataset.length; i += step) {
                 const point = document.createElement('div');
                 point.className = `data-point class-${labels[i][0]}`;
-                point.textContent = `${dataset[i][0].toFixed(1)},${dataset[i][1].toFixed(1)}`;
+                point.textContent = `${round(dataset[i][0])},${round(dataset[i][1])}`;
                 preview.appendChild(point);
             }
         }
@@ -898,18 +1000,19 @@
         function drawLossChart() {
             lossCtx.clearRect(0, 0, lossCanvas.width, lossCanvas.height);
             
-            if (lossHistory.length < 2) return;
+            const history = lossHistory.filter(isFinite);
+            if (history.length < 2) return;
             
-            const maxLoss = Math.max(...lossHistory);
-            const minLoss = Math.min(...lossHistory);
+            const maxLoss = Math.max(...history);
+            const minLoss = Math.min(...history);
             const range = maxLoss - minLoss || 1;
             
             lossCtx.strokeStyle = '#00ff88';
             lossCtx.lineWidth = 2;
             lossCtx.beginPath();
             
-            lossHistory.forEach((loss, i) => {
-                const x = (i / (lossHistory.length - 1)) * lossCanvas.width;
+            history.forEach((loss, i) => {
+                const x = (i / (history.length - 1)) * lossCanvas.width;
                 const y = lossCanvas.height - ((loss - minLoss) / range) * lossCanvas.height * 0.9 - 10;
                 
                 if (i === 0) {
@@ -922,7 +1025,22 @@
             lossCtx.stroke();
         }
 
+        function resetMetrics() {
+            currentEpoch = 0;
+            totalIterations = 0;
+            lossHistory = [];
+            document.getElementById('lossValue').textContent = '0.000';
+            document.getElementById('accuracyValue').textContent = '0%';
+            document.getElementById('epochValue').textContent = 0;
+            document.getElementById('iterValue').textContent = 0;
+            document.getElementById('activationGrid').innerHTML = '';
+            drawLossChart();
+        }
+
         async function trainStep() {
+            addOutputLayer();
+            network.learningRate = parseFloat(document.getElementById('learningRate').value);
+
             let epochLoss = 0;
             let correct = 0;
             
@@ -934,17 +1052,16 @@
             }
             
             // Train on batch
-            const batchSize = parseInt(document.getElementById('batchSize').value);
+            const batchSize = readNumber('batchSize');
             for (let i = 0; i < dataset.length; i += batchSize) {
-                let batchLoss = 0;
+                const end = Math.min(i + batchSize, dataset.length);
                 
-                for (let j = i; j < Math.min(i + batchSize, dataset.length); j++) {
+                for (let j = i; j < end; j++) {
                     const idx = indices[j];
                     const output = network.forward(dataset[idx]);
                     network.backward(labels[idx]);
                     
-                    const loss = network.calculateLoss(output, labels[idx]);
-                    batchLoss += loss;
+                    epochLoss += network.calculateLoss(output, labels[idx]);
                     
                     if ((output[0] > 0.5 && labels[idx][0] > 0.5) || 
                         (output[0] <= 0.5 && labels[idx][0] <= 0.5)) {
@@ -952,13 +1069,13 @@
                     }
                 }
                 
-                epochLoss += batchLoss / Math.min(batchSize, dataset.length - i);
+                network.update(end - i);
                 totalIterations++;
             }
             
-            const avgLoss = epochLoss / (dataset.length / batchSize);
+            const avgLoss = epochLoss / dataset.length;
             lossHistory.push(avgLoss);
-            if (lossHistory.length > 100) lossHistory.shift();
+            if (lossHistory.length > 1000) lossHistory.shift();
             
             const accuracy = (correct / dataset.length) * 100;
             
@@ -998,38 +1115,46 @@
             }
         }
 
+        function hasLayers() {
+            if (network.layers.length > 0) return true;
+            alert('Please add layers to the network first!');
+            return false;
+        }
+
         async function startTraining() {
-            if (network.layers.length === 0) {
-                alert('Please add layers to the network first!');
-                return;
-            }
+            if (isTraining || !hasLayers()) return;
             
             isTraining = true;
-            const epochs = parseInt(document.getElementById('epochs').value);
-            network.learningRate = parseFloat(document.getElementById('learningRate').value);
+            const run = ++trainingRun;
+            const epochs = readNumber('epochs');
+            if (currentEpoch >= epochs) currentEpoch = 0;
             
             document.getElementById('statusIndicator').classList.add('training');
             document.getElementById('statusText').textContent = 'Training...';
             
-            for (let epoch = 0; epoch < epochs && isTraining; epoch++) {
-                currentEpoch = epoch + 1;
+            while (currentEpoch < epochs) {
+                currentEpoch++;
                 await trainStep();
                 await new Promise(resolve => setTimeout(resolve, 10));
+                if (run !== trainingRun) return; // Paused, cleared or started anew
             }
             
-            document.getElementById('statusIndicator').classList.remove('training');
-            document.getElementById('statusText').textContent = 'Training complete';
+            stopTraining('Training complete');
+        }
+
+        function stopTraining(status) {
             isTraining = false;
+            trainingRun++;
+            document.getElementById('statusIndicator').classList.remove('training');
+            document.getElementById('statusText').textContent = status;
         }
 
         function pauseTraining() {
-            isTraining = false;
-            document.getElementById('statusIndicator').classList.remove('training');
-            document.getElementById('statusText').textContent = 'Paused';
+            if (isTraining) stopTraining('Paused');
         }
 
         async function stepTraining() {
-            network.learningRate = parseFloat(document.getElementById('learningRate').value);
+            if (!hasLayers()) return;
             currentEpoch++;
             await trainStep();
         }
@@ -1039,11 +1164,24 @@
             document.getElementById('lrValue').textContent = parseFloat(e.target.value).toFixed(3);
         });
 
+        // Show the number that is really used
+        for (const id of ['neurons', 'batchSize', 'epochs']) {
+            document.getElementById(id).addEventListener('change', (e) => {
+                e.target.value = readNumber(id);
+            });
+        }
+
+        // Browsers may put back earlier choices after a reload or Back, so catch up with them
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) return;
+            document.getElementById('learningRate').dispatchEvent(new Event('input'));
+            loadDataset();
+        });
+
         // Initialize
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
         loadDataset();
-        drawNetwork();
     </script>
 </body>
 </html>

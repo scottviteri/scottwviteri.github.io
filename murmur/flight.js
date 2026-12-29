@@ -15,7 +15,7 @@
   function route(a,b) {
     const dx=b.x+b.w*.5-a.x-a.w*.5, dy=b.y+b.h*.5-a.y-a.h*.5;
     if(Math.max(Math.abs(dx),Math.abs(dy))<36)return [1,0];
-    return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
+    return Math.abs(dx)*(a.h+b.h)>=Math.abs(dy)*(a.w+b.w)?[Math.sign(dx),0]:[0,Math.sign(dy)];
   }
   const {sin,cos}=Math;
   class Flock {

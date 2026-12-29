@@ -61,7 +61,7 @@ The long browser tests each load a complete model through the local server. `bro
 
 ## Simultaneous notes
 
-Duet’s [harmony setting](../README.md#playing-chords) controls which melody attacks get accompanying notes. The decoder sets the onset gap to zero within a chord. The network generates each extra pitch conditioned on the preceding notes, with a preference for compatible intervals and a quieter velocity. A draft contains up to eight melody notes plus four accompanying notes, within the sixteen positions reserved for speculative generation. Only played notes enter the score. The existing single-line examples and benchmarks use Melody. Run `node _studio/sky-harmony.cjs` from the site root to check simultaneous output with the shipped weights.
+Duet’s [harmony setting](../README.md#playing-chords) controls which attacks get accompanying notes. In Continue and Vary, Auto lets the model place up to three notes together by predicting a zero onset gap. Chords asks for a triad on the first attack and every fourth one after it. A draft contains up to 16 notes. Free also plays any opening with no notes in memory. There the decoder sets the onset gap to zero within a chord. The network generates each extra pitch conditioned on the preceding notes, with a preference for compatible intervals and a quieter velocity. Its draft contains up to eight melody notes plus four accompanying notes. Both kinds fit the sixteen positions reserved for speculative generation. Only played notes enter the score. The existing single-line examples and benchmarks use Melody. Run `node _studio/sky-harmony.cjs` from the site root to check simultaneous output with the shipped weights.
 
 ## Rebuild the weights and kernels
 

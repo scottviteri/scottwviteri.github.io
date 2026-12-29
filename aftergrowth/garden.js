@@ -88,6 +88,7 @@
     $('time').value=tick;
     $('time').style.setProperty('--pct',(100*tick/max)+'%');
     $('cells').textContent=crystal.steps[tick].toLocaleString('en-US');
+    $('cells').nextSibling.textContent=crystal.steps[tick]===1?' cell ':' cells ';
   }
   function draw(time){
     tick=Math.min(crystal.max,Math.max(0,Math.round(time)));
@@ -100,12 +101,14 @@
   function animate(begin) {
     cancelAnimationFrame(pending);cancelAnimationFrame(film);
     running=true;
-    last=performance.now();
+    last=0;
     const from=Math.min(begin,crystal.max);
     draw(from);
-    const step=t=>{
+    const step=()=>{
       if(!running)return;
-      const next=from+Math.floor((t-last)/24);
+      const now=performance.now();
+      last||=now; // The first frame can come late. Count from there.
+      const next=from+Math.floor((now-last)/24);
       if(next>tick)draw(next);
       if(tick===crystal.max){pause();return;}
       film=requestAnimationFrame(step);
@@ -126,7 +129,8 @@
   function grow(play,announce=true) {
     cancelAnimationFrame(film);cancelAnimationFrame(pending);
     running=false;
-    const old=specimens.at(-1);
+    // A change of stain leaves nothing to compare.
+    const old=specimens.findLast(s=>[s.rule,s.seeds].join()!==[rule,seeds].join());
     parent=old?sprout.grow(old.rule,limit,old.seeds).when.slice():null;
     $('compare').hidden=!parent;
     crystal.grow(rule,limit,seeds);
@@ -150,17 +154,18 @@
     stains.forEach((b,i)=>b.setAttribute('aria-pressed',i===hue));
     if(play&&!reduced.matches&&crystal.max>1) animate(0);
     else draw(crystal.max);
-    if(announce)$('status').textContent=title+', generation '+level+', '+crystal.total+' mature cells.';
+    if(announce)$('status').textContent=title+', generation '+level+', '+crystal.total+(crystal.total===1?' mature cell.':' mature cells.');
     generate();
   }
-  function sow(x,y) {
+  function sow(x,y,reach=7) {
     const cos=.8660254037844386;
     const cell=get(cos*x-.5*y,x*.5+cos*y);
     const center=coords(cell);
     if(Math.hypot(...center)>limit){hint('Sow inside the ring');return;}
-    let near=seeds.findIndex((i,k)=>{
-      const p=coords(i);
-      return k>0&&Math.hypot(p[0]-center[0],p[1]-center[1])<7;
+    let near=0;
+    seeds.forEach((i,k)=>{
+      const p=coords(i),far=Math.hypot(p[0]-center[0],p[1]-center[1]);
+      if(k>0&&far<reach){near=k;reach=far;}
     });
     if(near>=1) {keep();seeds.splice(near,1);hint('Seed removed');}
     else if(cell===start){compare(false);animate(0);return;}
@@ -207,8 +212,11 @@
   };
   $('new').onclick=()=>{
     keep();
-    strain++;
-    rule=strain<originals.length?derive(originals[strain]):derive(1+toss(1e7));
+    const old=geneString(rule);
+    do{
+      strain++;
+      rule=strain<originals.length?derive(originals[strain]):derive(1+toss(1e7));
+    }while(geneString(rule)===old);
     level=0;seeds=[start];hue=(hue+1)%4;
     grow(true);
   };
@@ -217,33 +225,39 @@
   $('compare').onclick=()=>compare(!compared);
   stains.forEach((b,i)=>b.onclick=()=>{
     if(i===hue)return;
-    pause();hue=i;
+    pause();keep();hue=i;
+    $('undoBtn').disabled=false;
     stains.forEach((e,k)=>e.setAttribute('aria-pressed',k===i));
     plate.use(crystal,hue);draw(tick);
     children.forEach((r,k)=>Ink.preview(offspring[k].querySelector('canvas'),sprout.grow(r,limit,seeds),limit,hue));
   });
   $('time').oninput=e=>{
     const t=e.target.valueAsNumber;
-    pause();cancelAnimationFrame(pending);
+    running=false;cancelAnimationFrame(film);cancelAnimationFrame(pending);
     pending=requestAnimationFrame(()=>draw(t));
   };
   $('run').onclick=()=>{if(running)pause();else animate(tick===crystal.max?0:tick);};
   body.onclick=e=>{
     if(e.detail===0)return;
     const a=body.getBoundingClientRect();
-    sow(((e.clientX-a.x)/a.width-.5)*limit*2.12,((e.clientY-a.y)/a.height-.5)*limit*2.12);
+    // Lifting a seed takes a tap within 12 pixels, even on a small glass.
+    sow(((e.clientX-a.x)/a.width-.5)*limit*2.12,((e.clientY-a.y)/a.height-.5)*limit*2.12,Math.max(7,12*limit*2.12/a.width));
   };
+  function aim(){
+    $('target').hidden=false;
+    $('target').style.left=50+100*mark[0]/(limit*2.12)+'%';
+    $('target').style.top=50+100*mark[1]/(limit*2.12)+'%';
+  }
+  body.onfocus=()=>{if(body.matches(':focus-visible'))aim();};
   body.onblur=()=>$('target').hidden=true;
   body.onkeydown=e=>{
-    if(e.key==='Enter'){sow(...mark);return;}
+    if(e.key==='Enter'){aim();sow(...mark);return;}
     const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]};
     if(!dirs[e.key])return;
     e.preventDefault();
     const p=mark.map((v,k)=>v+dirs[e.key][k]*(e.shiftKey?1:8));
     if(Math.hypot(...p)<limit)mark=p;
-    $('target').hidden=false;
-    $('target').style.left=50+100*mark[0]/(limit*2.12)+'%';
-    $('target').style.top=50+100*mark[1]/(limit*2.12)+'%';
+    aim();
   };
   const rows=[
     ['Straight','A single neighbour carries a straight stem or the seed sends its first shoots.'],
@@ -259,7 +273,7 @@
     $('matrix').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',Boolean((draft[i%12]>>(i/12|0))&1)));
     sprout.grow(draft,limit,seeds);
     Ink.preview($('trial'),sprout,limit,hue);
-    $('count').textContent=sprout.total.toLocaleString('en-US')+' cells';
+    $('count').textContent=sprout.total.toLocaleString('en-US')+(sprout.total===1?' cell':' cells');
     $('plant').disabled=geneString(rule)===geneString(draft);
   }
   const matrix=$('matrix');
@@ -334,9 +348,14 @@
       if(e.key.toLowerCase()==='z'){e.preventDefault();$('undoBtn').click();}
       return;
     }
-    if(e.key===' '&&!e.target.closest('a,input,button')){e.preventDefault();$('run').click();}
+    if(e.key===' '&&!e.target.closest('a,button,input:not([type=range])')){e.preventDefault();$('run').click();}
     if(/^[1-3]$/.test(e.key)) choose(+e.key-1);
   });
+  // A clicked button would keep the focus and take the next Space for itself.
+  // This runs first, so a dialog does not hand the focus back to its button either.
+  document.addEventListener('click',e=>{
+    if(e.detail&&!document.querySelector('dialog[open]'))e.target.closest('button')?.blur();
+  },true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause();});
   addEventListener('hashchange',()=>{
     const old=historyEntry();

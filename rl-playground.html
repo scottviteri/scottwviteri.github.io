@@ -45,7 +45,7 @@
         }
 
         .back-link {
-            position: fixed;
+            position: absolute;
             top: 20px;
             left: 20px;
             color: #00ff88;
@@ -92,7 +92,7 @@
 
         #gameCanvas {
             width: 100%;
-            max-width: 800px;
+            max-width: 600px;
             margin: 0 auto;
             display: block;
             border-radius: 10px;
@@ -297,9 +297,9 @@
             <div class="game-section">
                 <div class="panel-title">
                     <span class="episode-indicator"></span>
-                    Grid World Environment
+                    <span id="environmentTitle">Grid World Environment</span>
                 </div>
-                <canvas id="gameCanvas" width="800" height="600"></canvas>
+                <canvas id="gameCanvas" width="600" height="600"></canvas>
 
                 <div class="info-box">
                     <h3>How it Works</h3>
@@ -321,7 +321,7 @@
                         <option value="policygradient">Policy Gradient</option>
                     </select>
                     <div class="algorithm-description" id="algoDescription">
-                        Q-Learning: Off-policy TD control using max Q-value for action selection
+                        Q-Learning: Off-policy TD control, updates based on the best next action (max Q-value)
                     </div>
                 </div>
 
@@ -331,7 +331,6 @@
                         <option value="gridworld">Grid World</option>
                         <option value="cliffwalk">Cliff Walking</option>
                         <option value="maze">Maze Navigation</option>
-                        <option value="cartpole">Cart Pole Balance</option>
                     </select>
                 </div>
 
@@ -392,7 +391,7 @@
                 </div>
 
                 <div class="q-table">
-                    <div class="panel-title">Q-Table Visualization</div>
+                    <div class="panel-title" id="learnedTitle">Q-Table Visualization</div>
                     <div id="qTableGrid" class="q-table-grid">
                         <!-- Q-values will be displayed here -->
                     </div>
@@ -411,15 +410,45 @@
         // Environment settings
         let gridSize = 10;
         let cellSize = canvas.width / gridSize;
-        let agent = { x: 0, y: 0 };
-        let goal = { x: 8, y: 8 };
-        let obstacles = [
-            { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 5, y: 3 },
-            { x: 6, y: 6 }, { x: 7, y: 6 }
-        ];
+        const environments = {
+            gridworld: {
+                start: { x: 0, y: 0 },
+                goal: { x: 8, y: 8 },
+                penalty: -10,
+                obstacles: [
+                    { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 5, y: 3 },
+                    { x: 6, y: 6 }, { x: 7, y: 6 }
+                ]
+            },
+            // The short way runs along the cliff, and a fall costs a lot
+            cliffwalk: {
+                start: { x: 0, y: 9 },
+                goal: { x: 9, y: 9 },
+                penalty: -100,
+                obstacles: [1, 2, 3, 4, 5, 6, 7, 8].map(x => ({ x: x, y: 9 }))
+            },
+            maze: {
+                start: { x: 0, y: 0 },
+                goal: { x: 8, y: 8 },
+                penalty: -10,
+                obstacles: [
+                    { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 },
+                    { x: 5, y: 6 }, { x: 5, y: 7 }, { x: 5, y: 8 }, { x: 5, y: 9 },
+                    { x: 7, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 }, { x: 7, y: 5 }
+                ]
+            }
+        };
+        let { start, goal, penalty, obstacles } = environments.gridworld;
+        let agent = start;
 
         // RL parameters
         let qTable = {};
+        let preferences = {}; // Policy Gradient: how much each action is favored
+        let stateValues = {}; // Policy Gradient: how good each cell is
+        let network, targetNetwork, replay, networkUpdates; // DQN
+        let nextAction = null; // SARSA: the action it has already committed to
+        let episodeSteps = 0; // 0 between episodes
+        let episodeReward = 0;
         let episodeCount = 0;
         let totalReward = 0;
         let rewardHistory = [];
@@ -429,30 +458,53 @@
 
         // Algorithm descriptions
         const algorithmDescriptions = {
-            'qlearning': 'Q-Learning: Off-policy TD control using max Q-value for action selection',
+            'qlearning': 'Q-Learning: Off-policy TD control, updates based on the best next action (max Q-value)',
             'sarsa': 'SARSA: On-policy TD control, updates based on actual next action',
             'dqn': 'Deep Q-Network: Uses neural network to approximate Q-values',
-            'policygradient': 'Policy Gradient: Directly optimizes policy using gradient ascent'
+            'policygradient': 'Policy Gradient: Directly optimizes policy using gradient ascent, guided by learned cell values (actor-critic)'
         };
 
-        // Initialize Q-table
-        function initQTable() {
+        // Titles of the panel that shows what was learned
+        const learnedTitles = {
+            'qlearning': 'Q-Table Visualization',
+            'sarsa': 'Q-Table Visualization',
+            'dqn': 'Q-Network Visualization',
+            'policygradient': 'Policy Visualization'
+        };
+
+        // Current value of a slider
+        function setting(id) {
+            return parseFloat(document.getElementById(id).value);
+        }
+
+        // Forget everything learned
+        function initLearning() {
             qTable = {};
+            preferences = {};
+            stateValues = {};
+            network = { hidden: {}, output: {} };
+            for (const action of ['up', 'down', 'left', 'right']) {
+                network.output[action] = new Array(64).fill(0);
+            }
             for (let x = 0; x < gridSize; x++) {
                 for (let y = 0; y < gridSize; y++) {
                     const state = `${x},${y}`;
-                    qTable[state] = {
-                        up: 0,
-                        down: 0,
-                        left: 0,
-                        right: 0
-                    };
+                    qTable[state] = { up: 0, down: 0, left: 0, right: 0 };
+                    preferences[state] = { up: 0, down: 0, left: 0, right: 0 };
+                    stateValues[state] = 0;
+                    // Random weights from a normal distribution
+                    network.hidden[state] = Array.from({ length: 64 }, () =>
+                        Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
                 }
             }
+            targetNetwork = structuredClone(network);
+            replay = [];
+            networkUpdates = 0;
         }
 
         // Get valid actions
-        function getValidActions(x, y) {
+        function getValidActions(state) {
+            const [x, y] = state.split(',').map(Number);
             const actions = [];
             if (y > 0) actions.push('up');
             if (y < gridSize - 1) actions.push('down');
@@ -461,25 +513,62 @@
             return actions;
         }
 
+        // Q-network: one input per cell, 64 tanh units, one output per action.
+        // Outputs start at 10, a little too high, so that untried actions look worth trying.
+        function networkValues(net, state) {
+            const hidden = net.hidden[state].map(w => Math.tanh(w));
+            const values = {};
+            for (const action in net.output) {
+                values[action] = 20 * net.output[action].reduce((sum, w, i) => sum + w * hidden[i], 0.5);
+            }
+            return values;
+        }
+
+        // Policy Gradient: probability of each action (softmax of the preferences)
+        function getPolicy(state) {
+            const actions = getValidActions(state);
+            const highest = Math.max(...actions.map(a => preferences[state][a]));
+            const weights = actions.map(a => Math.exp(preferences[state][a] - highest));
+            const sum = weights.reduce((a, b) => a + b);
+            return Object.fromEntries(actions.map((a, i) => [a, weights[i] / sum]));
+        }
+
+        // Epsilon mixes the actor's policy with uniform random play.
+        function actionProbability(policy, action, epsilon) {
+            return (1 - epsilon) * policy[action] + epsilon / Object.keys(policy).length;
+        }
+
+        // What the selected algorithm has learned about the actions in a state
+        function getActionValues(state) {
+            switch (document.getElementById('algorithm').value) {
+                case 'dqn': return networkValues(network, state);
+                case 'policygradient': {
+                    const policy = getPolicy(state);
+                    const epsilon = setting('epsilon');
+                    return Object.fromEntries(Object.keys(policy).map(a => [a, actionProbability(policy, a, epsilon)]));
+                }
+                default: return qTable[state];
+            }
+        }
+
+        function getBestAction(state, values) {
+            return getValidActions(state).reduce((best, a) => values[a] > values[best] ? a : best);
+        }
+
         // Choose action using epsilon-greedy
-        function chooseAction(state, epsilon) {
-            const validActions = getValidActions(agent.x, agent.y);
-            
-            if (Math.random() < epsilon) {
-                // Exploration: random action
+        function chooseAction(state) {
+            const values = getActionValues(state);
+
+            if (document.getElementById('algorithm').value === 'policygradient') {
+                // The shown probabilities already include exploration.
+                let draw = Math.random();
+                return Object.keys(values).find(a => (draw -= values[a]) < 0) || getBestAction(state, values);
+            } else if (Math.random() < setting('epsilon')) {
+                const validActions = getValidActions(state);
                 return validActions[Math.floor(Math.random() * validActions.length)];
             } else {
                 // Exploitation: best action
-                let bestAction = validActions[0];
-                let bestValue = qTable[state][bestAction];
-                
-                for (const action of validActions) {
-                    if (qTable[state][action] > bestValue) {
-                        bestValue = qTable[state][action];
-                        bestAction = action;
-                    }
-                }
-                return bestAction;
+                return getBestAction(state, values);
             }
         }
 
@@ -498,7 +587,7 @@
             const hitObstacle = obstacles.some(obs => obs.x === newPos.x && obs.y === newPos.y);
             
             if (hitObstacle) {
-                return { reward: -10, done: true, newState: `${newPos.x},${newPos.y}` };
+                return { reward: penalty, done: true, newState: `${newPos.x},${newPos.y}` };
             }
             
             agent = newPos;
@@ -512,60 +601,93 @@
             return { reward: -1, done: false, newState: `${agent.x},${agent.y}` };
         }
 
-        // Q-Learning update
-        function qLearningUpdate(state, action, reward, newState, done) {
-            const alpha = parseFloat(document.getElementById('learningRate').value);
-            const gamma = parseFloat(document.getElementById('discount').value);
-            
-            const currentQ = qTable[state][action];
-            let maxNextQ = 0;
-            
-            if (!done) {
-                const validActions = getValidActions(
-                    parseInt(newState.split(',')[0]),
-                    parseInt(newState.split(',')[1])
-                );
-                maxNextQ = Math.max(...validActions.map(a => qTable[newState][a]));
-            }
-            
-            // Q-learning update formula
-            qTable[state][action] = currentQ + alpha * (reward + gamma * maxNextQ - currentQ);
+        // Move a Q-value toward its target
+        function updateQ(state, action, target) {
+            qTable[state][action] += setting('learningRate') * (target - qTable[state][action]);
         }
 
-        // Run one episode
-        function runEpisode() {
-            agent = { x: 0, y: 0 };
-            let episodeReward = 0;
-            let steps = 0;
-            const maxSteps = 100;
-            
-            while (steps < maxSteps) {
-                const state = `${agent.x},${agent.y}`;
-                const epsilon = parseFloat(document.getElementById('epsilon').value);
-                const action = chooseAction(state, epsilon);
-                const result = executeAction(action);
+        // Learning rules: each one learns from a single step
+        const learn = {
+            qlearning(state, action, reward, newState, done) {
+                const next = done ? 0 : qTable[newState][getBestAction(newState, qTable[newState])];
+                updateQ(state, action, reward + setting('discount') * next);
+            },
+
+            sarsa(state, action, reward, newState, done) {
+                nextAction = done ? null : chooseAction(newState);
+                const next = done ? 0 : qTable[newState][nextAction];
+                updateQ(state, action, reward + setting('discount') * next);
+            },
+
+            // Learns from the newest step and 15 remembered ones. The next action is picked
+            // by the network and valued by an older copy of it, which keeps learning stable.
+            dqn(state, action, reward, newState, done) {
+                replay.push({ state, action, reward, newState, done });
+                if (replay.length > 5000) replay.shift();
                 
-                episodeReward += result.reward;
-                
-                if (document.getElementById('algorithm').value === 'qlearning') {
-                    qLearningUpdate(state, action, result.reward, result.newState, result.done);
+                for (let i = 0; i < 16; i++) {
+                    const step = replay[i === 0 ? replay.length - 1 : Math.floor(Math.random() * replay.length)];
+                    let target = step.reward;
+                    if (!step.done) {
+                        const best = getBestAction(step.newState, networkValues(network, step.newState));
+                        target += setting('discount') * networkValues(targetNetwork, step.newState)[best];
+                    }
+
+                    const error = (target - networkValues(network, step.state)[step.action]) / 20;
+                    const rate = 0.05 * setting('learningRate') * Math.max(-1, Math.min(1, error));
+                    const hidden = network.hidden[step.state];
+                    const output = network.output[step.action];
+                    for (let j = 0; j < hidden.length; j++) {
+                        const unit = Math.tanh(hidden[j]);
+                        hidden[j] += rate * output[j] * (1 - unit * unit);
+                        output[j] += rate * unit;
+                    }
                 }
                 
-                steps++;
-                
-                if (result.done) {
-                    if (result.reward > 0) successCount++;
-                    break;
+                if (++networkUpdates % 50 === 0) targetNetwork = structuredClone(network);
+            },
+
+            // One-step actor-critic: actions that turn out better than the cell's value become more likely
+            policygradient(state, action, reward, newState, done) {
+                const policy = getPolicy(state);
+                const next = done ? 0 : stateValues[newState];
+                const step = setting('learningRate') * (reward + setting('discount') * next - stateValues[state]);
+                stateValues[state] += step;
+                // Differentiate the log of the probability actually sampled.
+                // At epsilon = 1 only the critic can learn from the move.
+                const epsilon = setting('epsilon');
+                const probability = actionProbability(policy, action, epsilon);
+                const share = probability ? (1 - epsilon) * policy[action] / probability : 0;
+                for (const a in policy) {
+                    preferences[state][a] += step * share * ((a === action ? 1 : 0) - policy[a]);
                 }
             }
+        };
+
+        // Run one step of an episode, starting a new episode if none is under way
+        function runStep() {
+            if (episodeSteps === 0) {
+                agent = start;
+                episodeReward = 0;
+                nextAction = null;
+            }
+
+            const state = `${agent.x},${agent.y}`;
+            const action = nextAction || chooseAction(state);
+            const result = executeAction(action);
+            learn[document.getElementById('algorithm').value](state, action, result.reward, result.newState, result.done);
+
+            episodeReward += result.reward;
+            episodeSteps++;
+            if (!result.done && episodeSteps < 100) return;
             
+            episodeSteps = 0;
+            if (result.reward > 0) successCount++;
             episodeCount++;
             totalReward += episodeReward;
             rewardHistory.push(episodeReward);
             if (rewardHistory.length > 100) rewardHistory.shift();
-            
             updateStats();
-            updateVisualization();
         }
 
         // Draw environment
@@ -590,12 +712,13 @@
                 ctx.stroke();
             }
             
-            // Draw Q-values as background colors
+            // Draw learned values as background colors
+            const algorithm = document.getElementById('algorithm').value;
             for (let x = 0; x < gridSize; x++) {
                 for (let y = 0; y < gridSize; y++) {
                     const state = `${x},${y}`;
-                    const values = Object.values(qTable[state] || {});
-                    const maxQ = Math.max(...values, 0);
+                    const values = getActionValues(state);
+                    const maxQ = algorithm === 'policygradient' ? stateValues[state] : values[getBestAction(state, values)];
                     
                     if (maxQ > 0) {
                         const intensity = Math.min(maxQ / 50, 1);
@@ -629,8 +752,17 @@
 
         // Draw reward chart
         function drawRewardChart() {
+            const width = chartCanvas.clientWidth;
+            const height = chartCanvas.clientHeight;
+            const scale = window.devicePixelRatio || 1;
+            if (chartCanvas.width !== Math.round(width * scale) || chartCanvas.height !== Math.round(height * scale)) {
+                chartCanvas.width = Math.round(width * scale);
+                chartCanvas.height = Math.round(height * scale);
+            }
+            chartCtx.setTransform(scale, 0, 0, scale, 0, 0);
+            chartCtx.clearRect(0, 0, width, height);
             chartCtx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-            chartCtx.fillRect(0, 0, chartCanvas.width, chartCanvas.height);
+            chartCtx.fillRect(0, 0, width, height);
             
             if (rewardHistory.length < 2) return;
             
@@ -643,8 +775,8 @@
             chartCtx.beginPath();
             
             rewardHistory.forEach((reward, i) => {
-                const x = (i / (rewardHistory.length - 1)) * chartCanvas.width;
-                const y = chartCanvas.height - ((reward - minReward) / range) * chartCanvas.height;
+                const x = (i / (rewardHistory.length - 1)) * width;
+                const y = height - ((reward - minReward) / range) * height;
                 
                 if (i === 0) {
                     chartCtx.moveTo(x, y);
@@ -657,13 +789,13 @@
             
             // Draw zero line
             if (minReward < 0 && maxReward > 0) {
-                const zeroY = chartCanvas.height - ((0 - minReward) / range) * chartCanvas.height;
+                const zeroY = height - ((0 - minReward) / range) * height;
                 chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
                 chartCtx.lineWidth = 1;
                 chartCtx.setLineDash([5, 5]);
                 chartCtx.beginPath();
                 chartCtx.moveTo(0, zeroY);
-                chartCtx.lineTo(chartCanvas.width, zeroY);
+                chartCtx.lineTo(width, zeroY);
                 chartCtx.stroke();
                 chartCtx.setLineDash([]);
             }
@@ -686,20 +818,24 @@
             updateQTableDisplay();
         }
 
-        // Update Q-table display
+        // Update Q-table display: the agent's cell during an episode, the start cell between episodes
         function updateQTableDisplay() {
+            const cell = episodeSteps > 0 ? agent : start;
+            const state = `${cell.x},${cell.y}`;
+            const values = getActionValues(state);
+            const validActions = getValidActions(state);
+            const show = action => validActions.includes(action) ? values[action].toFixed(2) : '–';
+            const label = document.getElementById('algorithm').value === 'policygradient' ? 'Action probabilities' : 'Q-values';
+            const atStart = cell.x === start.x && cell.y === start.y;
+            
             const grid = document.getElementById('qTableGrid');
-            if (!qTable[`${agent.x},${agent.y}`]) return;
-            
-            const state = `${agent.x},${agent.y}`;
-            const qValues = qTable[state];
-            
             grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
             grid.innerHTML = `
-                <div class="q-cell">↑ ${qValues.up.toFixed(2)}</div>
-                <div class="q-cell">↓ ${qValues.down.toFixed(2)}</div>
-                <div class="q-cell">← ${qValues.left.toFixed(2)}</div>
-                <div class="q-cell">→ ${qValues.right.toFixed(2)}</div>
+                <div class="q-cell" style="grid-column: 1 / -1">${label} at column ${cell.x + 1}, row ${cell.y + 1}${atStart ? ' (start)' : ''}</div>
+                <div class="q-cell">↑ ${show('up')}</div>
+                <div class="q-cell">↓ ${show('down')}</div>
+                <div class="q-cell">← ${show('left')}</div>
+                <div class="q-cell">→ ${show('right')}</div>
             `;
         }
 
@@ -713,14 +849,20 @@
             
             const speed = document.getElementById('speed').value;
             const delays = {
-                'slow': 500,
+                'slow': 60,
                 'normal': 100,
                 'fast': 10,
                 'veryfast': 0
             };
             
+            // Slow shows every step, the other speeds only finished episodes
             trainingInterval = setInterval(() => {
-                runEpisode();
+                if (speed === 'slow' && episodeSteps === 0 && agent !== start) {
+                    agent = start;
+                } else {
+                    do runStep(); while (episodeSteps > 0 && speed !== 'slow');
+                }
+                updateVisualization();
             }, delays[speed]);
         }
 
@@ -737,8 +879,9 @@
             totalReward = 0;
             rewardHistory = [];
             successCount = 0;
-            agent = { x: 0, y: 0 };
-            initQTable();
+            agent = start;
+            episodeSteps = 0;
+            initLearning();
             updateStats();
             updateVisualization();
         }
@@ -750,6 +893,7 @@
 
         document.getElementById('epsilon').addEventListener('input', (e) => {
             document.getElementById('epsilonValue').textContent = parseFloat(e.target.value).toFixed(2);
+            if (document.getElementById('algorithm').value === 'policygradient') updateQTableDisplay();
         });
 
         document.getElementById('discount').addEventListener('input', (e) => {
@@ -758,41 +902,33 @@
 
         document.getElementById('algorithm').addEventListener('change', (e) => {
             document.getElementById('algoDescription').textContent = algorithmDescriptions[e.target.value];
+            document.getElementById('learnedTitle').textContent = learnedTitles[e.target.value];
+            resetEnvironment();
         });
 
         document.getElementById('environment').addEventListener('change', (e) => {
-            // Reset and update environment based on selection
+            ({ start, goal, penalty, obstacles } = environments[e.target.value]);
+            document.getElementById('environmentTitle').textContent = e.target.selectedOptions[0].text + ' Environment';
             resetEnvironment();
-            
-            // Different environments would have different configurations
-            switch(e.target.value) {
-                case 'cliffwalk':
-                    obstacles = [];
-                    for (let x = 1; x < 9; x++) {
-                        obstacles.push({ x: x, y: 9 });
-                    }
-                    goal = { x: 9, y: 9 };
-                    break;
-                case 'maze':
-                    // Create maze-like obstacles
-                    obstacles = [
-                        { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 },
-                        { x: 5, y: 6 }, { x: 5, y: 7 }, { x: 5, y: 8 }, { x: 5, y: 9 },
-                        { x: 7, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 }, { x: 7, y: 5 }
-                    ];
-                    break;
-                default:
-                    obstacles = [
-                        { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 5, y: 3 },
-                        { x: 6, y: 6 }, { x: 7, y: 6 }
-                    ];
-            }
-            
-            updateVisualization();
+        });
+
+        document.getElementById('speed').addEventListener('change', () => {
+            if (!isTraining) return;
+            pauseTraining();
+            startTraining();
+        });
+
+        window.addEventListener('resize', drawRewardChart);
+
+        // Browsers may put back earlier choices after a reload or Back, so catch up with them
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) return;
+            for (const id of ['algorithm', 'environment']) document.getElementById(id).dispatchEvent(new Event('change'));
+            for (const id of ['learningRate', 'epsilon', 'discount']) document.getElementById(id).dispatchEvent(new Event('input'));
         });
 
         // Initialize
-        initQTable();
+        initLearning();
         updateVisualization();
     </script>
 </body>

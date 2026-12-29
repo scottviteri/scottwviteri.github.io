@@ -49,6 +49,7 @@ node _studio/murmur.cjs
 node _studio/sky.cjs
 node _studio/sky-harmony.cjs
 node _studio/sky-scale.cjs
+node _studio/sky-timing.cjs
 node _studio/sky-memory.cjs
 node _studio/sky-model/check.cjs sky/weights.json _studio/sky-model/reference.json
 ```
@@ -70,6 +71,19 @@ node _studio/undertow-browser.cjs --full
 ```
 
 To test a published copy, use `ELSEWHERE_BASE=https://scottwviteri.com/ node _studio/browser.cjs`. Pass one or more of `portal`, `extension`, `tour`, `orrery`, `aftergrowth`, `umbra`, `murmur`, `hotel`, and `sky` to run a subset. The other two browser checks use isolated local copies. The suite exercises the phone layout with touch emulation. The extension check appends six temporary entries in the test browser and confirms that returning to the last one keeps its tab visible. For the two-window effect, also try moving the moonlight window from one side of daylight to the other.
+
+The files in `regressions/` cover one page each, including the earlier experiments, and check behavior that once broke. They need the same local server. Set `ENGINE` to `webkit` or `firefox` to use another browser. Checks that a browser cannot perform are skipped.
+
+```sh
+(
+  set -e
+  for page in _studio/regressions/*.cjs; do
+    [ "$page" = _studio/regressions/lib.cjs ] || node "$page"
+  done
+)
+```
+
+Run one check by name with `node _studio/regressions/umbra.cjs scrollbar`. The Sky interaction checks use a deterministic stand-in for MusicAr-L. Run `node _studio/sky-long.cjs` to exercise the actual model and its download cache.
 
 ## Materials
 

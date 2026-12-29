@@ -10,6 +10,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const phone = matchMedia('screen and (any-pointer: coarse) and (orientation: landscape) ' +
     'and (min-width: 480px) and (max-height: 520px)');
+  const fine = matchMedia('(any-pointer: fine)');
   const fingers = new Map();
   const maxVoices = 12;
   const thumbKeys = [];
@@ -48,10 +49,16 @@
   function flag(el, property, value) {
     if (el[property] !== Boolean(value)) el[property] = Boolean(value);
   }
+  // A finished reply lingers in strokes while it fades from the painting.
+  // An open cue isn't about to play anything either.
+  function sounding() {
+    return strokes.some(s => !s.answer) || partner || player.pending('invite') ||
+      (handoff && (!handoff.manual || handoff.passed));
+  }
   function controls(now) {
     const rolling = loop && loop.origin !== null;
     const pos = loop && loop.position(now);
-    const playing = Boolean(rolling || strokes.length || handoff || player.pending('invite'));
+    const playing = Boolean(rolling || sounding());
     const firstPass = rolling && pos.pass === 0;
     const ready = loop && !rolling;
     flag($('play'), 'disabled', !playing && (!memory.length || loop));
@@ -61,9 +68,7 @@
     if ($('play').title !== title) $('play').title = title;
     pressed($('loop'), Boolean(loop));
     pressed($('dive'), diving);
-    flag($('scale'), 'disabled', writing());
-    flag($('duet'), 'disabled', writing());
-    flag($('engine'), 'disabled', writing());
+    for (const id of ['scale', 'duet', 'engine', 'turn', 'dive']) flag($(id), 'disabled', writing());
     text($('dive').querySelector('span'), diving ? 'Return' : 'Dive');
     if ($('partners').open) flag($('invite'), 'disabled', !canInvite());
     flag($('band'), 'hidden', !loop);
@@ -96,24 +101,25 @@
       $('wait-ring').setAttribute('stroke-dashoffset', reduced.matches || handoff.manual ?
         '0' : String(Math.round(100 * (1 - Math.max(0,remaining)))));
     }
+    const typing = fine.matches && !$('keyboard').hidden && [...fingers.values()].some(p => p.stroke && p.keyboard);
     const hint = diving ? 'Slide to explore. Tap to return.' :
       ready ? 'First note starts the loop' :
       rolling && pos.pass < 0 ? 'Count in · ' + (-pos.beat) :
       firstPass ? 'Recording' : layer ? 'Layering' :
       partner && now >= partner.start ? name + (asking ? ' leads' : ' answers') :
-      listening ? (handoff.manual && !handoff.passed ? 'Your turn' : 'Listening…') :
+      listening || (partner && !loop) ? (handoff?.manual && !handoff.passed ? 'Your turn' : 'Listening…') :
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
       keys.midi && !$('keyboard').hidden ? (yourTurn ? 'Your turn' : 'C4 is middle C · Green dots mark ' + SkyMusic.scale.names[0]) :
-      writing() ? (!$('keyboard').hidden ? 'Left Shift ↓ octave · Right Shift ↑ octave' : 'Hold to sustain. Slide to bend.') :
+      writing() ? (typing ? 'Left Shift ↓ octave · Right Shift ↑ octave' : 'Hold to sustain. Slide to bend.') :
       yourTurn ? 'Your turn' :
-      !$('keyboard').hidden ? 'Hold Space + 1–8 for chords' :
+      !$('keyboard').hidden ? (fine.matches ? 'Hold Space + 1–8 for chords' : 'Tap Chords, then 1–8') :
       duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
       'Tap a note. Slide up or down to bend it.';
     text($('hint'), hint);
     const accent = partner ? String(partner.voice) : '';
     if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
-    flag(score, 'hidden', !loop && (!playing || diving));
+    flag(score, 'hidden', !loop && (!(playing || strokes.length || handoff) || diving));
     if (!score.hidden) SkyGlass.score(staff, strokes, now, loop, direction(), !$('keyboard').hidden);
   }
 
@@ -278,7 +284,8 @@
         else answer(Math.max(now, handoff.at));
       }
     }
-    if (partner && partner.end <= now) {
+    // Even a one-note echo leaves time to take the turn back.
+    if (partner && partner.end <= now && !(partner.call && now < partner.start + 450)) {
       if (partner.call && !partner.call.passed) caution *= .6;
       yourTurn = duet || Number.isFinite(partner.leadAt);
       partner = null;
@@ -379,6 +386,12 @@
     onFrame();
   }
 
+  function letGo(keepHeld) {
+    for (const p of fingers.values()) endNote(p, performance.now());
+    fingers.clear();
+    keys.clear(keepHeld);
+  }
+
   function toggleLoop() {
     const opening = !loop;
     stop();
@@ -390,7 +403,7 @@
   }
 
   function replay() {
-    if (strokes.length || handoff || loop || player.pending('invite')) {
+    if (loop || sounding()) {
       stop();
       recorder.finish();
       return;
@@ -431,7 +444,9 @@
   }
 
   function testSound(media = music.media) {
-    if (music.capturing || writing()) return;
+    if (music.capturing) return;
+    // Fresh output starts from silence. A sustained chord can't carry over.
+    if (writing()) letGo(true);
     sound = true;
     soundLabel();
     try {
@@ -472,7 +487,8 @@
       if (now < partner.start) exchanges--;
       caution = Math.max(caution, Math.min(3900, now - call.release + (call.grid?.beat ?? 540)));
     }
-    if (!loop && !writing() && !handoff && !reclaim && now >= soloUntil) {
+    // Forget can empty the phrase underneath a chord that is still sounding.
+    if (!loop && (!memory.length || (!writing() && !handoff && !reclaim && now >= soloUntil))) {
       phraseStart = now;
       memory = [];
     }
@@ -515,18 +531,23 @@
       s.audio?.cancel();
       memory = memory.filter(entry => entry.line !== s.line);
       replies = replies.filter(entry => entry.line !== s.line);
-      if (p.entry) loop.entries.splice(loop.entries.indexOf(p.entry),1);
+      if (p.entry) {
+        loop.entries.splice(loop.entries.indexOf(p.entry),1);
+        // With nothing left, wait for a first note again.
+        if (!loop.entries.length && !loop.counted) loop = newLoop();
+      }
       strokes = strokes.filter(stroke => stroke !== s);
     } else {
       s.audio?.release();
       if (p.entry && p.keyboard) {
         // Keep one bounded copy on the original grid, starting at the
         // first occurrence after release. Preserve the real live duration.
-        p.entry.next = Math.floor((now - loop.origin - p.entry.offset) / loop.period) + 1;
+        p.entry.next = Math.max(1, Math.floor((now - loop.origin - p.entry.offset) / loop.period) + 1);
         p.entry.line = {...s.line, duration: Math.min(s.line.duration, loop.period - 150)};
       }
       player.heard(s.line,s.start);
     }
+    if (guide.open && !writing()) describeSound();
     if (!loop && !writing() && memory.length) {
       if (duet && !cancelled) listen(now);
       else soloUntil = now + 1100;
@@ -540,7 +561,9 @@
   }
 
   function down(e) {
-    if (e.button !== 0 || fingers.size >= maxVoices) return;
+    if (e.button !== 0) return;
+    keys.room(1);
+    if (fingers.size >= maxVoices) return;
     const p = {...point(e), dive: diving};
     fingers.set(e.pointerId, p);
     garden.setPointerCapture(e.pointerId);
@@ -552,6 +575,7 @@
     if (!p) return;
     const {x, y} = point(e);
     if (p.dive) {
+      if (!diving) return;
       if (p.depth === undefined) {
         if (Math.abs(y - p.y) < 9) return;
         p.depth = zoom;
@@ -584,7 +608,9 @@
   }
 
   function keyNote(key, value, side = -1, onset, strength, source, wheels) {
-    if (fingers.has(key) || fingers.size >= maxVoices || diving) return;
+    if (fingers.has(key) || diving) return;
+    keys.room(1);
+    if (fingers.size >= maxVoices) return;
     const keyboard = typeof key === 'symbol';
     const pitch = keyboard ? SkyPiano.degree(value, SkyMusic.scale) : value;
     const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15,
@@ -677,7 +703,9 @@
     player.prepare('invite', loop ? replies : memory, {
       loop,
       callback(notes) {
-        invite(performance.now()+20, loop ? loop.entries : memory, notes);
+        let at = performance.now() + 20;
+        if (loop) at = loop.origin + Math.ceil((at - loop.origin) / loop.beat) * loop.beat;
+        invite(at, loop ? loop.entries : memory, notes);
         onFrame();
       }
     });
@@ -750,8 +778,17 @@
       describeOpener();
       dialog.showModal();
       dialog.scrollTop = 0;
+      // WebKit scrolls down to the focused button a moment later.
+      setTimeout(() => dialog.scrollTop = 0);
     };
-    dialog.onchange = describeOpener;
+    dialog.onchange = e => {
+      describeOpener();
+      // Apply the choice to a reply that hasn't started.
+      if (e.target.name !== 'opener' && handoff && !handoff.passed) {
+        listen(performance.now());
+        onFrame();
+      }
+    };
     $('cancel-duet').onclick = () => dialog.close();
     $('solo').onclick = () => setDuet(false);
     $('start-duet').onclick = () => setDuet(true);
@@ -762,8 +799,12 @@
   }
 
   function keydown(e) {
+    // A key held since before a dialog opened must not press its button.
+    if (e.repeat && (e.key === ' ' || e.key === 'Enter') && e.target.closest('button')) e.preventDefault();
+    // Ask what has focus now. A menu may have just let go for this key.
+    // Shift does nothing in a menu, so it can lead into the next note.
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('dialog[open]') ||
-        e.target.closest('select,audio,input,textarea,[contenteditable]')) return;
+        (e.key !== 'Shift' && document.activeElement?.closest('select,audio,input,textarea,[contenteditable]'))) return;
     const key = e.key.toLowerCase();
     if (key === 'enter' && handoff && !diving && !e.target.closest('button,a')) {
       e.preventDefault();
@@ -771,10 +812,7 @@
       return;
     }
     if (!diving && keys.down(e)) return;
-    if (e.repeat) {
-      if (key === ' ' || key === 'enter') e.preventDefault();
-      return;
-    }
+    if (e.repeat) return;
     if (key === 'escape') { stop(); dive(false); recorder.finish(); }
     else if (diving && (key === ' ' || key === 'enter') && (e.target === garden || !e.target.closest('button, a'))) {
       e.preventDefault();
@@ -842,11 +880,17 @@
     setupDuet();
     buildKeys();
     // Return to playing after choosing the loop settings with a mouse.
-    // Leave native arrow-key navigation intact for keyboard users.
+    // Leave native arrow-key navigation intact for keyboard users. A menu
+    // closed without a change keeps focus, so the next playing key takes it.
+    // While it is open it can also swallow the release of a held key.
     for (const select of [$('tempo'), $('beats')]) {
-      let clicked = false;
-      select.addEventListener('pointerdown', () => clicked = true);
-      select.addEventListener('keydown', () => clicked = false);
+      let clicked = false, mouse = false;
+      select.addEventListener('pointerdown', () => { clicked = mouse = true; keys.letUp(); });
+      select.addEventListener('blur', () => mouse = false);
+      select.addEventListener('keydown', e => {
+        clicked = false;
+        if (mouse && e.key.length === 1) select.blur();
+      });
       select.addEventListener('change', () => { if (clicked) select.blur(); });
     }
     $('forget').onclick = () => {
@@ -868,10 +912,17 @@
       garden.addEventListener(name, e => up(e, true));
     }
     garden.addEventListener('contextmenu', e => e.preventDefault());
+    // Enter passes the turn after a click too. Drop the clicked button's
+    // focus before it can open a dialog, which would hand the focus back.
+    document.addEventListener('click', e => {
+      if (e.detail) e.target.closest(':is(header, main, footer, #band, #keyboard) button')?.blur();
+    }, true);
     // A tablet may grant audio on the native touchend or click but not
     // the initial pointerdown. Retry the same context without a new note.
     for (const el of [garden, $('thumbs'), $('keyboard')]) {
       for (const event of ['touchend', 'click']) el.addEventListener(event, () => wake(true), {passive: true});
+      // Selected text must not be dragged away in the middle of a slide.
+      el.addEventListener('dragstart', e => e.preventDefault());
     }
     // Assistive technologies may activate the button without pointer events.
     garden.addEventListener('click', e => {
@@ -912,24 +963,23 @@
       guide.scrollTop = 0;
     };
     $('dismiss').onclick = () => guide.close();
+    // Close on a press outside, but not when selecting text ends out there.
     for (const dialog of [guide,$('partners'),$('tuning'),$('midi-settings')]) {
-      dialog.addEventListener('click', e => {
+      const outside = e => {
         const r = dialog.getBoundingClientRect();
-        if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right ||
-            e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
-      });
+        return e.target === dialog && (e.clientX < r.left || e.clientX > r.right ||
+            e.clientY < r.top || e.clientY > r.bottom);
+      };
+      let began = false;
+      dialog.addEventListener('pointerdown', e => began = outside(e));
+      dialog.addEventListener('click', e => { if (began && outside(e)) dialog.close(); });
     }
     document.addEventListener('keydown', keydown);
     document.addEventListener('keyup', keys.up);
     window.addEventListener('resize', resize);
     phone.addEventListener('change', resize);
     new ResizeObserver(resize).observe(garden);
-    window.addEventListener('blur', () => {
-      midi.clear();
-      for (const p of fingers.values()) endNote(p, performance.now());
-      fingers.clear();
-      keys.clear();
-    });
+    window.addEventListener('blur', () => { midi.clear(); letGo(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         cancelAnimationFrame(frame);

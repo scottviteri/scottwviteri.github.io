@@ -21,7 +21,7 @@
   let paths=M.paths(0), ordered=paths.slice().sort((a,b)=>b.d-a.d);
   let selected=null, hovered=null, turning=null, onChart=false, plotted=[];
   let running=false, flash=-1, flashStart=0, clockRunning=false, finalMessage=false;
-  let last=0, hudScale=1, widthOfRuler=0, draggingRail=false, wheelTimer=0;
+  let last=0, hudScale=1, draggingRail=false, wheelTimer=0, picked=-1e4;
   let drawingTop=0, drawingBottom=0, spin=0;
   // Leave type and controls at full resolution. If a device struggles
   // during motion, reduce only the moving sky and refine it at rest.
@@ -62,9 +62,10 @@
     if (!Audio) $('sound').hidden=true;
     function silence() {
       if (!source) return;
-      const old=source;
-      old.gain.gain.linearRampToValueAtTime(0,audio.currentTime+.035);
-      old.sound.stop(audio.currentTime+.04);
+      // A fade-out during the fade-in would be overridden, so wait for its end.
+      const old=source, from=Math.max(audio.currentTime,old.full);
+      old.gain.gain.setTargetAtTime(0,from,.008);
+      old.sound.stop(from+.05);
       source=null;
     }
     function compose() {
@@ -100,10 +101,11 @@
       if (!buffer) compose();
       const s=audio.createBufferSource(), gain=audio.createGain();
       s.buffer=buffer; s.connect(gain); gain.connect(audio.destination);
+      const full=audio.currentTime+.032;
       gain.gain.setValueAtTime(0,audio.currentTime);
-      gain.gain.linearRampToValueAtTime(.88,audio.currentTime+.032);
+      gain.gain.linearRampToValueAtTime(.88,full);
       s.start(0,Math.min(flash,M.duration));
-      source={sound:s,gain};
+      source={sound:s,gain,full};
     }
     async function toggle() {
       try {
@@ -116,6 +118,11 @@
         $('sound').title=label+' (M)';
         pressed($('sound'),enabled);
         icon($('sound'),enabled?'sound-on':'sound-off');
+        if (enabled && clockRunning) {
+          // Compose first, then join the flash where it is now.
+          if (!buffer) compose();
+          flash=(performance.now()-flashStart)/1000;
+        }
         sound();
         if (enabled && !clockRunning) {
           // A short, quiet tuning note confirms the gesture.
@@ -145,15 +152,17 @@
     frame.cy=h*(h>w*1.1?.485:.50);
     frame.f=.78*Math.min(h,w*1.02)*zoom;
   }
+  function fit(canvas,g,w,h) {
+    w=Math.round(w*hudScale);h=Math.round(h*hudScale);
+    // Setting the size clears a canvas even when the size is the same.
+    if (canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h;}
+    g.setTransform(hudScale,0,0,hudScale,0,0);
+  }
   function layout() {
     frame.w=glass.clientWidth; frame.h=glass.clientHeight;
     if (!frame.w||!frame.h) return;
     hudScale=Math.min(window.devicePixelRatio||1,2.5);
-    glass.width=Math.round(frame.w*hudScale);glass.height=Math.round(frame.h*hudScale);
-    hud.setTransform(hudScale,0,0,hudScale,0,0);
-    widthOfRuler=ruler.clientWidth;
-    ruler.width=Math.round(widthOfRuler*hudScale);ruler.height=Math.round(ruler.clientHeight*hudScale);
-    ticks.setTransform(hudScale,0,0,hudScale,0,0);
+    fit(glass,hud,frame.w,frame.h);
     drawingTop=document.querySelector('nav').getBoundingClientRect().bottom+3;
     drawingBottom=$('deck').getBoundingClientRect().top-7;
     setLens();request();
@@ -172,7 +181,7 @@
     score.invalidate();request();
   }
   function setZoom(z) {
-    frame.zoom=M.clamp(z,.57,2.35);setLens();request();
+    frame.zoom=M.clamp(z,.57,2.35);hovered=null;setLens();request();
   }
   function setButtons() {
     const pulse=flash>=0, active=pulse?clockRunning:running;
@@ -206,7 +215,7 @@
   function startClock() {
     clockRunning=true;
     if (flash>=M.duration) flash=0;
-    score.sound();
+    score.invalidate();score.sound();
     flashStart=performance.now()-flash*1000;
     request();
   }
@@ -263,6 +272,7 @@
     onChart=v;hovered=null;turning=null;plotted=[];
     room.focus=null;
     glass.style.cursor='';
+    if (!onChart && room.active && selected===null) selected=ordered[0].i;
     if (!onChart && !room.active && selected!==null) frame.look=aimAt(paths[selected].dir);
     setButtons();request();
   }
@@ -303,7 +313,8 @@
     return pick;
   }
   function centerPath() {
-    return selected??hit(frame.cx,frame.cy)??paths.reduce((a,b)=>a.view[2]>b.view[2]?a:b).i;
+    if (!paths[0].view) M.project(frame,paths);
+    return selected??(onChart?null:hit(frame.cx,frame.cy))??paths.reduce((a,b)=>a.view[2]>b.view[2]?a:b).i;
   }
   function reverse() {select(paths[centerPath()].other);}
   function nextPath(dir) {
@@ -357,7 +368,9 @@
       $('measure').textContent=value;
       rail.setAttribute('aria-valuetext',value);
     }
-    chart.ruler(ticks,widthOfRuler,ruler.clientHeight,paths,frame.phase,Math.min(flash,M.duration));
+    const w=ruler.clientWidth,h=ruler.clientHeight;
+    fit(ruler,ticks,w,h);
+    chart.ruler(ticks,w,h,paths,frame.phase,Math.min(flash,M.duration));
   }
   function paint(now) {
     queued=0;
@@ -431,6 +444,7 @@
         glass.style.cursor=roomMark(x,y)!==null?'pointer':'';
         return;
       }
+      if (turning) return;
       const i=hit(x,y);
       glass.style.cursor=i==null?'':'pointer';
       if (hovered!==i) {hovered=i;request(false);}
@@ -451,13 +465,14 @@
   function release(e) {
     const p=pointers.get(e.pointerId);
     pointers.delete(e.pointerId);
-    if (p && !p.moved && e.type==='pointerup') {
+    // The second press of a double-click must not undo the choice.
+    if (p && !p.moved && e.type==='pointerup' && e.timeStamp-picked>500) {
       if (room.active&&!onChart) {
         const n=roomMark(e.clientX,e.clientY);
         markFace(n);glass.style.cursor='';return;
       }
       const i=hit(e.clientX,e.clientY,e.pointerType==='touch');
-      if (i!=null) select(i);
+      if (i!=null) {picked=e.timeStamp;select(i);}
       else {hovered=selected=null;turning=null;}
     }
     glass.style.cursor='';request();
@@ -475,7 +490,8 @@
   },{passive:false});
 
   function notes() {
-    stopMotion();turning=null;held.clear();
+    stopMotion();held.clear();
+    if (turning) {frame.look=turning.to;turning=null;}
     const p=paths[centerPath()];
     const short=Math.min(p.delay,M.duration-p.delay), a=2*Math.PI*short/M.duration;
     const x=160-140*Math.sin(a),y=77+55*Math.cos(a);

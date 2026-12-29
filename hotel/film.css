@@ -38,7 +38,7 @@ figcaption{position:absolute;left:var(--edge);bottom:var(--edge);z-index:3;color
 #night{padding-left:4px;margin-bottom:6px;font-size:13px}
 .script{padding:clamp(30px,4.75svh,64px) clamp(38px,6vw,142px);display:flex;flex-direction:column;gap:clamp(22px,3svh,44px);justify-content:center;background:radial-gradient(ellipse at 22% 14%,#382a1d3d,transparent 74%)}
 .scene,.schedule{width:100%;max-width:650px;align-self:center}
-#location{color:var(--gold);display:flex;align-items:center;gap:13px}
+#location{color:var(--gold);display:flex;align-items:center;gap:13px;scroll-margin-top:8px}
 #location::before{content:"";width:28px;height:1px;background:var(--gold)}
 #room{font:400 clamp(49px,min(4.65vw,8vh),92px)/1.08 var(--display);letter-spacing:-.065em;margin:.3em 0 .33em;outline:0;text-wrap:balance}
 #prose{font-size:clamp(18px,1.38vw,26px);line-height:1.5;letter-spacing:-.005em;color:#e8dfce}

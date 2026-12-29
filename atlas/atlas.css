@@ -40,6 +40,8 @@ button {
     cursor: grab;
     touch-action: none;
     overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
     background: #090b0a;
 }
 
@@ -535,6 +537,7 @@ button {
 
 .detail-scroll {
     height: 100%;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 28px max(38px, env(safe-area-inset-bottom));
@@ -659,6 +662,7 @@ button {
     .gesture-hint {
         left: max(10px, env(safe-area-inset-left));
         bottom: max(10px, env(safe-area-inset-bottom));
+        max-width: calc(100vw - 82px);
     }
 
     .curation-panel {
@@ -708,6 +712,16 @@ button {
         width: calc(100% + 44px);
         aspect-ratio: 16 / 7;
         margin-left: -22px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .desktop-hint {
+        display: none;
+    }
+
+    .touch-hint {
+        display: inline;
     }
 }
 

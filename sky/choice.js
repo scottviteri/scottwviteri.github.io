@@ -50,7 +50,7 @@ const SkyChoice = (() => {
       worker = null;
       delete button.dataset.context;
       delete button.dataset.pending;
-      $('reading').textContent = '';
+      $('reading').textContent = $('storage-model').textContent = '';
       state('idle', 'Load MusicAr-L for a duet');
       if (dialog.open) dialog.close();
       checkCache();
@@ -95,7 +95,7 @@ const SkyChoice = (() => {
       cancel.textContent = 'Cancel loading';
       progress(0);
       try {
-        const task = (worker = new Worker('large/worker.js?v=13'));
+        const task = (worker = new Worker('large/worker.js?v=16'));
         remove.hidden = true;
         task.onmessage = ({data}) => {
           if (task !== worker) return;
@@ -145,14 +145,16 @@ const SkyChoice = (() => {
       $('storage-model').textContent = '';
       dialog.showModal();
       dialog.scrollTop = 0;
-      checkCache().then(parts => {
-        if (parts && save.checked && dialog.open && !worker)
-          load.textContent = parts === expectedParts ? (retry ? 'Retry download' : 'Load saved model') : 'Resume download';
-      });
+      // WebKit may scroll to the focused button after the dialog opens.
+      setTimeout(() => (dialog.scrollTop = 0));
+      function describeLoad() {
+        if (!dialog.open || worker) return;
+        load.textContent = !save.checked || !stored ? 'Load 269 MB' :
+          stored === expectedParts ? (retry ? 'Retry download' : 'Load saved model') : 'Resume download';
+      }
+      save.onchange = describeLoad;
+      checkCache().then(describeLoad);
     }
-    save.onchange = () => {
-      load.textContent = save.checked && stored ? 'Load model' : 'Load 269 MB';
-    };
     load.onclick = () => begin();
     hide.onclick = () => dialog.close();
     cancel.onclick = stop;

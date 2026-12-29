@@ -271,7 +271,8 @@ window.Strings = (() => {
       for (const item of this.active) {
         if (pulse!==null && item.tag!==pulse%385) continue;
         if (row!==null && row!==item.row) continue;
-        if (pulse!==null && item.when<=now) continue;
+        // Notes already sounding ring on. A pulse has only one pearl.
+        if (pulse!==null && row!==3 && item.when<=now) continue;
         if (item.when>now) item.string.stop(now);
         else {
           const g=item.gain.gain;
