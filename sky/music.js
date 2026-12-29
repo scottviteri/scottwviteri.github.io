@@ -57,7 +57,7 @@ const SkyMusic = (() => {
   const midi = d => scale.midi(d), pitch = d => scale.pitch(d), name = d => scale.name(d);
 
   function instrument(onBlocked = () => {}) {
-    let audio, bus, monitor, limiter;
+    let audio, bus, monitor, limiter, vibrato;
     let lastOnset, audioTime;
     let capturing = false, previewing = false;
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -122,7 +122,7 @@ const SkyMusic = (() => {
         stop();
         audio.onstatechange = null;
         if (audio.state !== 'closed') audio.close().catch(() => {});
-        audio = bus = monitor = limiter = null;
+        audio = bus = monitor = limiter = vibrato = null;
       }
       stale = false;
     }
@@ -281,6 +281,38 @@ const SkyMusic = (() => {
           osc.frequency.setTargetAtTime(tuning.pitch(degree) * ratio, Math.max(t + .026, at), .022);
         }
       }
+      // Detune in cents so the fundamental and all its partials move by
+      // the same interval. Share a sine wave to keep rolled chords in phase.
+      let lfo, depth, lastBend = 0, lastMod = 0;
+      function wheels({cents, mod}, at = Math.max(t, pan.context.currentTime), initial = false) {
+        if (!playing.has(handle)) return;
+        if (cents !== lastBend) {
+          for (const {osc} of partials) {
+            if (initial) osc.detune.setValueAtTime(cents, at);
+            else osc.detune.setTargetAtTime(cents, at, .004);
+          }
+          lastBend = cents;
+        }
+        if (mod === lastMod) return;
+        if (!depth) {
+          if (!vibrato) {
+            const oscillator = audio.createOscillator();
+            oscillator.frequency.value = 5.5;
+            oscillator.start();
+            vibrato = {oscillator, users: 0};
+          }
+          lfo = vibrato;
+          lfo.users++;
+          depth = audio.createGain();
+          depth.gain.value = 0;
+          lfo.oscillator.connect(depth);
+          for (const {osc} of partials) depth.connect(osc.detune);
+        }
+        const amount = mod * 45 / 127;
+        if (initial) depth.gain.setValueAtTime(amount, at);
+        else depth.gain.setTargetAtTime(amount, at, .012);
+        lastMod = mod;
+      }
       function release(at = Math.max(t + .065, pan.context.currentTime)) {
         if (!playing.has(handle)) return;
         for (const {osc, env} of partials) {
@@ -304,9 +336,24 @@ const SkyMusic = (() => {
           osc.stop(now + .05);
         }
       }
-      const handle = {bend, release, cancel};
+      const handle = {bend, wheels, release, cancel};
       playing.add(handle);
-      partials[0].osc.onended = () => playing.delete(handle);
+      partials[0].osc.onended = () => {
+        playing.delete(handle);
+        if (!lfo) return;
+        lfo.oscillator.disconnect(depth);
+        depth.disconnect();
+        if (--lfo.users === 0) {
+          lfo.oscillator.stop();
+          if (vibrato === lfo) vibrato = null;
+        }
+      };
+      if (line.wheels) {
+        for (const point of line.wheels) {
+          if (!live && point.t >= line.duration) break;
+          wheels(point, t + point.t / 1000, point.t === 0);
+        }
+      }
       if (!live) {
         for (const tone of line.tones.slice(1)) bend(tone.pitch, t + tone.t / 1000);
         release(t + line.duration / 1000);

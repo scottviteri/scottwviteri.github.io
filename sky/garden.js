@@ -459,6 +459,7 @@
       line.piano = true;
       line.source = p.source;
       line.tones[0].key = p.midi;
+      if (p.wheels) line.wheels = [{t:0, ...p.wheels}];
     }
     line.strength = strength;
     // Returning on the scheduled beat (or just after it) usually means
@@ -581,14 +582,28 @@
     }
   }
 
-  function keyNote(key, value, side = -1, onset, strength, source) {
+  function keyNote(key, value, side = -1, onset, strength, source, wheels) {
     if (fingers.has(key) || fingers.size >= maxVoices || diving) return;
     const keyboard = typeof key === 'symbol';
     const pitch = keyboard ? SkyPiano.degree(value, SkyMusic.scale) : value;
     const p = {x:side*Math.min(garden.clientWidth*.21, scene.fit*590), y:-pitch*garden.clientHeight/15,
-      keyboard, midi: value, source};
+      keyboard, midi: value, source, wheels};
     fingers.set(key,p);
     startNote(p, onset, strength);
+  }
+
+  function moveWheels(key, values, now) {
+    const stroke = fingers.get(key)?.stroke;
+    if (!stroke) return;
+    stroke.audio?.wheels(values);
+    // Keep expression separate from the note onsets used for duet timing
+    // and model history. Loop and Replay reuse this note-relative curve.
+    const curve = stroke.line.wheels ||= [];
+    const point = {t: Math.max(0, now - stroke.start), ...values};
+    // Coalesce bursts on the same 5 ms slice for playback only.
+    const last = curve.at(-1);
+    if (last && last.t > 0 && Math.floor(last.t / 5) === Math.floor(point.t / 5)) curve.pop();
+    curve.push(point);
   }
 
   function releaseKey(key, cancelled = false, at = performance.now()) {
@@ -817,7 +832,7 @@
     recorder = SkyRecorder.attach(music);
     const available = () => diving ? 0 : maxVoices - fingers.size;
     keys = SkyKeys.attach(keyNote, releaseKey, available);
-    midi = SkyMidi.attach(keyNote, releaseKey, available, wake);
+    midi = SkyMidi.attach(keyNote, releaseKey, available, wake, moveWheels);
     SkyScale.attach(music, applyScale);
     setupDuet();
     buildKeys();

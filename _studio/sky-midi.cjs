@@ -35,6 +35,14 @@ async function check(browser) {
       return access;
     }});
     window.attacks = [];
+    // Observe the actual detune values and oscillator waveform. A wheel
+    // message must change the signal without restarting the note.
+    window.oscs = [];
+    const begin = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      if (this.frequency.value !== 5.5) oscs.push(this);
+      return begin.apply(this,args);
+    };
     const start = AudioParam.prototype.exponentialRampToValueAtTime;
     AudioParam.prototype.exponentialRampToValueAtTime = function (hz, when) {
       if (hz > 1) attacks.push(Math.round(69 + 12 * Math.log2(hz/440)));
@@ -113,6 +121,7 @@ async function check(browser) {
   await lit('–');
   console.log('MIDI permission, hot-plug, velocity-zero release, pedal, channels, source changes and Stop passed.');
 
+  await wheels(p,send,lit,notes);
   await p.click('#help');
   await p.click('#forget');
   await p.click('#dismiss');
@@ -124,6 +133,7 @@ async function check(browser) {
   await p.click('#record');
   await p.waitForSelector('#record[aria-pressed=true]');
   await send([0x90,61,25],[0x90,65,80],[0x90,68,125],[0xb0,64,127]);
+  await send([0xe0,0,96],[0xb0,1,95],[0xe0,0,64],[0xb0,1,0]);
   await send([0x80,61,0],[0x80,65,0],[0x80,68,0]);
   await p.waitForTimeout(350);
   assert.equal(await p.evaluate(()=>packets.some(p=>p.input)),false);
@@ -158,11 +168,20 @@ async function check(browser) {
   await p.evaluate(()=>attacks.length=0);
   await send([0x90,46,70],[0x90,53,80]);
   await p.waitForTimeout(140);
-  await send([0x90,46,0],[0x90,53,0]);
+  await send([0xe0,0,0],[0xb0,1,60]);
+  await p.waitForTimeout(400);
+  await send([0x90,46,0],[0x90,53,0],[0xe0,0,64],[0xb0,1,0]);
   await p.waitForFunction(()=>attacks.length>=12);
   assert.deepEqual(await notes(),[46,53,46,53]);
+  await p.waitForFunction(()=>oscs.slice(-6).every(o=>o.detune.value === -200));
   await p.keyboard.press('Escape');
   await p.click('#midi');
+  await send([0xe0,0,0],[0xb0,1,127]);
+  await p.click('#midi-disconnect');
+  await p.click('#midi');
+  await state('connected');
+  assert.equal(await p.textContent('#bend-value'),'0.00 st');
+  assert.equal(await p.textContent('#mod-value'),'0%');
   await p.click('#midi-disconnect');
   await p.evaluate(()=>Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined}));
   await p.click('#help');
@@ -170,6 +189,67 @@ async function check(browser) {
   await state('unsupported');
   assert.deepEqual(errors,[]);
   console.log('MIDI pitch, dynamics, sustain timing, MusicAr-L reply, WAV and loop passed.');
+}
+async function wheels(p,send,lit,notes) {
+  await p.evaluate(()=>{oscs.length=0;attacks.length=0;});
+  await p.click('#midi');
+  // i61 channel 3. The two bytes, including the low bits, span a full
+  // fourteen-bit pitch wheel. Exercise pre-bend, a chord and the pedal.
+  await send([0xe2,127,127],[0xb2,1,64]);
+  await p.waitForFunction(()=>document.getElementById('bend-value').textContent==='+2.00 st');
+  assert.equal(await p.textContent('#mod-value'),'50%');
+  await send([0x92,61,85],[0x92,68,105],[0x91,69,110]);
+  await p.waitForFunction(()=>oscs.length===9 && oscs[0].detune.value===200);
+  await p.selectOption('#bend-range','12');
+  await p.waitForFunction(()=>oscs.slice(0,6).every(o=>o.detune.value>1199));
+  await send([0xb2,64,127],[0x82,61,0],[0xe2,64,64]);
+  await p.waitForFunction(()=>oscs.slice(0,6).every(o=>Math.abs(o.detune.value-9.376)<.01));
+  assert(await p.evaluate(()=>oscs.slice(6).every(o=>o.detune.value===0)));
+  await send([0xb2,121,0]);
+  await lit('G♯4  A4');
+  await p.waitForFunction(()=>oscs[3].detune.value<.01);
+  assert.equal(await p.textContent('#mod-value'),'0%');
+  await send([0x82,68,0],[0x81,69,0]);
+  assert.deepEqual(await notes(),[61,68,69]);
+  await p.selectOption('#bend-range','2');
+  await p.click('#midi-done');
+  await p.keyboard.press('Escape');
+
+  // Measure the first partial directly, using interpolated zero crossings
+  // so the result is independent of output sample rate and device clocks.
+  await p.evaluate(()=>{oscs.length=0;attacks.length=0;});
+  await send([0x92,69,102]);
+  await p.waitForTimeout(100);
+  await p.evaluate(()=>{
+    const first=oscs[0], meter=first.context.createAnalyser();
+    meter.fftSize=1024;
+    const wave=new Float32Array(meter.fftSize);
+    first.connect(meter);
+    window.hz=()=>{
+      meter.getFloatTimeDomainData(wave);
+      const crossings=[];
+      for(let i=1;i<wave.length;i++)if(wave[i-1]<0&&wave[i]>=0)
+        crossings.push(i-wave[i]/(wave[i]-wave[i-1]));
+      return (crossings.length-1)*first.context.sampleRate/(crossings.at(-1)-crossings[0]);
+    };
+  });
+  await p.waitForFunction(()=>Math.abs(hz()-440)<.3);
+  await send([0xe2,127,127]);
+  await p.waitForFunction(()=>Math.abs(hz()-493.88)<.4);
+  await send([0xb2,1,127]);
+  await p.waitForFunction(()=>hz()>503);
+  await p.waitForFunction(()=>hz()<484);
+  await send([0xb2,1,0],[0xe2,0,64]);
+  await p.waitForFunction(()=>Math.abs(hz()-440)<.3);
+  await send([0x82,69,0]);
+  assert.deepEqual(await notes(),[69]);
+  await p.keyboard.press('Escape');
+  await p.click('#play');
+  await p.waitForFunction(()=>oscs.length===6 && oscs[3].detune.value>195);
+  await p.waitForFunction(()=>oscs[3].detune.value<.1);
+  assert.deepEqual(await notes(),[69,69]);
+  await p.keyboard.press('Escape');
+  console.log('i61 pitch, chord, channel isolation, pedal, 440 to 494 Hz bend, vibrato and Replay passed.');
 }
 (async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,

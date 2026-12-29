@@ -8,7 +8,11 @@
 
 Choose **MIDI** in the header or **? → MIDI keyboard**. Allow browser access and check the name in the input menu. The garden listens to one port and accepts all 16 channels. An input that appears after you open the dialog also works. Press **Done** to keep playing or **Disconnect** to stop listening.
 
-The [MIDI handler](../../sky/midi.js) uses Web MIDI on HTTPS or localhost. It requests input access when you press the button. It never writes to outputs or requests system exclusive messages. Note number determines pitch, velocity controls the attack and CC64 holds released notes per channel. MIDI shares the piano’s 12 voices, key lights, session history, loop and WAV recorder. Pitch bend and other expressive controllers are currently ignored. MIDI access lasts for the current page. A browser may remember the permission.
+The [MIDI handler](../../sky/midi.js) uses Web MIDI on HTTPS or localhost. It requests input access when you press the button. It never writes to outputs or requests system exclusive messages. Note number determines pitch, velocity controls the attack and CC64 holds released notes per channel. MIDI shares the piano’s 12 voices, key lights, session history, loop and WAV recorder. MIDI access lasts for the current page. A browser may remember the permission.
+
+Pitch bend reads both data bytes of the [14-bit MIDI wheel](https://midi.org/summary-of-midi-1-0-messages). The center is 8192. The range defaults to two semitones each way and can be changed in the MIDI dialog for the current page. [Modulation (CC1)](https://midi.org/midi-1-0-control-change-messages) adds a 5.5 Hz vibrato, up to 45 cents in each direction. All partials share the same detuning and all voices use the same vibrato phase. The two meters under MIDI track the most recently moved channel.
+
+Wheel positions affect held and sustained notes on the same channel and new notes played at those settings. They persist across a transport stop until the controls move, CC121 resets the channel or the device disconnects. Loop and Replay store time offsets and actual bend amounts with each note. Changing the range later leaves recorded bends intact. Record captures the resulting sound. MusicAr-L receives the original key, velocity, duration and timing. Wheel movements do not create extra notes in the model history.
 
 Run `node _studio/sky-midi.cjs` against the local preview for a muted end-to-end test with simulated inputs, real recording and MusicAr-L inference.
 

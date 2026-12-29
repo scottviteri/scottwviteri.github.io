@@ -3,11 +3,40 @@
 const SkyMidi = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  function attach(play, release, available, wake) {
+  function attach(play, release, available, wake, moveWheels) {
     const button = $('midi'), dialog = $('midi-settings'), inputs = $('midi-input');
     const status = $('midi-status'), retry = $('midi-retry'), disconnect = $('midi-disconnect');
     const voices = new Map(), pedals = new Set();
+    const range = $('bend-range'), wheels = new Map();
     let access = null, port = null, pending = false;
+    let lastChannel = 0, displayFrame;
+    // Values are snapshots, not references to a channel's future state.
+    function expression(channel) {
+      const {bend = 0, mod = 0} = wheels.get(channel) || {};
+      return {cents: bend * Number(range.value) * 100, mod};
+    }
+    function display() {
+      displayFrame = null;
+      const {cents, mod} = expression(lastChannel);
+      const amount = Math.round(cents) / 100;
+      $('bend-value').textContent = (amount > 0 ? '+' : '') + amount.toFixed(2) + ' st';
+      $('mod-value').textContent = Math.round(mod * 100 / 127) + '%';
+      for (const el of [button, dialog]) {
+        el.style.setProperty('--bend', (wheels.get(lastChannel)?.bend || 0) * 50 + '%');
+        el.style.setProperty('--mod', mod * 100 / 127 + '%');
+      }
+    }
+    function apply(channel) {
+      const values = expression(channel), now = performance.now();
+      for (const voice of voices.values()) {
+        if (voice.channel === channel) moveWheels(voice.token, values, now);
+      }
+      // The sound follows every event. Refresh meters at most once per frame.
+      displayFrame ??= requestAnimationFrame(display);
+    }
+    range.onchange = () => {
+      for (const channel of wheels.keys()) apply(channel);
+    };
     function showNotes() {
       if (dialog.open) $('midi-notes').textContent =
         [...voices.values()].map(v => SkyPiano.name(v.key)).join('  ') || '–';
@@ -27,6 +56,18 @@ const SkyMidi = (() => {
       const [status, key, value] = event.data;
       const channel = status & 0x0f, action = status & 0xf0, id = channel * 128 + key;
       if (event.target !== port || value === undefined) return;
+      if (action === 0xe0 || (action === 0xb0 && key === 1)) {
+        const state = wheels.get(channel) || {bend:0, mod:0};
+        if (action === 0xe0) {
+          // MIDI sends the least significant seven bits first, center 8192.
+          const raw = (value << 7 | key) - 8192;
+          state.bend = raw / (raw < 0 ? 8192 : 8191);
+        } else state.mod = value;
+        wheels.set(channel, state);
+        lastChannel = channel;
+        apply(channel);
+        return;
+      }
       if (action === 0x90 && value > 0) {
         if (document.hidden || !document.hasFocus() || document.querySelector('dialog[open]:not(#midi-settings)')) return;
         finish(id);
@@ -41,7 +82,9 @@ const SkyMidi = (() => {
         if (!dialog.open && document.activeElement?.matches('button')) document.activeElement.blur();
         const token = Symbol();
         voices.set(id, {token, key, channel, down:true});
-        play(token, key, -1, performance.now(), .15 + 1.05 * value / 127);
+        const initial = expression(channel);
+        play(token, key, -1, performance.now(), .15 + 1.05 * value / 127,
+          null, initial.cents || initial.mod ? initial : null);
       } else if (action === 0x80 || action === 0x90) {
         const voice = voices.get(id);
         if (!voice) return;
@@ -55,6 +98,10 @@ const SkyMidi = (() => {
           return;
         }
         pedals.delete(channel);
+        if (key === 121) {
+          wheels.delete(channel);
+          apply(channel);
+        }
         const panic = key === 120 || key === 123;
         for (const [other, voice] of voices) {
           if (voice.channel === channel && (panic || !voice.down)) finish(other, panic);
@@ -77,6 +124,8 @@ const SkyMidi = (() => {
       if (!port) return;
       port.onmidimessage = null;
       clear();
+      wheels.clear();
+      display();
       const old = port;
       port = null;
       old.close().catch(() => {});

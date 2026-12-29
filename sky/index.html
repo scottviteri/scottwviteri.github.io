@@ -11,10 +11,10 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=13">
+  <link rel="stylesheet" href="garden.css?v=14">
   <script defer src="rain.js?v=11"></script>
   <script defer src="duet.js?v=5"></script>
-  <script defer src="music.js?v=12"></script>
+  <script defer src="music.js?v=14"></script>
   <script defer src="piano.js?v=11"></script>
   <script defer src="keys.js?v=12"></script>
   <script defer src="scale.js?v=11"></script>
@@ -25,8 +25,8 @@
   <script defer src="player.js?v=13"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=7"></script>
-  <script defer src="midi.js?v=13"></script>
-  <script defer src="garden.js?v=13"></script>
+  <script defer src="midi.js?v=14"></script>
+  <script defer src="garden.js?v=14"></script>
 </head>
 <body>
   <header>
@@ -41,6 +41,7 @@
       <button class="controls" id="midi" aria-controls="midi-settings" aria-haspopup="dialog" title="Connect a MIDI keyboard" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 21v-3h4v3"/><path stroke-width="2.4" d="M6 12h0m2-4h0m4-2h0m4 2h0m2 4h0"/></svg>
         MIDI
+        <span class="wheel-tracks" aria-hidden="true"><i></i><i></i></span>
       </button>
       <button id="keys-toggle" class="controls" aria-expanded="false" aria-controls="keyboard" title="Show or hide the keyboard" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14M12 5v14M17 5v14"/><path stroke-width="3.5" d="M7 6v6M12 6v6M17 6v6"/></svg>
@@ -177,10 +178,26 @@
     <label id="midi-devices" hidden>Input
       <select id="midi-input"></select>
     </label>
-    <p id="midi-monitor" hidden>Play a few notes to check the connection.
+    <div id="midi-monitor" hidden>
+      <label id="bend-row">Bend range
+        <select id="bend-range" autocomplete="off">
+          <option value="1">±1 semitone</option>
+          <option value="2" selected>±2 semitones</option>
+          <option value="3">±3 semitones</option>
+          <option value="5">±5 semitones</option>
+          <option value="7">±7 semitones</option>
+          <option value="12">±1 octave</option>
+        </select>
+      </label>
+      <div id="wheel-levels">
+        <span>Pitch bend <output id="bend-value" aria-live="off">0.00 st</output></span>
+        <span>Modulation <output id="mod-value" aria-live="off">0%</output></span>
+        <span class="wheel-tracks" aria-hidden="true"><i></i><i></i></span>
+      </div>
+      <p>Hold a note or chord. Bend slides the pitch up or down. Raise the modulation wheel to add vibrato.</p>
       <output id="midi-notes" aria-live="off">–</output>
-    </p>
-    <p>Play chords, vary your touch and use the sustain pedal. Your notes stay in this tab. The garden only listens to the selected input.</p>
+    </div>
+    <p>Only the selected input is active. Your notes stay in this tab.</p>
     <div class="actions">
       <button id="midi-disconnect" hidden>Disconnect</button>
       <button id="midi-retry" hidden>Try again</button>
@@ -259,7 +276,7 @@
       <p id="sound-status" role="status"></p>
     </section>
     <button id="midi-guide" aria-haspopup="dialog" aria-controls="midi-settings">MIDI keyboard</button>
-    <p>Connect your keyboard and choose <b>MIDI</b>. Allow access and check the input name. Play at any pitch, with or without the pedal. <b>Disconnect</b> stops listening.</p>
+    <p>Connect your keyboard and choose <b>MIDI</b>. Allow access and check the input name. Play at any pitch, with or without the pedal. <b>Pitch bend</b> slides up or down by two semitones by default. Set the range in MIDI. <b>Modulation</b> adds vibrato. Loop, Replay and Record keep your wheel movements. <b>Disconnect</b> stops listening.</p>
     <section id="session" aria-label="Musical memory">
       <div class="actions">
         <b id="memory-count">0 notes in memory</b>
