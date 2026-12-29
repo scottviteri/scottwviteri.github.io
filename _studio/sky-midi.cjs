@@ -66,6 +66,8 @@ async function check(browser) {
   await state('error');
   await p.click('#midi-retry');
   await state('waiting');
+  assert(await p.isVisible('#piano'));
+  assert(await p.isHidden('#midi-piano'));
   assert.deepEqual(await p.evaluate(()=>permissions[1]),{sysex:false,software:false});
   await p.evaluate(()=>plug('akm','midiplus AKM320'));
   await state('connected');
@@ -74,6 +76,13 @@ async function check(browser) {
   assert.equal(await p.textContent('#midi-notes'),'C♯4  F4  G♯4');
   await p.click('#midi-done');
   await lit('C♯4  F4  G♯4');
+  assert(await p.isHidden('#piano'));
+  assert.equal(await p.locator('#midi-piano .white:visible').count(),52);
+  assert.equal(await p.locator('#midi-piano .black:visible').count(),36);
+  const active = () => p.locator('#midi-piano .you:visible').evaluateAll(keys =>
+    keys.map(k=>Number(k.dataset.midi)));
+  assert.deepEqual(await active(),[61,65,68]);
+  assert.equal(await p.locator('#midi-piano .you.black').count(),2);
   assert.deepEqual(await notes(),[61,65,68]);
   await send([0xb0,64,127],[0x80,61,40],[0x90,65,0],[0x90,68,0]);
   await p.waitForTimeout(190);
@@ -91,13 +100,50 @@ async function check(browser) {
   await lit('C4');
   await p.keyboard.up('q');
   await lit('–');
-  await send([0x90,91,75]);
-  await p.waitForSelector('[data-extra="G6"]');
+  await send([0x90,21,75],[0x90,60,75],[0x90,72,75],[0x90,91,75],[0x90,108,75]);
+  await lit('A0  C4  C5  G6  C8');
+  assert.deepEqual(await active(),[21,60,72,91,108]);
+  for (const color of await p.locator('#midi-piano .you').evaluateAll(keys =>
+    keys.map(k=>getComputedStyle(k).backgroundColor))) assert.equal(color,'rgb(194, 154, 247)');
+  await send([0x90,0,75],[0x90,127,75]);
+  await p.waitForSelector('#midi-piano [data-midi="127"].you');
+  assert.deepEqual(await active(),[0,21,60,72,91,108,127]);
   await p.evaluate(()=>unplug('akm'));
   await state('waiting');
   await lit('–');
+  assert(await p.isVisible('#piano'));
+  assert(await p.isHidden('#midi-piano'));
+  await p.click('#keys-toggle');
   await p.evaluate(()=>{plug('akm','midiplus AKM320');plug('other','Second keyboard');});
   await state('connected');
+  assert.equal(await p.locator('#midi-piano button:visible').count(),88);
+  // A sharp straddles the seam. Clicking either key is independent of
+  // the computer octave, even with a shifted QWERTY note held.
+  const middle = await p.locator('#midi-piano [data-midi="60"]').boundingBox();
+  const sharp = await p.locator('#midi-piano [data-midi="61"]').boundingBox();
+  assert(Math.abs(sharp.x+sharp.width/2-middle.x-middle.width)<1);
+  assert(sharp.height < middle.height*.7);
+  await p.keyboard.down('ShiftRight');
+  await p.keyboard.down('q');
+  await p.mouse.move(sharp.x+sharp.width/2,sharp.y+sharp.height/2);
+  await p.mouse.down();
+  await lit('C♯4  C5');
+  assert.deepEqual(await active(),[61,72]);
+  await p.mouse.up();
+  await p.mouse.move(middle.x+middle.width/2,middle.y+middle.height*.8);
+  await p.mouse.down();
+  await lit('C4  C5');
+  await p.mouse.up();
+  await p.keyboard.up('q');
+  await p.keyboard.up('ShiftRight');
+  await lit('–');
+  assert.equal(await p.locator('#midi-piano [tabindex="0"]:visible').count(),1);
+  await p.focus('#midi-piano [tabindex="0"]');
+  await p.keyboard.press('ArrowLeft');
+  await p.keyboard.down('Enter');
+  await lit('B3');
+  await p.keyboard.up('Enter');
+  await lit('–');
   await p.click('#midi');
   await p.selectOption('#midi-input','other');
   await send([0x90,62,90]);
@@ -106,6 +152,9 @@ async function check(browser) {
   assert.equal(await p.textContent('#midi-notes'),'D♯4');
   await p.click('#midi-disconnect');
   await state('idle');
+  assert(await p.isHidden('#keyboard'), 'restore a previously hidden computer layout');
+  await p.click('#keys-toggle');
+  await p.waitForSelector('#piano:visible');
   await lit('–');
   await p.click('#midi');
   await state('connected');
@@ -150,7 +199,9 @@ async function check(browser) {
   assert.equal(input.listen,false);
   await p.waitForSelector('#pass');
   await p.keyboard.press('Enter');
-  await p.waitForSelector('#piano .flower');
+  await p.waitForSelector('#midi-piano .flower');
+  assert.equal(await p.locator('#midi-piano .flower').first().evaluate(k =>
+    getComputedStyle(k).backgroundColor),'rgb(255, 206, 114)');
   assert.equal(await p.getAttribute('#engine','data-last'),'musicar');
   await p.click('#record');
   await p.waitForSelector('#library[open] #save[href]');
@@ -189,6 +240,39 @@ async function check(browser) {
   await state('unsupported');
   assert.deepEqual(errors,[]);
   console.log('MIDI pitch, dynamics, sustain timing, MusicAr-L reply, WAV and loop passed.');
+}
+async function touch(browser) {
+  const p = await browser.newPage({viewport:{width:792,height:260},hasTouch:true});
+  p.setDefaultTimeout(7000);
+  await p.addInitScript(() => {
+    const input = {id:'i61',name:'i61',state:'connected',async open(){},async close(){}};
+    Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({inputs:new Map([[input.id,input]])})});
+  });
+  await p.goto(new URL('sky/',base).href);
+  await p.waitForSelector('body.ready');
+  await p.click('#help');
+  await p.click('#midi-guide');
+  await p.waitForSelector('#midi-monitor');
+  await p.click('#midi-done');
+  await p.click('#loop');
+  assert(await p.isHidden('#thumbs'));
+  assert((await p.locator('#garden').boundingBox()).height >= 150);
+  await p.click('#loop');
+  await p.tap('#midi-piano [data-midi="61"]');
+  await p.waitForSelector('#midi-piano [data-midi="61"].you');
+  for (const [width,height] of [[390,810],[844,390]]) {
+    await p.setViewportSize({width,height});
+    await p.waitForSelector('#midi-piano:visible');
+    const rect = await p.locator('#midi-piano').boundingBox();
+    assert(rect.x >= 0 && rect.x+rect.width <= width && rect.y+rect.height <= height);
+  }
+  await p.click('#help');
+  await p.click('#midi-guide');
+  await p.click('#midi-disconnect');
+  await p.waitForSelector('#thumbs');
+  assert(await p.isHidden('#keyboard'));
+  await p.close();
+  console.log('MIDI piano tap, short landscape loop, rotation and thumb key restoration passed.');
 }
 async function wheels(p,send,lit,notes) {
   await p.evaluate(()=>{oscs.length=0;attacks.length=0;});
@@ -254,5 +338,5 @@ async function wheels(p,send,lit,notes) {
 (async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
     args:['--disable-audio-output','--mute-audio','--disable-background-networking']});
-  try { await check(browser); } finally { await browser.close(); }
+  try { await check(browser); await touch(browser); } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

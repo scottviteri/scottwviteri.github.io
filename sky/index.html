@@ -11,12 +11,12 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=14">
+  <link rel="stylesheet" href="garden.css?v=15">
   <script defer src="rain.js?v=11"></script>
   <script defer src="duet.js?v=5"></script>
   <script defer src="music.js?v=14"></script>
   <script defer src="piano.js?v=11"></script>
-  <script defer src="keys.js?v=12"></script>
+  <script defer src="keys.js?v=15"></script>
   <script defer src="scale.js?v=11"></script>
   <script defer src="glass.js?v=11"></script>
   <script defer src="history.js?v=11"></script>
@@ -25,8 +25,8 @@
   <script defer src="player.js?v=13"></script>
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=7"></script>
-  <script defer src="midi.js?v=14"></script>
-  <script defer src="garden.js?v=14"></script>
+  <script defer src="midi.js?v=15"></script>
+  <script defer src="garden.js?v=15"></script>
 </head>
 <body>
   <header>
@@ -101,9 +101,10 @@
   <canvas id="connection" aria-hidden="true" hidden></canvas>
   <section id="keyboard" class="controls" aria-label="Stacked pianos" hidden>
     <div id="piano"></div>
+    <div id="midi-piano" hidden></div>
     <div class="piano-tools">
       <div class="part you"><b>You</b><span id="you-notes">–</span></div>
-      <span id="range" title="Hold left Shift for an octave down or right Shift for an octave up"></span>
+      <span id="range"></span>
       <button id="chord-layer" aria-pressed="false" title="Hold Space or click to switch 1–8 to chords"><kbd>Space</kbd> Chords 1–8</button>
       <button id="pedal" aria-pressed="false" title="Sustain released notes until you click again">Sustain</button>
       <div class="part flower"><b>Flower</b><span id="flower-notes">–</span></div>
@@ -276,7 +277,8 @@
       <p id="sound-status" role="status"></p>
     </section>
     <button id="midi-guide" aria-haspopup="dialog" aria-controls="midi-settings">MIDI keyboard</button>
-    <p>Connect your keyboard and choose <b>MIDI</b>. Allow access and check the input name. Play at any pitch, with or without the pedal. <b>Pitch bend</b> slides up or down by two semitones by default. Set the range in MIDI. <b>Modulation</b> adds vibrato. Loop, Replay and Record keep your wheel movements. <b>Disconnect</b> stops listening.</p>
+    <p>Connect your keyboard and choose <b>MIDI</b>. Allow access and check the input name. The display switches to a piano. Find middle C at <b>C4</b>. Your notes light up in violet and the flower’s in gold. You can also play the on-screen keys. <b>Disconnect</b> stops listening and restores the previous layout.</p>
+    <p>Play at any pitch, with or without the pedal. <b>Pitch bend</b> slides up or down by two semitones by default. Set the range in MIDI. <b>Modulation</b> adds vibrato. Loop, Replay and Record keep your wheel movements.</p>
     <section id="session" aria-label="Musical memory">
       <div class="actions">
         <b id="memory-count">0 notes in memory</b>

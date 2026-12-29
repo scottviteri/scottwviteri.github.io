@@ -3,7 +3,7 @@
 const SkyMidi = (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  function attach(play, release, available, wake, moveWheels) {
+  function attach(play, release, available, wake, moveWheels, onInput) {
     const button = $('midi'), dialog = $('midi-settings'), inputs = $('midi-input');
     const status = $('midi-status'), retry = $('midi-retry'), disconnect = $('midi-disconnect');
     const voices = new Map(), pedals = new Set();
@@ -119,6 +119,8 @@ const SkyMidi = (() => {
       $('midi-devices').hidden = !inputs.options.length;
       $('midi-monitor').hidden = state !== 'connected';
       showNotes();
+      // Keep the current layout while switching between two live inputs.
+      if (state !== 'opening') onInput(state === 'connected');
     }
     function detach() {
       if (!port) return;

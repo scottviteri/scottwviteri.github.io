@@ -8,6 +8,8 @@
 
 Choose **MIDI** in the header or **? → MIDI keyboard**. Allow browser access and check the name in the input menu. The garden listens to one port and accepts all 16 channels. An input that appears after you open the dialog also works. Press **Done** to keep playing or **Disconnect** to stop listening.
 
+An open input switches the display to an 88-key piano, A0 through C8. Green dots mark the selected root. C4 is middle C. Violet and gold light the exact keys you and the flower play. A note outside that span expands the piano to all 128 MIDI pitches for the rest of the connection. You can play the displayed keys with a mouse or touch. Computer shortcuts still work, and Shift moves only their pitches. Unplug the last input or choose **Disconnect** to restore the previous layout.
+
 The [MIDI handler](../../sky/midi.js) uses Web MIDI on HTTPS or localhost. It requests input access when you press the button. It never writes to outputs or requests system exclusive messages. Note number determines pitch, velocity controls the attack and CC64 holds released notes per channel. MIDI shares the piano’s 12 voices, key lights, session history, loop and WAV recorder. MIDI access lasts for the current page. A browser may remember the permission.
 
 Pitch bend reads both data bytes of the [14-bit MIDI wheel](https://midi.org/summary-of-midi-1-0-messages). The center is 8192. The range defaults to two semitones each way and can be changed in the MIDI dialog for the current page. [Modulation (CC1)](https://midi.org/midi-1-0-control-change-messages) adds a 5.5 Hz vibrato, up to 45 cents in each direction. All partials share the same detuning and all voices use the same vibrato phase. The two meters under MIDI track the most recently moved channel.
@@ -103,7 +105,7 @@ The second check compares all 17 logits at each of 64 consecutive states against
 
 ## Playing chords
 
-**Keys** shows two stacked pianos on desktop and opens the same keyboard on larger tablets. The bottom row plays A2 through C4 and the Q row plays C4 through G5. Their black keys are one row above each. Both **/** and **Q** play middle C. Try **C B M** and **Q E T** for two C major triads. Violet marks your notes and gold marks the flower. Both middle C keys light together. Droplets connect the keyboard to the flowers unless the browser requests reduced motion.
+Without a MIDI input, **Keys** shows two stacked pianos on desktop and opens the same keyboard on larger tablets. The bottom row plays A2 through C4 and the Q row plays C4 through G5. Their black keys are one row above each. Both **/** and **Q** play middle C. Try **C B M** and **Q E T** for two C major triads. Violet marks your notes and gold marks the flower. Both middle C keys light together. Droplets connect the keyboard to the flowers unless the browser requests reduced motion.
 
 Hold left Shift to lower new notes an octave or right Shift to raise them. Click Sustain to hold released notes. Hold Up to accent new attacks and Down to soften them. The instrument accepts up to twelve live voices. Releasing a key only releases the notes it started. Loop and Replay retain the pitches, attacks, dynamics and durations.
 

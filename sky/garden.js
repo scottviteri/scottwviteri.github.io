@@ -104,6 +104,7 @@
       listening ? (handoff.manual && !handoff.passed ? 'Your turn' : 'Listening…') :
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
+      keys.midi && !$('keyboard').hidden ? (yourTurn ? 'Your turn' : 'C4 is middle C · Green dots mark ' + SkyMusic.scale.names[0]) :
       writing() ? (!$('keyboard').hidden ? 'Left Shift ↓ octave · Right Shift ↑ octave' : 'Hold to sustain. Slide to bend.') :
       yourTurn ? 'Your turn' :
       !$('keyboard').hidden ? 'Hold Space + 1–8 for chords' :
@@ -802,7 +803,7 @@
       $('thumbs').dataset.rows = rows;
       $('thumbs').classList.remove('compact');
       $('pitch').classList.remove('tight');
-      flag($('thumbs'), 'hidden', false);
+      flag($('thumbs'), 'hidden', keys.midi);
       onFrame();
       return;
     }
@@ -832,7 +833,11 @@
     recorder = SkyRecorder.attach(music);
     const available = () => diving ? 0 : maxVoices - fingers.size;
     keys = SkyKeys.attach(keyNote, releaseKey, available);
-    midi = SkyMidi.attach(keyNote, releaseKey, available, wake, moveWheels);
+    midi = SkyMidi.attach(keyNote, releaseKey, available, wake, moveWheels, connected => {
+      if (keys.midi === connected) return;
+      keys.setMidi(connected);
+      resize();
+    });
     SkyScale.attach(music, applyScale);
     setupDuet();
     buildKeys();

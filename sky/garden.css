@@ -341,7 +341,7 @@ main { position: relative; overflow: hidden; }
 #piano button.chord span { font-size: .94em; }
 #piano button.held { outline: 2px solid #d5aaff; outline-offset: 0; }
 #piano button.sustained { outline-style: dashed; }
-#piano button:is(.you,.flower) {
+:is(#piano,#midi-piano) button:is(.you,.flower) {
   --glow: #c29af7;
   --accent: #704794;
   background-color: var(--glow);
@@ -350,9 +350,9 @@ main { position: relative; overflow: hidden; }
   transition: none;
   box-shadow: inset 0 -3px var(--accent), inset 0 2px #fff6, 0 0 13px -2px var(--glow);
 }
-#piano button.flower { --glow: #ffce72; --accent: #ab5b25; }
-#piano button.flower.you { background-image: linear-gradient(108deg,#c29af7 47%,transparent 53%); }
-#piano button:is(.you,.flower)::before {
+:is(#piano,#midi-piano) button.flower { --glow: #ffce72; --accent: #ab5b25; }
+:is(#piano,#midi-piano) button.flower.you { background-image: linear-gradient(108deg,#c29af7 47%,transparent 53%); }
+:is(#piano,#midi-piano) button:is(.you,.flower)::before {
   content: "";
   position: absolute;
   top: -3px;
@@ -378,8 +378,80 @@ main { position: relative; overflow: hidden; }
   background: #293438;
   z-index: 1;
 }
+/* A natural fills one column. The accidentals sit over the seams. */
+#keyboard.midi { width: min(95%, 1580px); padding-top: 10px; }
+#midi-piano {
+  display: grid;
+  grid-auto-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  height: clamp(68px,min(11vw,18dvh),180px);
+  border-top: 3px solid #792e42;
+  border-radius: 4px;
+  box-shadow: 0 -3px 0 #091816, 0 6px 14px #0215128a;
+}
+#midi-piano button {
+  grid-row: 1;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  align-items: end;
+  padding-bottom: clamp(6px,1.2vh,13px);
+  font: 600 clamp(10px,.92vw,14px)/1 DM, sans-serif;
+  color: #35554a;
+  border-radius: 0 0 3px 3px;
+  border: 1px solid #06191685;
+  background: linear-gradient(#25372c47,transparent 22%,#fff2 85%,transparent) #d4e1d7;
+  box-shadow: inset 0 -3px #57766550, inset 0 0 4px #42695c3b;
+  transition: background-color .26s ease-out;
+}
+#midi-piano .white:where(.in-scale) { background-color: #fcf7e7; }
+#midi-piano .black {
+  z-index: 1;
+  justify-self: end;
+  transform: translateX(50%);
+  width: 62%;
+  height: 62%;
+  background: linear-gradient(#061010,#1a2e29 87%,#071714 90%) #081a16;
+  border-color: #020c0a;
+  box-shadow: inset 1px 0 1px #e1f3fc30, inset -1px 0 2px #010505, 1px 3px 4px #02100f77;
+}
+#midi-piano .black:where(.in-scale) { background: linear-gradient(#102823,#36564d 87%,#142e26 90%); }
+#midi-piano .root::after {
+  content: '';
+  position: absolute;
+  bottom: 26%;
+  width: clamp(4px,.44vw,7px);
+  aspect-ratio: 1;
+  background: #167654;
+  border-radius: 50%;
+}
+#midi-piano .root.black::after { background: #8ce6b9; }
+#midi-piano [data-midi="60"] { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#midi-piano button:is(.you,.flower) { background-image: linear-gradient(#fff4,transparent 70%); }
+#midi-piano .black:is(.you,.flower) { border-color: #233233; box-shadow: inset 0 -3px var(--accent), 1px 3px 4px #02100f77; }
+#midi-piano button.you.flower { background-image: linear-gradient(94deg,#c29af7 47%,transparent 53%); }
+#midi-piano button:focus-visible { outline-offset: -3px; }
+#keyboard.midi .piano-tools { display: flex; min-height: 26px; }
+#keyboard.midi .part { flex: 1; min-width: 0; }
+#keyboard.midi .part span { white-space: pre-wrap; }
+@media (max-width: 759px), (max-height: 520px) {
+  #keyboard.midi { width: 98%; padding-top: 6px; }
+  #keyboard.midi .piano-tools { font-size: 11px; min-height: 18px; margin-top: 3px; }
+  #keyboard.midi .part { gap: 4px; }
+  #midi-piano button { border-width: 0 0 0 1px; font-size: 9px; }
+  #midi-piano .black { border: 0; border-radius: 0 0 2px 2px; }
+  #midi-piano .root::after { width: 3px; }
+}
+@media (max-width: 600px) {
+  #midi-piano button { font-size: 0; }
+  #midi-piano [data-midi="60"] { font-size: 9px; }
+  #keyboard.midi #range { display: none; }
+}
 @media (hover:hover) {
   #piano button:enabled:hover { filter: brightness(1.1); border-color: var(--honey); }
+  #midi-piano button:hover { border-color: #a67d38; filter: brightness(1.09); }
 }
 .piano-tools {
   display: grid;
@@ -419,7 +491,7 @@ main { position: relative; overflow: hidden; }
   #piano button.chord b { font-size: 1em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #piano button { transition: none; }
+  #piano button, #midi-piano button { transition: none; }
 }
 button:disabled { opacity: .42; cursor: default; }
 footer {
@@ -704,6 +776,11 @@ kbd:first-child { margin: 0; }
   grid-template-rows: 44px auto minmax(0,1fr) 44px;
 }
 .side-play main { grid-area: 1/1/-1/-1; min-height: 0; min-width: 0; }
+/* Keep the controls beside the painting when a phone is on its side. */
+.side-play:has(#keyboard.midi) { grid-template-rows: 44px auto minmax(0,1fr) 44px auto; }
+.side-play:has(#keyboard.midi) main { grid-row: 1 / 5; }
+.side-play:has(#keyboard.midi) #pitch { display: none; }
+.side-play #keyboard.midi { grid-area: 5/1/6/-1; }
 .side-play :is(header,footer) { display: contents; }
 .side-play :is(.home,header .tools,footer .tools,:where(#band) > div) {
   display: flex;

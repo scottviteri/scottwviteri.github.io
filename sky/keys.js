@@ -9,19 +9,23 @@ const SkyKeys = (() => {
     const visible = matchMedia('(min-width: 760px) and (min-height: 521px)');
     const groups = new Map(), pressed = new Map(), shifts = new Set();
     const pads = new Map(), byPitch = new Map();
+    const piano = $('midi-piano'), pianoKeys = new Map();
     const centers = new Map();
     let latch = false, space = false, locked = false, open = null, dynamics = '', octave = 0;
+    let midiView = false, pianoOpen = true;
     let lastLights = '';
     function show() {
       centers.clear();
       const fits = visible.matches && !document.body.classList.contains('side-play');
       toggle.hidden = !fits;
-      board.hidden = !fits || !(open ?? matchMedia('(any-pointer: fine)').matches);
+      const computerOpen = open ?? matchMedia('(any-pointer: fine)').matches;
+      board.hidden = midiView ? fits && !pianoOpen : !(fits && computerOpen);
       toggle.setAttribute('aria-expanded', String(!board.hidden));
     }
     visible.addEventListener('change', show);
     toggle.onclick = () => {
-      open = board.hidden;
+      if (midiView) pianoOpen = board.hidden;
+      else open = board.hidden;
       show();
     };
 
@@ -45,12 +49,14 @@ const SkyKeys = (() => {
     }
     pedal.onclick = () => {
       latch = !latch;
+      pedal.hidden = midiView && !latch;
       pedal.setAttribute('aria-pressed', String(latch));
       if (!latch) for (const [id, g] of groups) if (g.lifted) finish(id);
     };
 
     function strike(id, position) {
-      const item = pads.get(position);
+      const absolute = typeof position === 'number';
+      const item = absolute ? pianoKeys.get(position) : pads.get(position);
       const chord = (space || locked) && item.chord;
       if (!chord && item.midi === null) return;
       const pitches = chord ? chord.notes : [item.midi];
@@ -68,8 +74,8 @@ const SkyKeys = (() => {
       groups.set(id, {voices, item, chord});
       item.pad.classList.add('held');
       const gain = dynamics === 'ArrowUp' ? 1.35 : dynamics === 'ArrowDown' ? 0.46 : 1;
-      pitches.forEach((midi, i) => play(voices[i], midi + octave, -1, now,
-        gain * (chord ? 0.72 : 1), chord ? null : position));
+      pitches.forEach((midi, i) => play(voices[i], absolute ? midi : midi + octave, -1, now,
+        gain * (chord ? 0.72 : 1), chord || absolute ? null : position));
     }
     function make(key, midi, row, x) {
       const position = code(key), pad = document.createElement('button');
@@ -93,6 +99,10 @@ const SkyKeys = (() => {
         item.badge = document.createElement('b');
         pad.append(item.badge);
       }
+      bind(pad, position);
+      $('piano').appendChild(pad);
+    }
+    function bind(pad, position) {
       const pointer = e => position + ':' + e.pointerId;
       pad.onpointerdown = e => {
         if (e.button !== 0) return;
@@ -111,13 +121,68 @@ const SkyKeys = (() => {
         strike(id, position);
         lift(id);
       };
-      $('piano').appendChild(pad);
     }
     rows.forEach(([labels, pitches], row) =>
       pitches.forEach((midi, i) => make(labels[i], midi, row, [1,3,4,6][row] + 4*i)));
 
+    function buildPiano() {
+      for (let midi = 0; midi <= 127; midi++) {
+        const pad = document.createElement('button');
+        const black = [1,3,6,8,10].includes(midi % 12);
+        pad.className = black ? 'black' : 'white';
+        pad.dataset.midi = midi;
+        pad.title = name(midi);
+        pad.setAttribute('aria-label', midi === 60 ? 'Middle C · C4' : pad.title);
+        // A single tab stop at middle C keeps the footer within reach.
+        pad.tabIndex = midi === 60 ? 0 : -1;
+        if (midi % 12 === 0) pad.textContent = pad.title;
+        bind(pad, midi);
+        pianoKeys.set(midi, {pad, midi, black});
+        piano.appendChild(pad);
+      }
+      piano.onkeydown = e => {
+        if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        const next = Number(e.target.dataset.midi) + (e.key === 'ArrowRight' ? 1 : -1);
+        pianoKeys.get(next)?.pad.focus();
+      };
+    }
+    // Place each accidental across the join after its white key. If a
+    // transposed controller goes beyond A0–C8, widen once and stay put.
+    function pianoRange(wide) {
+      let column = 0;
+      for (const {pad, midi, black} of pianoKeys.values()) {
+        pad.hidden = !wide && (midi < 21 || midi > 108);
+        if (pad.hidden) continue;
+        if (!black) column++;
+        pad.style.gridColumn = column;
+      }
+      $('range').textContent = wide ? 'C−1–G9' : 'A0–C8';
+      centers.clear();
+    }
+    function pianoPad(key) {
+      const pad = pianoKeys.get(key).pad;
+      if (pad.hidden) pianoRange(true);
+      return pad;
+    }
+    function setMidi(connected) {
+      for (const pad of board.querySelectorAll('button.you, button.flower')) light(pad, 0);
+      midiView = connected;
+      pianoOpen = true;
+      board.classList.toggle('midi', connected);
+      board.setAttribute('aria-label', connected ? 'Piano keyboard' : 'Stacked pianos');
+      $('piano').hidden = connected;
+      piano.hidden = !connected;
+      if (connected) {
+        if (!pianoKeys.size) buildPiano();
+        pianoRange(false);
+      }
+      label();
+    }
+
     function chordLayer() {
       const on = space || locked;
+      layer.hidden = midiView && !locked;
       layer.setAttribute('aria-pressed', String(on));
       for (const item of pads.values()) {
         const {pad, midi, chord} = item;
@@ -138,15 +203,18 @@ const SkyKeys = (() => {
     function label() {
       const scale = SkyMusic.scale;
       const chords = SkyPiano.chords(scale);
+      function markScale({pad, midi}) {
+        const step = (midi - scale.root + 12) % 12;
+        pad.classList.toggle('root', step === 0);
+        pad.classList.toggle('in-scale', scale.steps.includes(step));
+      }
       octave = 12 * (Number(shifts.has('ShiftRight')) - Number(shifts.has('ShiftLeft')));
       for (const item of pads.values()) {
         const {pad, midi, note, badge} = item;
         const key = pad.dataset.key;
         if (midi !== null) {
-          const step = (midi - scale.root) % 12;
+          markScale(item);
           note.textContent = name(midi + octave);
-          pad.classList.toggle('root', step === 0);
-          pad.classList.toggle('in-scale', scale.steps.includes(step));
           pad.title = key + ' · ' + note.textContent;
           pad.setAttribute('aria-label', pad.title);
         }
@@ -159,17 +227,19 @@ const SkyKeys = (() => {
       }
       chordLayer();
       lastLights = null;
-      $('range').textContent = name(SkyPiano.low + octave) + '–' + name(SkyPiano.high + octave);
+      pedal.hidden = midiView && !latch;
+      $('range').title = midiView ? 'Piano range' : 'Hold left Shift for an octave down or right Shift for an octave up';
+      if (midiView) pianoKeys.forEach(markScale);
+      else $('range').textContent = name(SkyPiano.low + octave) + '–' + name(SkyPiano.high + octave);
     }
-    // A shifted or unusually wide scale can sound past an end of the
-    // board. Mark the matching pitch class and print its actual octave.
-    function highlight(lit) {
-      if (board.hidden) { lastLights = null; return; }
-      const signature = [...lit].join('|');
-      if (signature === lastLights) return;
-      lastLights = signature;
+    function light(pad, mask) {
+      pad.classList.toggle('you', !!(mask & 1));
+      pad.classList.toggle('flower', !!(mask & 2));
+    }
+    // Only the computer layout folds out-of-range notes onto a matching
+    // pitch class and prints the sounding octave.
+    function highlightComputer(lit, pitches) {
       const lights = new Map();
-      const pitches = [...lit.keys()].sort((a,b) => a-b);
       for (const key of pitches) {
         const slot = fit(key - octave);
         const entry = lights.get(slot) || {mask:0, extra:[]};
@@ -180,19 +250,34 @@ const SkyKeys = (() => {
       for (const {pad,midi} of pads.values()) {
         if (midi === null) continue;
         const entry = lights.get(midi);
-        pad.classList.toggle('you', !!(entry?.mask & 1));
-        pad.classList.toggle('flower', !!(entry?.mask & 2));
+        light(pad, entry?.mask);
         if (entry?.extra.length) pad.dataset.extra = entry.extra.join(' ');
         else delete pad.dataset.extra;
       }
+    }
+    function highlight(lit) {
+      if (board.hidden) { lastLights = null; return; }
+      const signature = [...lit].join('|');
+      if (signature === lastLights) return;
+      lastLights = signature;
+      const pitches = [...lit.keys()].sort((a,b) => a-b);
+      if (midiView) {
+        for (const pad of piano.querySelectorAll('.you, .flower')) {
+          if (!lit.has(Number(pad.dataset.midi))) light(pad, 0);
+        }
+        for (const [key, mask] of lit) light(pianoPad(key), mask);
+      } else highlightComputer(lit, pitches);
       for (const [id, mask] of [['you-notes',1],['flower-notes',2]]) {
         $(id).textContent = pitches.filter(k => lit.get(k) & mask).map(name).join('  ') || '–';
       }
     }
-    function anchor(key, source) {
+    function computerPad(key, source) {
       const midi = fit(key - octave);
       const item = pads.get(source);
-      const pad = item?.midi === midi ? item.pad : byPitch.get(midi);
+      return item?.midi === midi ? item.pad : byPitch.get(midi);
+    }
+    function anchor(key, source) {
+      const pad = midiView ? pianoPad(key) : computerPad(key, source);
       if (!centers.has(pad)) {
         const rect = pad.getBoundingClientRect();
         centers.set(pad, {x: rect.left + rect.width/2, y: rect.top});
@@ -234,12 +319,12 @@ const SkyKeys = (() => {
         if (!e.repeat) { space = true; chordLayer(); }
         return true;
       }
-      const focused = e.key === 'Enter' && e.target.closest('#piano [data-code]');
+      const focused = e.key === 'Enter' && e.target.closest('#piano [data-code], #midi-piano [data-midi]');
       if (pads.has(position) || focused) {
         // After playing on the computer keyboard, Enter passes the call
         // instead of reactivating a previously clicked control.
         if (!focused && e.target.closest('button')) e.target.blur();
-        press(e, position, focused ? focused.dataset.code : position);
+        press(e, position, focused ? focused.dataset.code ?? Number(focused.dataset.midi) : position);
         return true;
       }
       if (position === 'ShiftLeft' || position === 'ShiftRight') {
@@ -285,7 +370,7 @@ const SkyKeys = (() => {
       label();
       highlight(new Map());
     }
-    return {label, show, highlight, anchor, down, up, clear};
+    return {label, show, highlight, anchor, down, up, clear, setMidi, get midi() { return midiView; }};
   }
   return {attach};
 })();
