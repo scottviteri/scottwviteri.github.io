@@ -661,6 +661,9 @@ dialog .actions { display: flex; align-items: center; justify-content: space-bet
 #cache-model { accent-color: #d6b1fd; margin: 0; width: 18px; height: 18px; flex-shrink: 0; }
 #model-progress { display: block; margin: 16px 0 7px; height: 8px; accent-color: #d6b1fd; width: 100%; }
 #model-amount { font-variant-numeric: tabular-nums; }
+/* Keep the choices and the progress in sight when the text has to scroll. */
+#download { --edge: clamp(25px,4vw,42px); padding-bottom: 0; scroll-padding-bottom: 150px; }
+#download .foot { display: flow-root; position: sticky; bottom: 0; padding-bottom: var(--edge); background: #0a211d; }
 #save, #share, #keep, #message { color: var(--honey); }
 #erase, #remove { color: #ffb5a4; }
 #storage { font-size: 14px; color: #b5c9c2; }
@@ -698,6 +701,7 @@ kbd:first-child { margin: 0; }
   #band > div { width: 100%; justify-content: space-evenly; gap: 14px; }
   #band select { font-size: 16px; }
   dialog { padding: 25px 18px 20px; }
+  #download { --edge: 20px; }
   #download .actions { gap: 4px; font-size: 14px; }
   .cue { line-height: 1.2; font-size: 13px; }
   #pitch { width: 31px; font-size: 10px; }
@@ -728,6 +732,7 @@ kbd:first-child { margin: 0; }
   footer button { flex-direction: column; font-size: 11px; gap: 2px; padding: 0; }
   svg { width: 17px; }
   #tonic { width: 18px; height: 18px; font-size: 10px; }
+  #download { --edge: 8px; }
   .settings { padding: 12px 17px 10px; max-height: 96dvh; }
   .settings h2 { font-size: 33px; }
   .settings .close { top: 2px; }

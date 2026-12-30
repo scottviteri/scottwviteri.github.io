@@ -57,6 +57,33 @@ run({
       }
     }
   },
+  async 'the choices stay in sight on a short screen'(open) {
+    // Nothing loads, so the progress stays at 0%.
+    const stalled = () => { window.Worker = class { postMessage() {} terminate() {} }; };
+    const inside = page => page.evaluate(() => {
+      const box = document.querySelector('#download').getBoundingClientRect();
+      return ['cancel-model', 'load-model', 'hide-model', 'model-progress', 'model-amount'].filter(id => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return r.height && r.top >= box.top && r.bottom <= Math.min(box.bottom, innerHeight);
+      });
+    });
+    for (const viewport of [{width: 844, height: 390}, {width: 667, height: 320}, {width: 320, height: 480}, {width: 1340, height: 820}]) {
+      const page = await garden(open, {...PHONE, viewport, init: stalled});
+      await ask(page);
+      await frames(page);
+      assert.deepEqual(await inside(page), ['cancel-model', 'load-model'], viewport.width);
+      // The last link can still be read above them.
+      await page.focus('#download a:last-of-type');
+      const clear = await page.evaluate(() => {
+        const [link] = [...document.querySelectorAll('#download a')].at(-1).getClientRects();
+        return link.bottom <= document.querySelector('#cancel-model').getBoundingClientRect().top;
+      });
+      assert(clear, viewport.width + ' covers a focused link');
+      await page.click('#load-model');
+      await frames(page);
+      assert.deepEqual(await inside(page), ['cancel-model', 'hide-model', 'model-progress', 'model-amount'], viewport.width);
+    }
+  },
   async 'the button says how much is left to load'(open) {
     const page = await garden(open);
     const text = () => page.textContent('#load-model');

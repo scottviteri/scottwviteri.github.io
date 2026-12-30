@@ -1355,6 +1355,9 @@ async function askRepoLM() {
   }
 }
 
+// Earlier versions saved the key in this browser. Delete that copy.
+try { localStorage.removeItem('lm-api-key'); } catch (e) {}
+
 // A key belongs to the chosen provider. Never carry it across a switch
 // or restore an unlabelled key from a previous visit.
 function changeProvider(provider) {

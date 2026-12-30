@@ -140,6 +140,7 @@ run({
     await help(page);
     await wait(page, 600);
     assert.equal(await page.inputValue('#lm-api-key'), '');
+    assert.equal(await page.evaluate(() => localStorage.getItem('lm-api-key')), null);
   },
   async 'questions to a language model'(open) {
     const page = await start(open), sent = [], keys = [];

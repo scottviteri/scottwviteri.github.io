@@ -41,16 +41,17 @@ const SkyMidi = (() => {
       if (dialog.open) $('midi-notes').textContent =
         [...voices.values()].map(v => SkyPiano.name(v.key)).join('  ') || '–';
     }
+    // Losing the keyboard or the page ends the notes. They stay in the phrase.
     function clear() {
-      for (const id of voices.keys()) finish(id, true);
+      for (const id of voices.keys()) finish(id);
       pedals.clear();
       showNotes();
     }
-    function finish(id, cancelled = false) {
+    function finish(id) {
       const voice = voices.get(id);
       if (!voice) return;
       voices.delete(id);
-      release(voice.token, cancelled);
+      release(voice.token);
     }
     function message(event) {
       const [status, key, value] = event.data;
@@ -97,14 +98,17 @@ const SkyMidi = (() => {
           pedals.add(channel);
           return;
         }
-        pedals.delete(channel);
+        // Some keyboards send All Notes Off whenever the last key comes up.
+        // It lifts the keys but not the pedal.
+        if (key !== 123) pedals.delete(channel);
         if (key === 121) {
           wheels.delete(channel);
           apply(channel);
         }
-        const panic = key === 120 || key === 123;
         for (const [other, voice] of voices) {
-          if (voice.channel === channel && (panic || !voice.down)) finish(other, panic);
+          if (voice.channel !== channel) continue;
+          if (key === 120 || key === 123) voice.down = false;
+          if (!voice.down && !pedals.has(channel)) finish(other);
         }
       } else return;
       showNotes();
