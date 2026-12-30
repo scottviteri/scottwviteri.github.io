@@ -6,6 +6,7 @@ const SkyPlayer = (() => {
   const {flatten} = SkyHistory;
   function player(button, changed) {
     let sequence = 0, waiting = null, streaming = null, last = [];
+    let offered = false;
     const history = SkyHistory.session(sync => {
       // Sending an edit while the decoder is still completing a reply
       // rewinds its draft. Commit the audible prefix together at the end.
@@ -172,7 +173,14 @@ const SkyPlayer = (() => {
       },
       choose() {
         cancel();
+        offered = true;
         choice.choose();
+      },
+      // Nothing answers until the model is loaded. Say so once.
+      offer() {
+        if (offered || button.dataset.state !== 'idle') return;
+        offered = true;
+        choice.say('The other flower can answer. Choose Duet to load it.');
       },
       reset() {
         cancel();

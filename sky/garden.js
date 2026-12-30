@@ -311,6 +311,8 @@
       if (s.answer) player.sounded(s,now);
       return now < s.start + s.line.duration + (s.answer ? 1900 : 1000);
     });
+    // A solo phrase has faded and nothing answered it.
+    if (!strokes.length && memory.length && !loop && !fingers.size) player.offer();
     controls(now);
     highlight(now);
   }
