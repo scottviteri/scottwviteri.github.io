@@ -55,6 +55,14 @@ async function adds(page, count, action) {
     n => parseInt(document.querySelector('#memory-count').textContent, 10) === n, before + count);
 }
 const pad = key => '[data-code=Key' + key + ']';
+// A MIDI keyboard that plays the messages passed to send().
+function midiKeyboard() {
+  const port = {id: 'keyboard', name: 'Keyboard', type: 'input', state: 'connected', async open() {}, async close() {}};
+  const access = {inputs: new Map([[port.id, port]])};
+  Object.defineProperty(navigator, 'requestMIDIAccess', {configurable: true, value: async () => access});
+  window.send = (...messages) => messages.forEach(data => port.onmidimessage?.({target: port, data: Uint8Array.from(data)}));
+  window.unplug = () => { access.inputs.clear(); access.onstatechange({port}); };
+}
 
 run({
   async 'slide over selected text'(open) {
@@ -302,5 +310,48 @@ run({
       const {scrollTop, clientHeight, scrollHeight} = document.querySelector('#guide');
       return scrollTop + clientHeight > scrollHeight - 2;
     });
+  },
+  async 'notes under a MIDI pedal'(open) {
+    const phrase = [[0xb0, 64, 127], [0x90, 60, 90], [0x80, 60, 0], [0x90, 64, 90], [0x80, 64, 0]];
+    const memory = page => page.evaluate(() => parseInt(document.querySelector('#memory-count').textContent, 10));
+    for (const [name, end] of Object.entries({
+      'another window': () => dispatchEvent(new Event('blur')),
+      'All Sound Off': () => send([0xb0, 120, 0]),
+      'an unplugged keyboard': () => unplug(),
+    })) {
+      for (const loop of [false, true]) {
+        const page = await open('sky/', {init: midiKeyboard, reducedMotion: 'reduce'});
+        await page.waitForSelector('body.ready');
+        await page.click('#midi');
+        await page.waitForSelector('#midi[data-state=connected]');
+        await page.click('#midi-done');
+        if (loop) await page.click('#loop');
+        await page.evaluate(phrase => send(...phrase), phrase);
+        await you(page, 'C4 E4');
+        await page.evaluate(end);
+        await you(page, '–');
+        assert.equal(await memory(page), 2, name);
+        if (loop) {
+          assert(await page.isHidden('#count'), name + ' emptied the loop');
+          await page.click('#play');
+        }
+        assert(await page.isEnabled('#play'), name + ' erased the phrase');
+      }
+    }
+    // Some keyboards send All Notes Off whenever the last key comes up.
+    const page = await open('sky/', {init: midiKeyboard, reducedMotion: 'reduce'});
+    await page.waitForSelector('body.ready');
+    await page.click('#midi');
+    await page.waitForSelector('#midi[data-state=connected]');
+    await page.click('#midi-done');
+    await page.evaluate(phrase => send(...phrase, [0xb0, 123, 0]), phrase);
+    await page.waitForTimeout(200);
+    await you(page, 'C4 E4');
+    await page.evaluate(() => send([0xb0, 64, 0]));
+    await you(page, '–');
+    assert.equal(await memory(page), 2);
+    await page.evaluate(() => send([0x90, 67, 90], [0xb0, 123, 0]));
+    await you(page, '–');
+    assert.equal(await memory(page), 3);
   },
 });
