@@ -11,7 +11,7 @@
   <title>Now You Be the Sky</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="garden.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="garden.css?v=16">
+  <link rel="stylesheet" href="garden.css?v=17">
   <script defer src="rain.js?v=11"></script>
   <script defer src="duet.js?v=16"></script>
   <script defer src="music.js?v=16"></script>
@@ -257,12 +257,14 @@
     <p>Play solo while the model loads. Once it’s ready, play the first phrase. A saved copy loads automatically next time.</p>
     <label class="remember"><input type="checkbox" id="cache-model" checked> Keep the model on this device</label>
     <p class="model-credit">Adapted from Dmytro Hilei’s <a class="credit" href="https://huggingface.co/Dimitri-206265/musicar-L" target="_blank" rel="noopener noreferrer">MusicAr-L</a>. The weights are compressed to 4 bits and shared under <a class="credit" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> for noncommercial use.</p>
-    <progress hidden id="model-progress" aria-label="Loading MusicAr-L" max="100" value="0"></progress>
-    <div id="model-amount" hidden></div>
-    <div class="actions">
-      <button id="cancel-model" autofocus>Go back</button>
-      <button id="load-model">Load 269 MB</button>
-      <button id="hide-model" hidden>Play while loading</button>
+    <div class="foot">
+      <progress hidden id="model-progress" aria-label="Loading MusicAr-L" max="100" value="0"></progress>
+      <div id="model-amount" hidden></div>
+      <div class="actions">
+        <button id="cancel-model" autofocus>Go back</button>
+        <button id="load-model">Load 269 MB</button>
+        <button id="hide-model" hidden>Play while loading</button>
+      </div>
     </div>
   </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
