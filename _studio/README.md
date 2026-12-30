@@ -34,6 +34,15 @@ python3 -m http.server 8779 --bind 127.0.0.1
 
 No build or package installation is required to serve the site. GitHub Pages publishes the root of `main` at [scottwviteri.com](https://scottwviteri.com/). Keep `CNAME` and the earlier project paths intact. The old homepage is available at [experiments.html](../experiments.html).
 
+## First play
+
+Before judging a game, give someone who has never seen it a clean session. Start on the actual first screen at phone size. Leave out the source, previous conversations, puzzle name, intended insight and walkthrough. If using an assistant as a playtester, start a fresh context and provide only screenshots and ordinary input. Record what the tester can actually see and hear. Prefer a human account of confusion when it conflicts with an assistant's success.
+
+1. Before the first move, ask what the player can point to, what they want to try and what they expect to happen. “I don’t know” is useful.
+2. Preserve the first prediction and the screen after the action. Separate what the player knew in advance from what became clear in hindsight. Record a lucky success as a guess.
+3. Revisit the first missing connection. Can the player identify the object, see the consequence of changing one choice and predict an unfamiliar case? For an instrument, can they repeat a sound or edit one intended note? Keep room for surprises.
+4. Try the revision with a different newcomer. Record any explanation that is still necessary. Keep these observations separate from regression checks, which can verify behavior but cannot measure comprehension.
+
 ## Verify the models
 
 Run these commands from the repository root with a current version of Node.js.

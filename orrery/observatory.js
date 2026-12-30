@@ -207,7 +207,7 @@
     $('chart').title=(onChart?(room.active?'Back to room':'See the sky'):'Sky chart')+' (C)';
     rail.max=pulse?String(M.duration):'180'; rail.step=pulse?'0.01':'0.1';
     rail.setAttribute('aria-label',pulse?'Seconds since the flash':'Position along a closed orbit');
-    $('mode').textContent=pulse?'Light time':'Orbit';
+    $('mode').textContent=pulse?'Light time':'Your orbit';
   }
   function stopMotion() {
     running=false; clockRunning=false; score.silence(); setButtons();
@@ -344,21 +344,22 @@
       text=count+' of 120 paths have arrived.';
       if (count===1) text='The first of 120 paths has arrived.';
       if (!clockRunning) text+='  Time is paused.';
+    } else if (onChart) {
+      text=room.active?'Tap a direction to trace it in the room.':'Tap a direction to face it in the sky.';
     } else if (target!==null) {
       const p=paths[target];
-      text=seconds(p)+' this way  ·  '+seconds(paths[p.other])+' the other way';
-    } else if (onChart) text='Choose a point to follow its light.';
-    else if (finalMessage) text='One flash arrived 120 ways. Try the sky chart.';
+      text=seconds(p)+' this way  ·  '+seconds(paths[p.other])+' opposite. Room shows the path.';
+    } else if (finalMessage) text='One flash arrived 120 ways. Try the sky chart.';
     else if (running) text='The orbit closes at 180°. Watch the sky return.';
-    else text='Drag the sky. Choose a sun to trace its light.';
+    else text='Drag the sky. Tap a sun for times. Room shows its path.';
     if (room.active&&!onChart) {
       const p=paths[selected], n=roomTrace().length-1;
       const value=seconds(p)+' · '+n+(n===1?' crossing':' crossings');
       if ($('journey').textContent!==value) $('journey').textContent=value;
       if (flash>=0) text=flash>=p.delay?'This ray reached you in '+seconds(p)+'.':'Follow the flash through matching numbers.';
-      else if (room.focus!==null) text='Light leaves one face and enters the other.';
+      else if (room.focus!==null) text='Crossing '+room.focus+' · Out one wall, in the other.';
       else if (!n) text='This ray reaches you without a crossing.';
-      else text=frame.w<500?'Drag to rotate. Tap a number.':'Drag to rotate. Pick a number to see both walls.';
+      else text=frame.w<500?'Tap a number to see both walls.':'Drag to rotate. Pick a number to see both walls.';
     }
     if ($('clue').textContent!==text) $('clue').textContent=text;
     const amount=flash>=0?Math.min(M.duration,flash):frame.phase*180;
@@ -489,16 +490,31 @@
     wheelTimer=setTimeout(()=>{wheelTimer=0;request();},170);
   },{passive:false});
 
+  // Explore the selected pair in the notebook without disturbing a paused flash.
+  let trialRay;
+  function sketch(show) {
+    const angle=Number($('trialOrbit').value), rays=M.paths(angle/180);
+    const p=rays[trialRay],q=rays[p.other];
+    const short=Math.min(p.delay,q.delay),long=Math.max(p.delay,q.delay);
+    const a=2*Math.PI*short/M.duration;
+    const x=160-140*Math.sin(a),y=77+55*Math.cos(a);
+    $('tinyEye').setAttribute('transform','translate('+x+' '+y+')');
+    $('shortArc').setAttribute('d','M160 132 A140 55 0 0 1 '+x+' '+y);
+    $('shortTime').textContent=short.toFixed(2)+' s';
+    $('longTime').textContent=show?long.toFixed(2)+' s':'? s';
+    $('circuit').textContent=show?(short+long).toFixed(2)+' s':'';
+    $('trialPosition').textContent=angle.toFixed(1)+'°';
+    $('revealTime').disabled=show;
+    $('pair').textContent=show?short.toFixed(2)+' + '+long.toFixed(2)+' = '+(short+long).toFixed(2)+' s':'How long the other way?';
+  }
+  $('trialOrbit').oninput=()=>sketch(false);
+  $('revealTime').onclick=()=>sketch(true);
   function notes() {
     stopMotion();held.clear();
     if (turning) {frame.look=turning.to;turning=null;}
-    const p=paths[centerPath()];
-    const short=Math.min(p.delay,M.duration-p.delay), a=2*Math.PI*short/M.duration;
-    const x=160-140*Math.sin(a),y=77+55*Math.cos(a);
-    $('tinySun').setAttribute('transform','translate('+x+' '+y+')');
-    $('shortArc').setAttribute('d','M160 132 A140 55 0 0 1 '+x+' '+y);
-    $('shortTime').textContent=short.toFixed(2)+' s';
-    $('longTime').textContent=(M.duration-short).toFixed(2)+' s';
+    trialRay=centerPath();
+    $('trialOrbit').value=frame.phase*180;
+    sketch(true);
     notebook.showModal();notebook.scrollTop=0;
   }
   $('read').onclick=notes;

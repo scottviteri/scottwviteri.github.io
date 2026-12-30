@@ -26,6 +26,57 @@ async function inspect(page, x = 700, y = 420) {
 }
 
 const checks = {
+  'a guess stays private and belongs to just one artwork': async open => {
+    for(const path of pages){
+      const page=await ready(open,path,{...PHONE,viewport:{width:320,height:568}});
+      const note='an idea about a pendulum <b>alone</b>';
+      const sent=[];
+      page.on('request',r=>sent.push(decodeURI(r.url())+(r.postData()||'')));
+      assert((await box(page,'#swap-view')).right<=320);
+      await page.tap('#guess-toggle');
+      await inspect(page,160,284);
+      assert(await page.isVisible('#guess-text'));
+      assert(await page.isHidden('#detail-title'));
+      assert(await page.isHidden('#detail-prompt'));
+      assert(!(await page.title()).includes(await page.textContent('#detail-title')));
+      await page.fill('#guess-text',note);
+      await page.press('#guess-text','Enter');
+      assert(await page.isVisible('#detail-title'));
+      assert(await page.isVisible('#detail-prompt'));
+      assert.equal(await page.textContent('#guess-answer'),'Your guess · '+note);
+      assert.equal(await page.locator('#guess-answer b').count(),0);
+      await page.press('#detail-title','Escape');
+      assert.equal(await page.textContent('#guess-answer'),'');
+      await page.waitForTimeout(400);
+      await inspect(page,160,284);
+      assert.equal(await page.inputValue('#guess-text'),'');
+      await page.tap('#guess-reveal');
+      assert(await page.isVisible('#detail-prompt'));
+      assert(!sent.join('').includes('pendulum'));
+      assert(!(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]))).includes(note));
+    }
+  },
+  'switching views keeps the last inspected picture': async open => {
+    if (engine==='firefox') return;
+    const page=await ready(open,'atlas-torus/#89',{...PHONE, viewport:{width:390,height:594}});
+    const id=await number(page);
+    await page.tap('#detail-close');
+    await page.tap('#swap-view');
+    await page.waitForURL('**/atlas/?at=*'); await loaded(page);
+    await inspect(page,195,297);
+    assert.equal(await number(page),id);
+    const before=await view(page);
+    const panel=page.locator('.detail-scroll');
+    assert(await panel.evaluate(p=>p.scrollHeight>p.clientHeight),'The fixture needs a scrollable prompt');
+    await page.mouse.move(170,90); await page.mouse.wheel(0,180);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await view(page),before);
+    assert.ok((await scroller(page))[1]>0);
+    await page.tap('#detail-close');
+    await page.tap('#swap-view');
+    await page.waitForURL('**/atlas-torus/?at=*'); await loaded(page);
+    await inspect(page,195,297); assert.equal(await number(page),id);
+  },
   'the fit button shows every artwork': async open => {
     for (const options of [PHONE, TABLET, {viewport: {width: 1366, height: 768}}]) {
       const page = await ready(open, 'atlas/', options); await page.click('#fit-world');

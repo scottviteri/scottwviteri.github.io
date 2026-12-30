@@ -392,11 +392,12 @@
             tile.classList.toggle("is-removal", selected);
             const item = images.find((candidate) => candidate.webFilename === tile.dataset.filename);
             const action = tile.querySelector(".tile-label em");
-            if (action) action.textContent = isCurating ? (selected ? "keep instead" : "mark remove") : "view prompt";
+            if (action) action.textContent = isCurating ? (selected ? "keep instead" : "mark remove") : AtlasGuess.enabled() ? "guess" : "view prompt";
             if (item) {
+                tile.querySelector("img").alt = AtlasGuess.enabled() ? "" : item.title;
                 tile.setAttribute(
                     "aria-label",
-                    isCurating
+                    AtlasGuess.enabled() ? "Artwork " + item.id + ". Guess the idea." : isCurating
                         ? `Artwork ${item.id}: ${item.title}. ${selected ? "Marked for removal; activate to keep it instead." : "Activate to mark for removal."}`
                         : `Artwork ${item.id}: ${item.title}. Open exact prompt.`
                 );
@@ -409,10 +410,13 @@
     function setCurationMode(enabled) {
         const isTouch = matchMedia("(hover: none) and (pointer: coarse)").matches;
         isCurating = enabled;
-        if (enabled) closeDetails();
+        if (enabled) {
+            AtlasGuess.setMode(false);
+            closeDetails();
+        }
         document.body.classList.toggle("is-curating", enabled);
         curationToggle.setAttribute("aria-pressed", String(enabled));
-        curationToggle.textContent = enabled ? "done" : "curate";
+        curationToggle.innerHTML = enabled ? "done" : 'flag<span class="long-label">&nbsp;images</span>';
         curationPanel.classList.toggle("is-open", enabled);
         curationPanel.setAttribute("aria-hidden", String(!enabled));
         if (!enabled) {
@@ -492,6 +496,7 @@
 
     function openDetails(item, updateHash = true) {
         activeImage = item;
+        rememberView(item);
         returnFocus = document.activeElement?.matches(".tile:focus-visible") ? document.activeElement : viewport;
         dismissHint();
         detailImage.removeAttribute("src");
@@ -507,13 +512,21 @@
         details.inert = false;
         document.querySelector(".detail-scroll").scrollTop = 0;
         document.title = `${item.title} · Learning Atlas`;
+        AtlasGuess.open(item);
         if (updateHash) history.replaceState(null, "", `#${item.id}`);
         document.getElementById("detail-close").focus({ preventScroll: true });
+    }
+
+    function rememberView(item) {
+        const link = document.getElementById("swap-view");
+        link.href = "../atlas-torus/?at=" + encodeURIComponent(item.id);
+        link.title = "See artwork " + item.id + " inside the torus";
     }
 
     function closeDetails(updateHash = true) {
         if (!details.classList.contains("is-open")) return;
         details.classList.remove("is-open");
+        AtlasGuess.clear();
         details.setAttribute("aria-hidden", "true");
         details.inert = true;
         detailImage.removeAttribute("src");
@@ -555,6 +568,10 @@
 
     viewport.addEventListener("wheel", (event) => {
         event.preventDefault();
+        if (activeImage) {
+            document.querySelector(".detail-scroll").scrollBy(0, event.deltaY);
+            return;
+        }
         stopInertia();
         // Trackpad pinches arrive as ctrl + wheel in much smaller steps.
         const zoom = event.ctrlKey
@@ -584,6 +601,10 @@
     document.getElementById("detail-close").addEventListener("click", () => closeDetails());
     copyPrompt.addEventListener("click", copyActivePrompt);
     curationToggle.addEventListener("click", () => setCurationMode(!isCurating));
+    document.getElementById("guess-toggle").addEventListener("change", () => {
+        updateCurationUi();
+        dismissHint();
+    });
     curationPrompt.addEventListener("click", () => {
         if (lastCuratedItem) openDetails(lastCuratedItem);
     });
@@ -663,6 +684,15 @@
             setInitialView();
 
             const requested = itemFromHash();
+            const at = new URLSearchParams(location.search).get("at");
+            const target = requested || images.find(item => item.id === at);
+            if (target) {
+                const tile = tiles.querySelector('[data-id="' + CSS.escape(target.id) + '"]');
+                const rect = tile.getBoundingClientRect();
+                setView(x + (viewport.clientWidth - rect.left - rect.right) / 2,
+                        y + (viewport.clientHeight - rect.top - rect.bottom) / 2);
+                rememberView(target);
+            }
             if (new URLSearchParams(location.search).get("curate") === "1") setCurationMode(true);
             else if (requested) openDetails(requested, false);
 

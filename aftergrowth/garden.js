@@ -5,6 +5,8 @@
   const limit=162;
   const body=$('bloom'), glass=$('glass'), plate=new Ink.Plate(body,limit);
   const crystal=new Crystal(), sprout=new Crystal(), offspring=[...document.querySelectorAll('#children button')];
+  const originalBrief=$('brief').textContent;
+  let changes=[];
   const stains=[...document.querySelectorAll('.dyes button')];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const originals=[93,38,13,63,44,51,6,25,9,2,29,61,19,66,17,1,22,5];
@@ -80,19 +82,25 @@
     if(!children[i])return;
     keep();rule=children[i].slice();level=Math.min(99999,level+1);grow(true);
   }
+  const lastStep=()=>compared?Math.max(parent.max,crystal.max):crystal.max;
   function clock(){
-    const max=crystal.max;
+    const max=lastStep();
     $('run').querySelector('use').setAttribute('href',running?'#pause':tick>=max?'#circle':'#play');
     $('run').setAttribute('aria-label',running?'Pause growth':tick>=max?'Replay growth':'Continue growth');
     $('step').textContent=String(tick).padStart(3,'0');
     $('time').value=tick;
     $('time').style.setProperty('--pct',(100*tick/max)+'%');
-    $('cells').textContent=crystal.steps[tick].toLocaleString('en-US');
-    $('cells').nextSibling.textContent=crystal.steps[tick]===1?' cell ':' cells ';
+    const count=crystal.steps[Math.min(tick,crystal.max)];
+    $('cells').textContent=count.toLocaleString('en-US');
+    $('cells').nextSibling.textContent=count===1?' cell ':' cells ';
   }
   function draw(time){
-    tick=Math.min(crystal.max,Math.max(0,Math.round(time)));
-    if(tick!==plate.phase) plate.update(tick);
+    tick=Math.min(lastStep(),Math.max(0,Math.round(time)));
+    if(compared){
+      const {gained,lost}=plate.difference(parent.when,tick);
+      $('gained').textContent=gained+' gained';
+      $('lost').textContent=lost+' lost';
+    }else if(tick!==plate.phase) plate.update(tick);
     plate.draw(body,compared);clock();
   }
   function pause(){
@@ -102,7 +110,7 @@
     cancelAnimationFrame(pending);cancelAnimationFrame(film);
     running=true;
     last=0;
-    const from=Math.min(begin,crystal.max);
+    const from=Math.min(begin,lastStep());
     draw(from);
     const step=()=>{
       if(!running)return;
@@ -110,7 +118,7 @@
       last||=now; // The first frame can come late. Count from there.
       const next=from+Math.floor((now-last)/24);
       if(next>tick)draw(next);
-      if(tick===crystal.max){pause();return;}
+      if(tick===lastStep()){pause();return;}
       film=requestAnimationFrame(step);
     };
     film=requestAnimationFrame(step);
@@ -119,23 +127,43 @@
     compared=on && !!parent;
     $('compare').setAttribute('aria-pressed',compared);
     $('key').hidden=!compared;
-    $('compare').lastChild.textContent=compared?'View colony':'Compare changes';
-    $('time').disabled=compared;
-    $('run').disabled=compared;
+    $('compare').lastChild.textContent=compared?'End comparison':'Compare with previous';
+    $('time').max=lastStep();
     if(compared){
-      pause();plate.difference(parent);draw(crystal.max);
-    } else if(plate.phase>=0)plate.draw();
+      let first=Infinity;
+      for(let i=0;i<parent.when.length;i++){
+        const a=parent.when[i],b=crystal.when[i];
+        if(a!==b)first=Math.min(first,a<0?b:b<0?a:Math.min(a,b));
+      }
+      $('fork').disabled=!Number.isFinite(first);
+      $('fork').textContent=Number.isFinite(first)?'First difference':'Same at every step';
+      $('fork').onclick=()=>{cancelAnimationFrame(pending);pause();draw(first);};
+    }
   }
   function grow(play,announce=true) {
     cancelAnimationFrame(film);cancelAnimationFrame(pending);
     running=false;
     // A change of stain leaves nothing to compare.
     const old=specimens.findLast(s=>[s.rule,s.seeds].join()!==[rule,seeds].join());
-    parent=old?sprout.grow(old.rule,limit,old.seeds).when.slice():null;
+    changes=[];
+    if(old && level===old.level+1){
+      rows.forEach(([name],i)=>rule.forEach((bits,j)=>{
+        if(((bits^old.rule[j])>>i)&1)changes.push({index:12*i+j,text:name+' '+(j+1)+((bits>>i)&1?' on':' off')});
+      }));
+    }
+    $('brief').textContent=changes.length?
+      'From '+label(old.rule)+' · '+changes.slice(0,3).map(c=>c.text).join(', ')+(changes.length>3?' and '+(changes.length-3)+' more':'')+'. See Edit rule for the outlined switches.':originalBrief;
+    // The offspring thumbnails reuse sprout, so keep a copy of the birth times.
+    parent=null;
+    if(old){
+      sprout.grow(old.rule,limit,old.seeds);
+      parent={when:sprout.when.slice(),max:sprout.max};
+      const seedsBefore=old.seeds.length+(old.seeds.length===1?' seed':' seeds');
+      $('baseline').textContent='vs '+label(old.rule)+' · '+seedsBefore;
+    }
     $('compare').hidden=!parent;
     crystal.grow(rule,limit,seeds);
     plate.use(crystal,hue);compare(false);
-    $('time').max=crystal.max;
     $('generation').textContent=String(level).padStart(2,'0');
     glass.querySelectorAll('.mark').forEach(dot=>dot.remove());
     for (const seed of seeds.slice(1)) {
@@ -203,7 +231,7 @@
       c.fillStyle=i%6===0?'#d5ffa863':'#d2fa7028';
       c.beginPath();c.arc(r*Math.sin(a),r*Math.cos(a),rand()*1.5+.3,0,2*Math.PI);c.fill();
     }
-    if(plate.phase>=0) plate.draw(body,compared);
+    if(compared||plate.phase>=0) plate.draw(body,compared);
   }
   $('undoBtn').onclick=()=>{
     const item=specimens.pop();
@@ -222,7 +250,12 @@
   };
   $('reshuffle').onclick=()=>{generate();hint('Three more possibilities');};
   offspring.forEach((b,i)=>b.onclick=()=>choose(i));
-  $('compare').onclick=()=>compare(!compared);
+  $('compare').onclick=()=>{
+    cancelAnimationFrame(pending);pause();
+    compare(!compared);
+    draw(tick);
+    if(compared)document.querySelector('.scope').scrollIntoView({block:'nearest'});
+  };
   stains.forEach((b,i)=>b.onclick=()=>{
     if(i===hue)return;
     pause();keep();hue=i;
@@ -236,7 +269,7 @@
     running=false;cancelAnimationFrame(film);cancelAnimationFrame(pending);
     pending=requestAnimationFrame(()=>draw(t));
   };
-  $('run').onclick=()=>{if(running)pause();else animate(tick===crystal.max?0:tick);};
+  $('run').onclick=()=>{if(running)pause();else animate(tick===lastStep()?0:tick);};
   body.onclick=e=>{
     if(e.detail===0)return;
     const a=body.getBoundingClientRect();
@@ -270,9 +303,15 @@
     ['Twins','Two adjacent neighbours arrived together on the previous beat.']
   ];
   function trial() {
-    $('matrix').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',Boolean((draft[i%12]>>(i/12|0))&1)));
+    switches.forEach((b,i)=>{
+      b.setAttribute('aria-pressed',Boolean((draft[i%12]>>(i/12|0))&1));
+      b.classList.toggle('inherited',changes.some(c=>c.index===i));
+    });
     sprout.grow(draft,limit,seeds);
-    Ink.preview($('trial'),sprout,limit,hue);
+    const stopped=sprout.steps.at(-1)===sprout.steps.at(-2);
+    const zoom=stopped && sprout.total<120;
+    Ink.preview($('trial'),sprout,limit,hue,zoom);
+    $('stopped').textContent=stopped?'No new cells on beat '+sprout.max+'. Only new cells can start the next beat.':'';
     $('count').textContent=sprout.total.toLocaleString('en-US')+(sprout.total===1?' cell':' cells');
     $('plant').disabled=geneString(rule)===geneString(draft);
   }
@@ -283,9 +322,15 @@
   }
   rows.forEach(([title,desc],k)=>{
     const tag=document.createElement('span');tag.textContent=title;tag.className='title';matrix.appendChild(tag);
+    // Arrow navigation through the switches reads the same help without eight extra tab stops.
+    tag.tabIndex=-1;tag.setAttribute('role','button');
+    tag.onclick=()=>{$('detail').textContent=desc;};
+    tag.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();tag.click();}
+    };
     for(let j=0;j<12;j++){
       const b=document.createElement('button');
-      b.setAttribute('aria-label',title+' on beat '+(j+1));b.title=desc;
+      b.setAttribute('aria-label',title+' on beat '+(j+1));b.title=desc;b.setAttribute('aria-describedby','detail');
       b.onfocus=b.onmouseenter=()=>$('detail').textContent=desc;
       b.onclick=()=>{draft[j]^=1<<k;trial();};
       matrix.appendChild(b);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#061521">
-  <meta name="description" content="A game of first contact. Read the lights of a colony beneath the ice, then teach it to read your handwriting.">
+  <meta name="description" content="Predict where a pearl will land by reading a jellyfish’s signs. Draw two signs of your own and see how it reads them.">
   <link rel="icon" href="crest.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <title>A Grammar of Tides</title>
@@ -43,16 +43,16 @@
       <h1 tabindex="-1">A Grammar<br><em>of Tides</em></h1>
     </div>
     <div id="verse">
-      <p>Beneath the ice of Lyr, a colony of bells lights up before each tide. This morning it waited for a reply.</p>
+      <p>The orange pearl moves between three stops. Can you read this jellyfish’s signs and predict where the pearl will land?</p>
       <noscript>The living plate needs JavaScript. Turn it on to begin.</noscript>
     </div>
     <div id="work"></div>
-    <div id="actions"><button id="advance" class="primary" disabled>Observe the first tide<svg class="arrow"><use href="#arrow"/></svg></button></div>
+    <div id="actions"><button id="advance" class="primary" disabled>Find the pearl<svg class="arrow"><use href="#arrow"/></svg></button></div>
   </div>
   <figure id="plate">
     <div id="water">
       <canvas id="sky" width="1000" height="1000" aria-hidden="true"></canvas>
-      <div id="animal" role="img" aria-label="An engraved jellyfish colony with amber lights, ribbed blue-green bells and a wreath of curling, feathered arms."></div>
+      <div id="animal" role="img" aria-label="An engraved jellyfish with amber lights, a ribbed blue-green dome and a wreath of curling, feathered arms."></div>
       <canvas id="shine" width="1000" height="1000" aria-hidden="true"></canvas>
       <div class="anatomy" aria-hidden="true">
         <svg viewBox="0 0 1000 1000"><path d="M73 164H242L337 211M952 882H785L685 682"/><circle cx="337" cy="211" r="4"/><circle cx="685" cy="682" r="4"/></svg>
@@ -60,9 +60,13 @@
       </div>
       <div id="message" hidden></div>
       <div id="gates" role="group" aria-label="Where will the pearl arrive?" hidden>
-        <button data-bell="0" aria-label="Bell I">I</button>
-        <button data-bell="1" aria-label="Bell II">II</button>
-        <button data-bell="2" aria-label="Bell III">III</button>
+        <button data-bell="0" aria-label="Stop I">I</button>
+        <button data-bell="1" aria-label="Stop II">II</button>
+        <button data-bell="2" aria-label="Stop III">III</button>
+      </div>
+      <div id="labels" hidden aria-hidden="true">
+        <span class="bead">Pearl</span><span class="flash">Its sign</span>
+        <span class="body">Jellyfish</span>
       </div>
       <canvas id="lens" width="550" height="550" hidden aria-hidden="true"></canvas>
     </div>

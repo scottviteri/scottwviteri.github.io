@@ -15,6 +15,43 @@ async function spot(page, q, r = 0) {
 }
 
 run({
+  async 'the first difference compares the same beat even after one specimen stops'(open) {
+    const page=await open('aftergrowth/',{...PHONE,...STILL});
+    await page.tap('#edit');
+    await page.locator('#matrix button').first().tap();
+    await page.tap('#plant');
+    await page.tap('#compare');
+    assert(await page.isEnabled('#time'));
+    const slider=await page.locator('#time').boundingBox();
+    const actions=await page.locator('.actions').boundingBox();
+    assert(slider.y+slider.height<=actions.y,'Edit controls cover the comparison slider');
+    await page.press('#time','Home');
+    await page.waitForFunction(()=>document.querySelector('#step').textContent==='000');
+    assert.equal(await page.textContent('#lost'),'0 lost');
+    assert.equal(await page.textContent('#gained'),'0 gained');
+    await page.tap('#fork');
+    assert.equal(await text(page,'step'),'001');
+    assert.equal(await page.textContent('#lost'),'6 lost');
+    await page.press('#time','End');
+    await page.waitForFunction(()=>Number(document.querySelector('#step').textContent)>100);
+    assert.equal(await text(page,'cells'),'1');
+    assert(parseInt(await text(page,'lost'))>100);
+    await page.tap('#compare');
+    assert.equal(await text(page,'step'),'001');
+    assert(await page.isHidden('#key'));
+  },
+  async 'compare names its reference and the editor explains a stopped seed'(open) {
+    const page=await open('aftergrowth/',{...PHONE,...STILL});
+    await page.tap('[data-child="0"]');
+    await page.tap('#compare');
+    assert.match(await text(page,'baseline'),/velvet signal.*1 seed/i);
+    await page.tap('#compare');
+    await page.tap('#edit');
+    assert.ok(await page.locator('#matrix .inherited').count()>0);
+    const first=page.locator('#matrix button').first();
+    if(await first.getAttribute('aria-pressed')==='true')await first.tap();
+    assert.match(await text(page,'stopped'),/beat 1\./);
+  },
   // A slow device spends a while drawing the offspring before playback can start.
   async 'a new colony grows from its first step'(open) {
     const page = await open('aftergrowth/');

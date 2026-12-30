@@ -26,7 +26,7 @@
   <script defer src="wave-worklet.js?v=3"></script>
   <script defer src="recorder.js?v=7"></script>
   <script defer src="midi.js?v=16"></script>
-  <script defer src="garden.js?v=16"></script>
+  <script defer src="garden.js?v=17"></script>
 </head>
 <body>
   <header>
@@ -112,7 +112,7 @@
   </section>
   <footer class="controls">
     <div class="tools">
-      <button id="turn" title="Turn the painting">
+      <button id="turn" title="Swap the flowers while keeping pitch height fixed">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.5 8.5 0 0 1 15-3l1.4 2m0-5v5h-5M20 14a8.5 8.5 0 0 1-15 3l-1.4-2m0 5v-5h5"/><circle cx="12" cy="12" r="1.7"/></svg>
         Turn
       </button>
@@ -271,6 +271,9 @@
     <button id="dismiss" aria-label="Close guide" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     <h2 id="guide-title">A duet in rain</h2>
     <a class="guide-back" href="../#sky">← Back to Elsewhere</a>
+    <p>Touch the picture. Higher touches play higher notes. Hold and slide to bend one. <b>Replay</b> repeats your last phrase. Pause for just over a second in solo play to start a new one.</p>
+    <p>Start near the violet daisy or the gold lantana to choose its sound. Play a short phrase on the picture. Choose <b>Replay</b>, then <b>Turn</b> and <b>Replay</b> again. The other flower plays each note at the same pitch and time. For a musical answer, choose <b>Duet</b>.</p>
+    <p><b>Dive</b> lets you look inside the drop. Slide up to zoom in, down to zoom out. Tap to come back and play.</p>
     <section id="sound-check" aria-label="Sound check">
       <div class="actions">
         <button id="test-sound">Restart &amp; test sound</button>
@@ -288,15 +291,14 @@
       </div>
       <div id="last-partner"></div>
       <div id="reading"></div>
-      <p>The flowers remember up to 2,048 notes together in this tab. Repeating the loop takes no extra space. <b>Forget</b> clears the conversation and replay. Your running loop and saved recordings stay.</p>
+      <p>This counts pitches, including separate pitches along a bend. A single swipe can add several. Duet can use up to 2,048 recent notes in this tab. Replay only plays your last phrase. <b>Forget</b> clears both. Your running loop and saved recordings stay.</p>
       <p><a class="credit" href="continuation.html" target="_blank" rel="noopener">Hear MusicAr-L finish a phrase</a></p>
       <p><a class="credit" href="memory.html" target="_blank" rel="noopener">Hear two replies to the same last call</a></p>
       <button id="remove-model" hidden>Remove MusicAr-L download</button>
       <div id="storage-model" role="status"></div>
     </section>
-    <p><b>Tap</b> to play. Height chooses pitch. Hold a note and slide to bend it, or tap at the same height to play a rhythm. Try several fingers together.</p>
     <p><b>Keys</b> shows two stacked pianos. Play white keys on the <kbd>Z</kbd> and <kbd>Q</kbd> rows, black keys in the rows above. Dashed gaps are silent. Both <kbd>/</kbd> and <kbd>Q</kbd> play middle C. Try <kbd>C B M</kbd> together, then <kbd>Q E T</kbd> an octave higher.</p>
-    <p><b>Violet</b> lights show your notes. <b>Gold</b> shows the flower’s reply. Watch where the droplets land and try playing the same keys back. Green marks the root. Brighter keys belong to the scale. Every piano key is always available.</p>
+    <p>On the <b>piano keys</b>, violet lights show your notes and gold shows the flower’s reply. Green marks the root. Brighter keys belong to the scale. Every piano key is available.</p>
     <p><b>Hold Space</b> to see the chords. Press <kbd>1–8</kbd> while holding it, then let go of Space to play over the chord. You can also click <b>Chords</b> to leave it on. Chromatic borrows its chords from the major scale on the same root.</p>
     <p>Hold <b>left Shift</b> to play an octave lower or <b>right Shift</b> for an octave higher. Notes you’re already holding keep their pitch. Click <b>Sustain</b> to let notes ring after you release them. Hold <kbd>↑</kbd> to accent or <kbd>↓</kbd> to soften new notes. <kbd>Esc</kbd> stops playback.</p>
     <p><b>Scale</b> lets you pick a root and a pattern or build a scale by tapping notes. Listen to it before applying. This browser remembers your choice. Reset and Apply bring back the original D garden scale.</p>
@@ -311,7 +313,6 @@
     <p><b>Record</b> captures both flowers and all your layers, even with Sound off. The click and scale previews stay out of the recording. The garden never uses your microphone. Tap the red timer to finish. Open <b>Recordings</b> beside it to listen or save a WAV. Keep this page in front while recording. Long takes split into five-minute files.</p>
     <p><b>Loop</b> opens an empty score. Choose the beats and tempo. The first note starts recording, or <b>Count in</b> gives you four beats first. Turn on <b>Click</b> for a metronome.</p>
     <p>The first pass repeats. The flower leads on alternate passes. Answer freely or use <b>Layer</b> to add notes to the loop. MusicAr-L hears the answers you leave out of the loop. <b>Clear</b> empties the loop. <b>Stop</b> finishes a recording and keeps your part for one-shot replay.</p>
-    <p><b>Turn</b> swaps the flowers. Choose <b>Dive</b> to travel into the drop. Slide to change depth and tap to return.</p>
   </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <button id="close-library" aria-label="Close recordings" autofocus>

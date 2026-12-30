@@ -62,9 +62,11 @@ canvas{display:block}
 #children{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,3.2vh,44px)}
 #children button{position:relative;width:clamp(98px,min(14vh,10.5vw),176px);aspect-ratio:1;border:1px solid #d9f1d02e;border-radius:50%;transition:background .25s,border-color .25s}
 #children button::before{position:absolute;content:"";inset:4%;border:1px dashed #b0f78e19;border-radius:100%}
-#children button:hover{border-color:var(--acid);background:#c1fb7009}
+@media(hover:hover){
+ #children button:hover{border-color:var(--acid);background:#c1fb7009}
+ #children button:hover canvas{transform:scale(1.08)}
+}
 #children canvas{width:85%;transition:transform .3s}
-#children button:hover canvas{transform:scale(1.08)}
 #children span{position:absolute;left:-16px;top:4px;font:11px var(--mono);color:var(--muted);letter-spacing:.09em}
 footer{min-height:clamp(76px,10svh,120px);justify-content:space-between}
 .dyes{display:flex;gap:4px}
@@ -72,8 +74,14 @@ footer{min-height:clamp(76px,10svh,120px);justify-content:space-between}
 .dyes button::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--dye)}
 .dyes button[aria-pressed=true]::before,.dyes button:hover::before{outline:1px solid #fbfffbc9;outline-offset:4px}
 #sig{color:#89978b;letter-spacing:.23em;cursor:text}
-#key span:first-child{color:#d3ff5b}
-#key span:last-child{color:#fb6a93;margin-left:12px}
+#key{display:grid;grid-template-columns:1fr auto;width:min(98%,470px);align-items:center;letter-spacing:.02em}
+#baseline{color:var(--muted);grid-column:1/-1}
+#gained{color:#d3ff5b}
+#lost{color:#fb6a93;margin-left:6px}
+#fork{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#fork:disabled{text-decoration:none;opacity:.8}
+@media(max-width:365px){#key{font-size:10px}#fork{font-size:12px}}
+#baseline{font-size:10px;color:#dae2d5}
 #compare{font-size:14px}
 #compare[aria-pressed=true]{color:var(--acid)}
 dialog{padding:36px;width:min(590px,94vw);max-height:92svh;border:1px solid #f5fbd936;background:#111914;color:#f2f7ec;border-radius:10px;overscroll-behavior:contain}
@@ -91,7 +99,11 @@ summary{cursor:pointer}
 #matrix span.title{text-align:left}
 #matrix button{background:#253229;border:1px solid #394c3e;border-radius:3px;min-height:0;aspect-ratio:1}
 #matrix button[aria-pressed=true]{background:var(--acid)}
+#matrix .inherited{box-shadow:inset 0 0 0 2px #f7779b}
+#stopped{color:var(--acid)}
+#stopped:empty{display:none}
 #matrix button:hover{border-color:#eee}
+#matrix .title{color:#d2decf;font:12px var(--mono);text-decoration:underline dotted;text-underline-offset:3px;text-align:left;cursor:pointer}
 .outcome{display:flex;gap:22px;align-items:center;margin:15px 0;min-height:135px}
 .outcome p{margin:6px 0;font-size:14px}
 #trial{width:134px}
@@ -134,18 +146,19 @@ summary{cursor:pointer}
  h1{font-size:23px;gap:6px}
  #guide,#save{font-size:0;gap:0;width:35px;height:40px;border:0;padding:0}
  #back{width:22px}
- main{display:flex;flex-direction:column;align-items:stretch;gap:16px}
- .specimen{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:6px}
+ main{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .specimen{display:contents}
+ .generation{margin-top:6px}
  .generation,#metrics{font-size:10px}
  .specimen h2{font-size:clamp(39px,10vw,60px);margin:3px 0 4px 0}
- #metrics{position:absolute;right:0;top:0}
+ #metrics{position:absolute;right:var(--edge);top:6px}
  #brief{font-size:14px;max-width:28em;margin:0}
- .scope{order:2;width:min(100%,55svh);align-self:center;left:auto;gap:0}
- .actions{position:absolute;inset:calc(100% + 28px + min(90vw,55svh) + 39px) 0 auto;justify-content:center;width:100%;gap:17px}
+ .scope{order:2;width:min(100%,55svh);align-self:center;left:auto;gap:0;margin-top:8px}
+ .actions{order:3;justify-content:center;width:100%;gap:17px}
  .actions button{height:42px;font-size:14px}
  .transport{width:98%;gap:11px}
  .transport label{font-size:10px}
- .nursery{order:3;width:100%;margin:56px 0 0}
+ .nursery{order:4;width:100%;margin:8px 0 0}
  .nursery h3{margin:0;font-size:11px}
  #children{flex-direction:row;justify-content:space-evenly}
  #children button{width:min(23vw,115px)}

@@ -1,0 +1,29 @@
+#guess-toggle[aria-pressed="true"] { background: var(--accent); color: #071510 }
+.is-curating #guess-toggle, .guess-mode .hover-card, .guess-mode .tile-label span,
+.guessing #guess-panel ~ *, #guess-panel[hidden],
+.details:not(.guessing) #guess-panel > :not(p) { display: none }
+.guess-mode .tile-label em { color: var(--accent) }
+#guess-panel { margin-bottom: 20px; color: var(--accent); font-size: 15px; line-height: 1.5 }
+#guess-panel input {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #ffffff0b;
+    font-size: 16px;
+    color: var(--ink);
+}
+#guess-panel div { display: flex; align-items: center; gap: 12px; justify-content: space-between }
+#guess-panel small { color: var(--muted) }
+#guess-reveal { background: var(--accent); color: #071510; border-radius: 8px; border: none; padding: 12px 18px; cursor: pointer }
+#guess-answer { overflow-wrap: anywhere; margin: 0 }
+@media (max-width: 430px) {
+    .topbar { padding: 7px }
+    .topbar .identity { margin-inline: 7px }
+    .topbar .identity p, .mode-link .long-label { display: none }
+    .topbar .mode-actions { gap: 4px }
+    .topbar .mode-link { min-height: 36px; display: inline-flex; align-items: center; padding-inline: 6px }
+    .topbar .identity h1 { font-size: 14px; overflow-wrap: normal }
+}

@@ -65,6 +65,22 @@ function midiKeyboard() {
 }
 
 run({
+  async 'turn and replay switch flowers at the same pitch'(open) {
+    const page=await solo(open);
+    await page.mouse.move(440,375);await page.mouse.down();
+    await hint(page,'Violet daisy|Gold lantana');
+    const lit=()=>page.locator('#pitch :is(.purple, .amber)').first().textContent();
+    const pitch=await lit();
+    const voice=(await page.textContent('#hint')).split(' · ')[0];
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+    await hint(page,'Turn, then Replay');
+    await page.waitForSelector('#play:not(.playing)');
+    await page.click('#turn');
+    await page.click('#play');
+    await hint(page,'Replay · '+(voice==='Violet daisy'?'Gold lantana':'Violet daisy'));
+    assert.equal(await lit(),pitch);
+  },
   async 'slide over selected text'(open) {
     const page = await solo(open);
     const lit = () => page.locator('#pitch :is(.purple, .amber)').allTextContents();

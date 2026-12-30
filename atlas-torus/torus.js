@@ -534,10 +534,17 @@
         canvas.classList.add("has-hover");
     }
 
+    function rememberView(item) {
+        const link = document.getElementById("swap-view");
+        link.href = "../atlas/?at=" + encodeURIComponent(item.id);
+        link.title = "See artwork " + item.id + " on the flat map";
+    }
+
     function openDetails(itemIndex, updateHash = true) {
         const item = manifest.images[itemIndex];
         if (!item) return;
         activeItem = itemIndex;
+        rememberView(item);
         gestureHint.classList.add("is-hidden");
         detailImage.removeAttribute("src");
         detailImage.src = `../atlas/images/${item.webFilename}`;
@@ -552,6 +559,7 @@
         details.inert = false;
         document.querySelector(".detail-scroll").scrollTop = 0;
         document.title = `${item.title} · Inside the Torus`;
+        AtlasGuess.open(item);
         if (updateHash) history.replaceState(null, "", `#${item.id}`);
         document.getElementById("detail-close").focus({ preventScroll: true });
     }
@@ -559,6 +567,7 @@
     function closeDetails(updateHash = true) {
         if (!details.classList.contains("is-open")) return;
         details.classList.remove("is-open");
+        AtlasGuess.clear();
         details.setAttribute("aria-hidden", "true");
         details.inert = true;
         detailImage.removeAttribute("src");
@@ -711,6 +720,10 @@
 
     canvas.addEventListener("wheel", (event) => {
         event.preventDefault();
+        if (activeItem !== null) {
+            document.querySelector(".detail-scroll").scrollBy(0, event.deltaY);
+            return;
+        }
         stopInertia();
         // Trackpad pinches arrive as ctrl + wheel in much smaller steps.
         const zoom = event.ctrlKey ? clamp(event.deltaY, -25, 25) * 0.01 : event.deltaY * 0.00115;
@@ -742,6 +755,7 @@
     });
 
     document.getElementById("detail-close").addEventListener("click", () => closeDetails());
+    document.getElementById("guess-toggle").addEventListener("change", () => gestureHint.classList.add("is-hidden"));
     copyPrompt.addEventListener("click", async () => {
         if (activeItem === null) return;
         try {
@@ -859,6 +873,13 @@
             if (requestedIndex >= 0) {
                 focusItem(requestedIndex);
                 openDetails(requestedIndex, false);
+            } else {
+                const at = new URLSearchParams(location.search).get("at");
+                const index = manifest.images.findIndex(item => item.id === at);
+                if (index >= 0) {
+                    focusItem(index);
+                    rememberView(manifest.images[index]);
+                }
             }
 
             requestAnimationFrame(() => {

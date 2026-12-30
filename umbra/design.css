@@ -57,6 +57,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,32.5vw,640px);
 h2{font-size:clamp(26px,2.15vw,42px);font-weight:550;letter-spacing:-.06em;line-height:1.12}
 .lede,.carving p,#fix p,dialog p{color:var(--gray);font-size:clamp(14px,1.06vw,17px);line-height:1.45;letter-spacing:-.015em}
 .lede{margin-top:8px}
+#inspect{display:none}
+#jump,#trial button{color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-weight:500}
+#trial button{min-height:42px;font-size:14px;margin-right:12px}
+#evidence:not([hidden]){display:flex;justify-content:space-around;padding:8px;background:#edece7}
+#evidence span{text-align:center;font-size:12px}
+#evidence canvas{display:block;width:min(21vw,84px);aspect-ratio:1}
+#lost{display:block;font-size:14px;line-height:1.4;margin-top:6px}
 .directions{display:flex;justify-content:space-between;gap:14px;margin:clamp(18px,2.5vh,32px) 0}
 .directions button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:3px;padding:7px;font-size:14px;background:#ecece6;border:1px solid transparent;transition:border-color .15s}
 .directions button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#eef0fc}
@@ -155,6 +162,9 @@ dialog .keys{border-top:1px solid var(--border);padding-top:16px;font-size:13px}
  .stage{transform:translateY(var(--dock-y,0px)) scale(var(--dock-scale,1))}
  .stage::before,.display #camera,.display .placard{opacity:var(--bar-opacity,1)}
  .display.compact #camera,.display.compact .placard{visibility:hidden}
+ #inspect{display:flex;border:1px solid var(--border);border-radius:5px;padding:3px;margin:4px 0 10px}
+ #inspect button{flex:1;min-height:40px;font-size:14px}
+ #inspect button[aria-pressed=true]{background:var(--ink);color:white}
  .display.compact .stage{z-index:3}
  .display.compact .bottom{z-index:4;pointer-events:none}
  .display.compact .paint{pointer-events:auto}

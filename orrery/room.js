@@ -14,7 +14,7 @@
     const cx=left+(w-left)*.5, cy=(top+bottom)*.5;
     const r=Math.max(25,.47*Math.min(w-left,height));
     const unit=r/.419;
-    const numberSize=M.clamp(r*.037,7.6,13.8);
+    const numberSize=M.clamp(r*.037,9.5,13.8);
     const glyphs=[];
     const project=v=>{
       const [x,y,z]=M.rot(state.pose,v), k=unit/(1-.45*z);
@@ -132,6 +132,37 @@
     g.fillStyle=arrived?'#cceeff':'#0b1627';disk(eye,numberSize*.9);
     g.lineWidth=1.5;g.strokeStyle='#c7f0ff';disk(eye,numberSize*.9,false);
     g.fillStyle=arrived?'#0b1627':'#c7f0ff';disk(eye,numberSize*.36);
+    // A crossing on the far wall can project directly behind a different number.
+    // Separate the actual hit targets with the labels and retain the ray endpoints.
+    const gap=numberSize*2.55;
+    for(let k=0;k<18;k++){
+      for(const [i,a] of glyphs.entries()){
+        for(let j=0;j<i;j++){
+          const b=glyphs[j],dx=a.x-b.x,dy=a.y-b.y,d=hypot(dx,dy);
+          if(d>=gap)continue;
+          const shift=(gap-d)*.5;
+          const ux=d?dx/d:1,uy=d?dy/d:0;
+          a.x+=ux*shift;a.y+=uy*shift;b.x-=ux*shift;b.y-=uy*shift;
+        }
+      }
+      for(const a of glyphs){
+        for(const [anchor,radius] of [[eye,gap],[sun,numberSize*3.2]]){
+          const dx=a.x-anchor.x,dy=a.y-anchor.y,d=hypot(dx,dy);
+          if(d>=radius)continue;
+          a.x=anchor.x+(d?dx/d:1)*radius;
+          a.y=anchor.y+(d?dy/d:0)*radius;
+        }
+        a.x=M.clamp(a.x,left+numberSize*1.35,w-numberSize*1.35);
+        a.y=M.clamp(a.y,top+numberSize*1.35,bottom-numberSize*1.35);
+      }
+    }
+    for(const [i,p] of glyphs.entries()){
+      const j=1+Math.floor(i/2);
+      const end=point(i%2?segments[j-1].b:segments[j].a);
+      if(hypot(end.x-p.x,end.y-p.y)>numberSize){
+        g.strokeStyle=p.color;g.lineWidth=1;line(end,p);
+      }
+    }
     glyphs.sort((a,b)=>a.z-b.z);
     for (const p of glyphs) {
       const focus=state.focus===p.n;

@@ -105,6 +105,23 @@ run({
       assert.ok(await chosen(page, sun), `${chart ? 'chart' : 'sky'}: chose ${sun.delay.toFixed(2)} s but the caption reads ${await clue(page)}`);
     }
   },
+  async 'a fresh orbit position hides the opposite light time until asked'(open) {
+    const page=await start(open,small);
+    await page.tap('#read');
+    const first=await page.textContent('#shortTime');
+    await page.press('#trialOrbit','Home');
+    for(let i=0;i<4;i++)await page.press('#trialOrbit','PageUp');
+    assert.notEqual(await page.textContent('#shortTime'),first);
+    assert.equal(await page.textContent('#longTime'),'? s');
+    assert.equal(await page.textContent('#circuit'),'');
+    await page.tap('#revealTime');
+    const time=async id=>Math.round(100*parseFloat(await page.textContent(id)));
+    assert.equal(await time('#shortTime')+await time('#longTime'),600);
+    await page.press('#trialOrbit','ArrowRight');
+    assert.equal(await page.textContent('#longTime'),'? s');
+    await page.tap('#close');
+    assert.equal(await page.inputValue('#position'),'0');
+  },
   async 'field notes during a turn'(open) {
     const page = await start(open);
     await page.click('#opposite'); await wait(page, 200); await page.keyboard.press('?'); await page.click('#close');

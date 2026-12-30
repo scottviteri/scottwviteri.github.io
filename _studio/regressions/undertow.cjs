@@ -29,6 +29,40 @@ async function score(page) {
 }
 
 const checks = {
+  'retuning one dot previews the pitch and preserves all the beats': async open=>{
+    const page=await open('undertow/',{init:listen});
+    await page.evaluate(()=>{
+      const pluck=Strings.Instrument.prototype.pluck;
+      window.auditions=[];
+      Strings.Instrument.prototype.pluck=function(note,...rest){
+        window.auditions.push(note);
+        return pluck.call(this,note,...rest);
+      };
+    });
+    const before=await score(page);
+    const beats=()=>page.locator('.slots button').evaluateAll(rows=>rows.map(b=>b.getAttribute('aria-pressed')));
+    const rhythm=await beats();
+    const box=await page.locator('.slots button').first().boundingBox();
+    const x=box.x+box.width/2, y=box.y+box.height/2;
+    await drag(page,[x,y],[x,y-20]);
+    assert.match(await page.textContent('#number'),/D2 → A2 · dot 1/);
+    assert.deepEqual(await beats(),rhythm);
+    assert.deepEqual(await page.evaluate(()=>window.auditions),[1]);
+    const after=await score(page);
+    assert.equal([...before].filter((c,i)=>after[i]!==c).length,1);
+    await page.click('#undo-button');
+    assert.equal(await score(page),before);
+  },
+  'a pluck identifies its dot and changing studies preserves the edit': async open=>{
+    const page=await open('undertow/'+empty,PHONE);
+    await page.touchscreen.tap(...await place(page,250,310));
+    const written=page.locator('.slots .written');
+    assert.equal(await written.getAttribute('aria-pressed'),'true');
+    assert.match(await page.textContent('#number'),/dot 1 of/);
+    await page.tap('#next'); await page.tap('#prev');
+    assert.equal(await notes(page),1);
+    assert.ok(await page.isEnabled('#undo-button'));
+  },
   'a click on the shell keeps a typed tempo and frees the keys': async open => {
     const page = await open('undertow/');
     await page.click('#tempo');

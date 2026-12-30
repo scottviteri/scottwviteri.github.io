@@ -14,6 +14,8 @@ header{position:absolute;z-index:5;left:var(--edge);right:var(--edge);top:max(3v
 header a,header button{pointer-events:auto;min-height:44px;gap:.75em;transition:opacity .2s}
 .tools{gap:clamp(18px,1.9vw,40px)}
 #freeze{justify-content:center;width:32px}
+#speed{width:34px;justify-content:center;font-variant-numeric:tabular-nums}
+#speed[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
 #freeze svg{stroke-width:2}
 #sound[aria-pressed=true] .slash{display:none}
 #sound .slash{stroke-width:1.9}
@@ -68,6 +70,7 @@ noscript{position:absolute;top:0;z-index:9;background:var(--cream);width:100%;pa
  .name{top:14.8%}
  .split{--edge:clamp(20px,5vw,38px)}
  .split main{flex-direction:column;min-height:530px}
+ #split svg{transform:rotate(90deg)}
  .split .tools{color:var(--ink)}
  .split .name{top:15%;left:var(--edge)}
  .split #night .name{top:5.5%}
@@ -118,6 +121,7 @@ noscript{position:absolute;top:0;z-index:9;background:var(--cream);width:100%;pa
 @media(orientation:landscape) and (max-height:500px){
  main,body{min-height:325px}
  .split main{flex-direction:row;min-height:325px}
+ #split svg{transform:none}
  .split #night .name{top:54px}
  .split .tools{color:var(--cream)}
  .split .name p::before{display:none}

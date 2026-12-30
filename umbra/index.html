@@ -56,7 +56,7 @@
     <section class="workshop" aria-label="Shadow drawing studio">
       <div class="bench">
         <h2>Draw the shadows</h2>
-        <p class="lede">Choose a view. Paint or erase on the grid to change the sculpture.</p>
+        <p class="lede">Paint a shadow on the grid. Or <button id="jump">hollow out the sculpture ↓</button> and see how much can disappear.</p>
         <div class="directions">
           <button type="button" data-side="0" aria-pressed="true"><canvas width="152" height="152"></canvas>Front</button>
           <button type="button" data-side="1" aria-pressed="false"><canvas width="152" height="152"></canvas>Right</button>
@@ -94,7 +94,21 @@
         <div class="carving">
           <div class="between"><label for="amount">Hollow it out</label><output id="removed" for="amount"></output></div>
           <input id="amount" type="range" min="0" max="100" value="0" step="1">
+          <div id="inspect" role="group" aria-label="View the hollow sculpture">
+            <button data-angle="-1" aria-pressed="true">Tilt</button>
+            <button data-angle="0" aria-pressed="false">Front</button>
+            <button data-angle="1" aria-pressed="false">Right</button>
+            <button data-angle="2" aria-pressed="false">Top</button>
+          </div>
           <p id="insight">How much can disappear before a shadow changes?</p>
+          <div id="trial" hidden>
+            <button id="testBlock">Try removing one more</button>
+            <button id="restoreBlock" hidden>Put it back</button>
+            <div id="evidence" hidden>
+              <span><canvas></canvas>Front</span><span><canvas></canvas>Right</span><span><canvas></canvas>Top</span>
+            </div>
+            <output id="lost" aria-live="polite"></output>
+          </div>
         </div>
       </div>
     </section>

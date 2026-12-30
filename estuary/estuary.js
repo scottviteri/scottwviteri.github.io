@@ -111,7 +111,7 @@
   function course(from,steps){
     const route=[from];
     for(const d of steps)route.push(result(route[route.length-1],[d]));
-    return `<span class="trajectory" aria-label="${route.map(i=>'Bell '+numerals[i]).join(' to ')}">${route.map(i=>`<span>${numerals[i]}</span>`).join(u('arrow','arrow'))}</span>`;
+    return `<span class="trajectory" aria-label="${route.map(i=>'Stop '+numerals[i]).join(' to ')}">${route.map(i=>`<span>${numerals[i]}</span>`).join(u('arrow','arrow'))}</span>`;
   }
   function row(parts,from,ds,detail=''){
     return `<div class="row">${signs(parts)}${course(from,ds)}${detail?`<small>${detail}</small>`:''}</div>`;
@@ -340,11 +340,11 @@
     glass((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);
   }
   water.addEventListener('pointermove',e=>{
-    if(inGallery()&&e.pointerType==='mouse'&&!glassHeld&&performance.now()-lastTouch>420)positionGlass(e);
+    if(mode==='welcome'&&e.pointerType==='mouse'&&!glassHeld&&performance.now()-lastTouch>420)positionGlass(e);
   });
   water.addEventListener('pointerleave',()=>{if(!glassHeld)closeGlass()});
   water.addEventListener('click',e=>{
-    if(!inGallery())return;
+    if(!inGallery()||mode==='end'&&!glassHeld)return;
     lastTouch=performance.now();
     // A tap on the lens puts it away. A tap elsewhere moves it.
     const held=glassHeld,[x,y]=center;
@@ -352,7 +352,7 @@
     if(held&&hypot(center[0]-x,center[1]-y)<.19)closeGlass();
   });
   function caption(){
-    legend.innerHTML=`<span class="num">Plate ${mode==='end'?'II':'I'}</span><em>Pelagia xenoglossa</em><span class="part"></span>
+    legend.innerHTML=`<span class="num">${mode==='end'?'Your marks':'Jellyfish'}</span><em>Pelagia xenoglossa</em><span class="part"></span>
       <button class="loupe" id="zoom" aria-label="Magnify the specimen" aria-pressed="false" title="Use the arrow keys to move the lens">${u('glass')}<span>Magnify</span></button>`;
     $('#zoom').onclick=()=>{
       if(glassHeld)closeGlass();
@@ -365,7 +365,7 @@
   function live(bell){
     bells.forEach((b,i)=>{
       b.classList.toggle('live',bell===i);
-      b.setAttribute('aria-label','Bell '+numerals[i]+(bell===i?', holding the pearl':''));
+      b.setAttribute('aria-label','Stop '+numerals[i]+(bell===i?', holding the pearl':''));
     });
   }
   function board(from,parts,active=false){
@@ -377,11 +377,12 @@
     mode=name;
     if(inGallery()!==wasGallery)appeared=performance.now();
     animal.setAttribute('aria-label',name==='end'?
-      'A new colony of bells with your two handwritten signs inlaid among its amber light organs.':
-      'An engraved jellyfish colony with amber lights, ribbed blue-green bells and a wreath of curling, feathered arms.');
+      'A jellyfish with your two handwritten signs inlaid among its amber light organs.':
+      'An engraved jellyfish with amber lights, ribbed blue-green bells and a wreath of curling, feathered arms.');
     document.body.dataset.scene=name;turn=null;
     closeGlass();
-    gates.hidden=true;
+    $('#askParts')?.remove();
+    gates.hidden=true;$('#labels').hidden=true;
     for(const b of bells){b.disabled=true;b.className=''}
     signal();legend.innerHTML='';legend.style.minHeight='';
     if(name==='end'){
@@ -446,6 +447,7 @@
       if(id!==job)return false;
       const here=result(from,steps.slice(0,i+1));
       live(here);
+      if(mode==='echo')legend.textContent='Step '+(i+1)+' · Arms '+(i%2?'dark':'lit');
       note([392,466.16,587.33][here],0,.94);
       await delay(i===steps.length-1?145:long?149:310);
     }
@@ -462,7 +464,7 @@
     if(n===0){
       changeScene('welcome');chapter.innerHTML=introTitle;verse.innerHTML=introText;
       work.innerHTML='';
-      const label=state.step===10?'Return to the colony':state.step?'Continue the exchange':'Observe the first tide';
+      const label=state.step===10?'See your marks':state.step?'Continue the exchange':'Find the pearl';
       nextButton(label,()=>play(state.step||1),state.step?'<button id="startOver" class="plain">Start again</button>':'');
       if($('#startOver'))$('#startOver').onclick=()=>book(false,true);
     }else if(n<=2)observe(n);
@@ -476,46 +478,61 @@
     state.achieved=max(state.achieved,step);state.trial=0;
     state.step=min(10,step+1);store();
   }
-  async function observe(n){
+  async function observe(n,run=false){
     const first=n===1,d=first?1:-1,from=first?0:1;
-    page('observe',sections[0],first?'Three bells':'Another light',
-      first?'A pearl hangs at bell I. When the colony flashes a sign, watch where the tide carries it.':
-      'The pearl rests at bell II. A new sign appears just before the water moves.');
+    page('observe',sections[0],first?'Find the pearl':'A different sign',
+      first?'The orange bead is the pearl. It sits at <em>I</em>, one of three stops on the ring. Look at the sign on the jellyfish before you let the pearl go.':
+      'The pearl is at <em>II</em>. The jellyfish now shows a crown. Will the water carry the pearl the same way?');
     board(from,[native(d)]);
-    cue('Watch the pearl.');
-    if(!await travel(from,[d],first?1080:610))return;
+    if(!run){
+      $('#labels').hidden=!first;
+      const release=()=>{
+        bells[from].onclick=null;
+        observe(n,true);
+      };
+      bells[from].disabled=false;
+      bells[from].onclick=release;
+      bells[from].setAttribute('aria-label','Release the pearl at '+numerals[from]);
+      nextButton('Release the pearl',release);
+      return;
+    }
+    cue('Watch the orange pearl.');
+    if(!await travel(from,[d],260))return;
+    chapter.querySelector('h1').textContent=first?'One stop over':'Back to I';
+    verse.innerHTML=first?'<p>The spiral appeared, then the pearl moved from <em>I</em> to <em>II</em>. Each tide carries it one stop.</p>':
+      '<p>The crown came before a move the other way. Can you predict a move from a new starting point?</p>';
     work.innerHTML=row([native(1)],0,[1],'First tide')+(first?'':row([native(-1)],1,[-1],'Second tide'));
-    nextButton(first?'Observe a second tide':'Make a prediction',()=>play(n+1),
+    nextButton(first?'See the next sign':'Make a prediction',()=>play(n+1),
       '<button class="plain" id="replay">Watch again</button>');
-    $('#replay').onclick=()=>play(n);
+    $('#replay').onclick=()=>observe(n,true);
     complete();
-    announce('The pearl moved from '+numerals[from]+' to '+numerals[result(from,[d])]+'. '+$('#advance').textContent);
+    onChange();
   }
   function question(n){
     const t=state.trial%3;
     let from,ds,parts,story;
     if(n===3){
       from=(2+t)%3;ds=[1];parts=[native(1)];
-      story=['Where next?',`A fresh pearl starts at <em>bell ${numerals[from]}</em>. The first sign returns. Each tide carries a pearl one bell around the ring.`];
+      story=['Where next?',`The pearl starts at <em>${numerals[from]}</em>. The jellyfish shows the spiral again. Tap the stop where you think the pearl will land.`];
     }else if(n===4){
       from=t;ds=[-1,-1];parts=[native(-1),native(-1)];
-      story=['A double flash',`The pearl starts at <em>bell ${numerals[from]}</em>. This time the colony flashes twice. Follow the same pearl through both tides.`];
+      story=['Two moves',`Start at <em>${numerals[from]}</em>. Read the signs from left to right. Move one stop for each, starting the second move where the first ends.`];
     }else if(n===8){
       from=(1+t)%3;ds=[1,1];parts=[native(1)];
-      story=['Where shall we meet?',`A pearl leaves <em>bell ${numerals[from]}</em>. The surface turns clockwise. The colony has just shown you the deep tide. Where will the pearl end up?`];
+      story=['Where will it land?',`Start at <em>${numerals[from]}</em>. The surface moves the pearl one stop. From there, the deep current moves it one more. You and the jellyfish each get one guess.`];
     }else{
       from=t;ds=[-1,1];parts=[own(-1),native(1)];
-      story=['I know that hand',`A small bell has budded overnight. It flashes twice. The first mark is one I drew. A pearl waits at <em>bell ${numerals[from]}</em>.`];
+      story=['Your mark returns',`Start at <em>${numerals[from]}</em>. The jellyfish flashes one of your marks, then one of its own. Where do those two moves take the pearl?`];
     }
     page('guess',n<5?sections[0]:sections[2],...story);
     board(from,parts,true);
     round={n,from,ds,parts};
     if(n===3||n===4)work.innerHTML=row([native(1)],0,[1],n===4?'Clockwise':'First tide')+
       row([native(-1)],1,[-1],'Second tide');
-    else if(n===8)work.innerHTML=`<div class="row">${sign(0,state.sent,'The mark you sent')}Surface <small>Clockwise</small></div>
-      <div class="row">${sign(1)}Deep <small>Its signal</small></div>`;
-    else work.innerHTML=`<div class="row">${signs(parts)}<small>The new bell’s first message</small></div>`;
-    cue('Choose the landing bell.');
+    else if(n===8)work.innerHTML=`<div class="row">1 · Surface ${turnArrow(1)}<small>You saw clockwise</small></div>
+      <div class="row">2 · Deep ${sign(1)}<small>It shows a spiral</small></div>`;
+    else work.innerHTML=`<div class="row">1 ${signs(parts.slice(0,1))} ${u('arrow','arrow')} 2 ${signs(parts.slice(1))}<small>One stop each</small></div>`;
+    cue(n===3?'Tap I, II or III.':'Tap the final stop.');
     actions.insertAdjacentHTML('beforeend',hintLink());connectHint();
   }
   async function answer(choice){
@@ -532,34 +549,51 @@
     const success=ok&&partnerOK;
     const rejoin=n===8?(partnerOK?8:7):n;
     const texts={
-      3:['One bell clockwise','The spiral tells you how to move. From the last bell, the next one is the first.'],
-      4:['Two steps back','The crown sends the pearl one bell counterclockwise. Two crowns send it back twice.'],
-      8:['Two nets, one pearl','Beneath my net I find a second one, woven from the arms of the colony. We had each seen half of the journey.'],
-      9:['A word for <em>stay</em>','One tide carried it away. The second brought it home. Together our marks can ask a pearl to stay.']
+      3:['One stop clockwise','The spiral predicts a clockwise move. From III the pearl goes to I.'],
+      4:['Two steps back','Each crown means one stop counterclockwise. The second move starts where the first ended.'],
+      8:['Both caught it',`You read its spiral. It read your mark as clockwise. You both picked <em>${numerals[target]}</em>.`],
+      9:['A word for <em>stay</em>','Your mark took the pearl one stop back. The spiral brought it home. Two moves, no change of place.']
     };
     let [title,text]=texts[n];
     if(!success){
       state.trial++;state.attempts++;state.step=rejoin;store();
       if(!partnerOK){
-        title=ok?'One net was empty':'The nets missed';
-        text=`The colony read your mark as counterclockwise and waited at ${numerals[partner]}. The pearl arrived at ${numerals[target]}. Try sending the other mark.`;
+        title=ok?'It guessed wrong':'Both missed';
+        text=`The jellyfish read your mark as counterclockwise and chose ${numerals[partner]}. The surface still moved clockwise. The pearl landed at ${numerals[target]}.`;
       }else{
-        title='A different bell';
-        text=n===3?'The spiral sends a pearl one step clockwise. Watch how the ring joins III to I.':
+        title='A different stop';
+        text=n===3?'The spiral means one step clockwise. The ring joins III to I.':
              n===4?'The crown means counterclockwise. Take one step back for each of the two crowns.':
-             n===8?'The colony caught the pearl at '+numerals[target]+'. Both currents moved it clockwise, one step each.':
-             'Your mark says counterclockwise. The spiral sends it back clockwise. Try the two moves in order.';
+             n===8?'The jellyfish caught the pearl at '+numerals[target]+'. Both currents moved it clockwise, one step each.':
+             'Your mark means counterclockwise. The spiral means clockwise. Try the two moves in order.';
       }
     }else{complete();if(n===9){note(523,.21,1.7);note(784,.42,2.5)}}
     mode='result';document.body.dataset.scene='result';
     chapter.querySelector('h1').innerHTML=title;
     verse.innerHTML=`<p>${text}</p>`;
-    const actual=n===8?[own(1),native(1)]:parts;
-    work.innerHTML=row(actual,from,ds, n===8?'Tides':'')+`<div class="summary">
-      <span><i></i>Your net · ${numerals[choice]}</span>${partner===null?'':`<span><i class="diamond"></i>Colony · ${numerals[partner]}</span>`}</div>`;
-    const labels={3:'Listen again',4:'Answer the colony',8:'Wait for dawn',9:'See what grew'};
+    work.innerHTML=row(n===8?[]:parts,from,ds,'Pearl')+`<div class="summary">
+      <span><i></i>You chose ${numerals[choice]}</span>${partner===null?'':`<span><i class="diamond"></i>Jellyfish chose ${numerals[partner]}</span>`}</div>`;
+    const labels={3:'Try two moves',4:'Draw your signs',8:'Read its next message',9:'Find your marks'};
     nextButton(success?labels[n]:!partnerOK?'Send another mark':'Try a fresh pearl',
-      ()=>play(success?n+1:rejoin));
+      ()=>play(success?n+1:rejoin),n===8?'<button id="swap" class="plain">What if I sent the other mark?</button>':'');
+    if(n===8){
+      const guessed=Tides.read(state.sent,state.marks).closest;
+      const original=verse.innerHTML;
+      let swapped=false;
+      const show=()=>{
+        const d=swapped?-guessed:guessed;
+        const where=result(from,[d,ds[1]]);
+        bells.forEach((b,i)=>b.classList.toggle('them',where===i));
+        work.innerHTML=row([],from,ds,'Pearl')+row([own(d),native(ds[1])],from,[d,ds[1]],'Jellyfish')+
+          `<div class="summary"><span><i></i>You chose ${numerals[choice]}</span><span><i class="diamond"></i>Jellyfish ${swapped?'would pick':'chose'} ${numerals[where]}</span></div>`;
+        chapter.querySelector('h1').textContent=swapped?'A different guess':title;
+        verse.innerHTML=swapped?`<p>Your other mark means ${direction(d)}. The jellyfish would wait at <em>${numerals[where]}</em>. The pearl would still land at <em>${numerals[target]}</em>.</p>`:original;
+        $('#swap').textContent=swapped?'Back to my mark':'What if I sent the other mark?';
+        announce(verse.textContent);
+      };
+      $('#swap').onclick=()=>{swapped=!swapped;show()};
+      show();
+    }
     onChange();
   }
   bells.forEach((b,i)=>b.addEventListener('click',()=>answer(i)));
@@ -570,23 +604,23 @@
     const lesson=n<7, d=n===6?-1:1;
     const from=n===6?2:(1+(lesson?0:state.trial%3))%3;
     const title=n===5?'Your first mark':n===6?'The other way':'Two currents';
-    const description=n===5?'Only you can see the surface tide. Draw a sign for one step clockwise. Let the colony see it just before the pearl moves.':
-      n===6?'Invent a different sign for one step counterclockwise. The colony will remember the shape of each stroke.':
-      'This pearl will ride two tides. You see the surface. The colony feels the deep. Send your clockwise mark so it can meet you.';
+    const description=n===5?'The jellyfish can’t see the surface current. Invent a mark to tell it “one stop clockwise”. Draw any shape you can repeat.':
+      n===6?'Now draw a different shape for “one stop counterclockwise”. The jellyfish will remember one example of each.':
+      'Send your sign for the first move. The jellyfish will show you the second. Your mark changes its guess, never the water.';
     page('write',lesson?sections[1]:sections[2],title,description);
     board(from,[]);
-    work.innerHTML=`<div class="line">${turnArrow(d)}<span>${lesson?'One bell ':'Surface tide · '}${direction(d)}</span>
+    work.innerHTML=`<div class="line">${turnArrow(d)}<span>${lesson?'One stop ':'1 · Surface moves '}${direction(d)}</span>
         ${n===6?`<span class="ref">${sign(1,state.marks[1],'Previous mark')}Clockwise</span>`:''}</div>
       <div class="ink"><span>Draw in one stroke</span>
         <canvas aria-label="Drawing area. You may also use the buttons below." width="950" height="400"></canvas>
       </div>
-      <div class="padControls"><button id="options" aria-controls="extras" aria-expanded="false">${lesson?'Use a stencil':'Recall my marks'}</button>
+      <div class="padControls"><button id="options" aria-expanded="false" aria-controls="extras">${lesson?'Use a stencil':'Recall my marks'}</button>
         <button id="clear">${turnArrow(-1)}Clear</button></div>
       <div id="extras"></div>
       <div id="warning" role="status"></div>`;
     const pad=$('.ink canvas'),ctx=pad.getContext('2d'),placeholder=$('.ink span'),
           warn=$('#warning'),extras=$('#extras'),options=$('#options');
-    nextButton(lesson?'Teach this mark':'Send to the colony',send);
+    nextButton(lesson?'Teach this mark':'Send my mark',send);
     const submit=$('#advance');submit.disabled=true;
     let raw=[],mark=null,shown=null,pointer=null;
     function padSize(){
@@ -620,9 +654,9 @@
       if(p) {
         placeholder.hidden=true;
         if(normalize)paint(p,true);
-        signal({d,p,label:'Your lamp'});
+        signal({d,p,label:'Your mark'});
         if(n===6&&Tides.distance(p,state.marks[1])<.115) {
-          warn.textContent='Those two marks look too alike to the colony. Try a different shape.';
+          warn.textContent='Those two marks look too alike. Try a different shape.';
           mark=null;
         }
       }
@@ -682,14 +716,21 @@
         if(n===6&&Tides.distance(a.points,state.marks[1])<.115)b.disabled=true;
         extras.append(b);
       }
-      if(n===7&&state.attempts>0)warn.textContent='';
+      if(n===7)warn.textContent='';
     };
+    if(!lesson){
+      options.textContent='Use a saved mark';
+      placeholder.textContent='Redraw your mark here';
+      // Show the two possible surface reports before either one is sent.
+      options.click();
+      options.textContent='My saved marks';
+    }
     async function send(){
       if(!mark||busy)return;
       if(!lesson){
         const guess=Tides.read(mark,state.marks);
         if(guess.unknown){
-          warn.textContent='The colony held still. It could not tell which mark you meant. Trace it again or recall your marks.';
+          warn.textContent='The jellyfish can’t tell which mark you meant. Try again or pick a saved mark.';
           signal();
           return;
         }
@@ -698,15 +739,15 @@
       }
       state.marks[d]=mark;
       observer.disconnect();
-      work.innerHTML=`<div class="line">${turnArrow(d)}One bell ${direction(d)}</div>`;
-      cue('The colony watches.');
+      work.innerHTML=`<div class="line">${turnArrow(d)}One stop ${direction(d)}</div>`;
+      cue('The jellyfish watches.');
       if(!await travel(from,[d],330))return;
       complete();
       changeScene('learned');board(result(from,[d]),[own(d)]);
       turn={from,steps:[d],index:0,progress:1};render(performance.now());
-      chapter.querySelector('h1').textContent=n===5?'A borrowed light':'A shared alphabet';
-      verse.innerHTML=`<p>${n===5?'A ripple passes down the feeding arms. One by one, the bells light up in the shape of your stroke.':
-        'I cover my lamp. In the dark the colony rehearses both of my marks.'}</p>`;
+      chapter.querySelector('h1').textContent=n===5?'Your first signal':'A shared alphabet';
+      verse.innerHTML=`<p>${n===5?'The jellyfish copies your mark. You can now use it to report a clockwise move.':
+        'Two currents will move the same pearl, one after the other. Each of you can see only one move. Exchange signs so you can both catch it.'}</p>`;
       work.innerHTML=row([own(1)],1,[1],'Clockwise')+(n===6?row([own(-1)],2,[-1],'Counterclockwise'):'');
       nextButton(n===5?'Teach a second mark':'Catch a pearl together',()=>play(n+1));onChange();
     }
@@ -715,10 +756,37 @@
 
   function end(){
     state.achieved=10;store();
-    page('end','IV   ·   A living plate','An inheritance',
-      'A season later, the new bells carry both of my marks in their skin. When the tides turn against one another, the whole reef writes the word for stay.');
-    work.innerHTML=`<div class="phrase">${signs([own(-1),native(1)])}<span>“Stay” in two hands</span></div>`;
-    nextButton('Keep this plate',savePlate,'<button class="plain" id="swim">Exchange more signs</button>',u('download'));
+    page('end','IV   ·   Your marks','Ask the jellyfish',
+      'Your marks are on its dome. Try I → II → III. Tap the dome and the arms to see how each remembers this trip.');
+    const parts=document.createElement('div');
+    parts.id='askParts';
+    parts.innerHTML='<button data-part="dome"><span>Dome</span></button><button data-part="arms"><span>Arms</span></button>';
+    water.append(parts);
+    // The same landing can take one step or two. Use the same translation as free play.
+    const trip=[1,1];
+    work.innerHTML='<div id="answers" aria-live="polite"></div>';
+    for(const button of parts.children){
+      const arms=button.dataset.part==='arms', name=button.textContent;
+      const answer=Tides.reply(trip,arms);
+      const reply=document.createElement('div');
+      reply.innerHTML=`<span>${name}</span><div class="answer">Tap ${name.toLowerCase()}</div>`;
+      $('#answers').append(reply);
+      button.onclick=e=>{
+        e.stopPropagation();
+        closeGlass();
+        button.dataset.answered='yes';
+        const path=course(0,answer);
+        reply.querySelector('.answer').innerHTML=signs(translated(trip,arms))+path;
+        reply.classList.add('shown');
+        answer.forEach((d,i)=>note(d===1?587.33:392,i*.24,.65));
+        if(parts.querySelectorAll('[data-answered]').length===2){
+          verse.innerHTML='<p>Both arrive at III. The dome takes a shortcut. The arms keep both steps. What if you send a different route?</p>';
+        }
+      };
+    }
+    nextButton('Save picture',savePlate,'<button class="primary" id="swim">Test another route</button>',u('download'));
+    $('#advance').className='plain';
+    actions.prepend($('#swim'));
     $('#swim').onclick=()=>play(11);
   }
 
@@ -730,20 +798,20 @@
     const rows=paths.map((p,i)=>`<tr>
         <td><div>${signs(p.map(own))}</div></td><td>${numerals[result(0,p)]}</td>
         <td><div>${signs(translated(p))}</div></td>
-        <td><div>${signs(translated(p,true))}</div></td>
+        <td><div>${signs(translated(p,true))}</div><small>${p.length} · ${p.length%2?'lit':'dark'}</small></td>
         <td><button class="listen" aria-label="Replay journey ${i+1}" data-replay="${i}" title="Replay journey ${i+1}">${u('cw')}</button></td></tr>`).join('');
     return `<table class="echoes" aria-label="Two responses to each journey">
-      <thead><tr><th>Your signs</th><th>End</th><th>Bells</th><th>Arms</th><th><span class="sr">Replay</span></th></tr></thead>
+      <thead><tr><th>Your signs</th><th>End</th><th>Dome</th><th>Arms</th><th><span class="sr">Replay</span></th></tr></thead>
       <tbody>${rows}</tbody></table>`;
   }
   function openWater(reference=null){
     const echo=reference!==null;
     let ledger=echo?[reference]:[];
     const place=echo?numerals[result(0,reference)]:'';
-    if(echo)page('echo','A second voice','Under the bell',
-      `The feeding arms have been answering, too. Send another journey from I to ${place}. Can you change the arms’ reply while the bells say the same thing?`);
-    else page('free','After the crossing','Open water',
-      'Send a journey in your signs. The bells will answer with the shortest message that brings a pearl to the same place. They always send at least one sign.');
+    if(echo)page('echo','A second voice','Watch the arms',
+      `Try another route from I to ${place}. The arms switch on or off at each step. Can you change their reply?`);
+    else page('free','After the crossing','Plan a trip',
+      'Start at I. The dome gives the shortest route to your stop, using at least one sign. Then try the arms.');
     board(0,[]);
     const words=[];
     work.innerHTML=`<div id="record">${echo?replies([reference]):''}</div>
@@ -753,7 +821,7 @@
         <button id="left">${signs([own(-1)])}Counterclockwise</button>
         <button class="plain" id="erase">Undo</button>
       </div>`;
-    const back='<button class="plain" id="return">Return to plate</button>';
+    const back='<button class="plain" id="return">See picture</button>';
     nextButton('Send',send,(echo?hintLink():'')+back);
     connectHint();$('#return').onclick=()=>play(10);
     const sentence=$('#sentence');
@@ -780,10 +848,10 @@
       const path=ledger[Number(button.dataset.replay)];
       const resuming=$('.letters')!==null;
       if(resuming)for(const id of ['#right','#left','#erase','#advance'])$(id).disabled=true;
-      board(0,[]);legend.textContent='Watch the feeding arms after each step.';
+      board(0,[]);legend.textContent='Arms start dark.';
       if(!await travel(0,path,150,path.map(own)))return;
       signal(...translated(path,true));
-      legend.textContent='The arms’ reply to journey '+(Number(button.dataset.replay)+1);
+      legend.textContent='Arms '+(path.length%2?'lit':'dark')+' · journey '+(Number(button.dataset.replay)+1);
       if(resuming){
         $('#advance').disabled=!words.length;$('#erase').disabled=!words.length;
         $('#right').disabled=$('#left').disabled=words.length>=6;
@@ -795,19 +863,41 @@
       ledger=[reference,path];$('#record').innerHTML=replies(ledger);
       if(!sameEnd||sameReply){
         const feedback=!sameEnd?
-          `You arrived at ${numerals[result(0,path)]}. Find another path from I to ${place} so the bells give the same reply.`:
+          `You arrived at ${numerals[result(0,path)]}. Find another path from I to ${place} so the dome gives the same reply.`:
           `Both replies match the first journey. Try taking ${path.length%2?'an even':'an odd'} number of steps to reach ${place}.`;
         words.length=0;compose();legend.textContent=feedback;
         announce(feedback);
         return;
       }
-      board(result(0,path),translated(path,true));
-      legend.style.minHeight='';legend.textContent='The arms’ second reply';
-      chapter.querySelector('h1').textContent='A second heartbeat';
-      verse.innerHTML=`<p>Both pearls arrived at ${place}. The bells kept only the destination. The arms lit up or went dark with each step. They remembered whether the journey was odd or even.</p>`;
+      // A successful pair can be accidental. Ask for a prediction at a new length.
+      const probe=Tides.thirdRoute(reference,path);
+      board(0,[]);turn=null;
+      legend.style.minHeight='';legend.textContent='Arms start dark. One switch per step.';
+      chapter.querySelector('h1').textContent='Which reply?';
+      verse.innerHTML=`<p>All three trips end at ${place}. On this new trip of ${probe.length} steps, which reply will the arms give?</p>`;
       work.querySelector('.letters').remove();sentence.remove();
+      work.insertAdjacentHTML('beforeend',`<div class="phrase" id="probe"><span>From I</span>${signs(probe.map(own))}</div>`);
+      actions.innerHTML=ledger.map((p,i)=>`<button class="predict" data-guess="${i}">Trip ${i+1} ${signs(translated(p,true))}</button>`).join('');
+      actions.querySelectorAll('.predict').forEach((b,i)=>b.onclick=async()=>{
+        if(busy)return;
+        actions.querySelectorAll('button').forEach(k=>k.disabled=true);
+        board(0,[]);
+        if(!await travel(0,probe,180,probe.map(own)))return;
+        ledger.push(probe);
+        $('#probe').remove();
+        $('#record').innerHTML=replies(ledger);
+        signal(...translated(probe,true));
+        const matched=ledger.findIndex(p=>Tides.reply(p,true).join()===Tides.reply(probe,true).join());
+        legend.textContent='Trip 3 · Arms '+(probe.length%2?'lit':'dark');
+        chapter.querySelector('h1').textContent='A second heartbeat';
+        verse.innerHTML=`<p>${matched===i?'You called it.':'You picked trip '+(i+1)+'.'} Trips ${matched+1} and 3 both took an ${probe.length%2?'odd':'even'} number of steps. The arms send the shortest reply that keeps both the stop and the light state.</p>`;
+        finish();
+      });
+      onChange();
+    }
+    function finish(){
       work.insertAdjacentHTML('beforeend',`<details class="reflection"><summary>What did we find out?</summary>
-        <p>A rule based only on the landing bell cannot account for these two replies from the arms. Other rules could fit the pair. The arms here use one extra bit, flipping between light and dark with every tide.</p>
+        <p>A rule based only on the last stop cannot account for these two replies from the arms. Other rules could fit the pair. The arms here use one extra bit, flipping between light and dark with every tide.</p>
         <p>Each voice gives the shortest nonempty reply that preserves what it remembers. The three possible landings become six distinctions for the arms.</p></details>`);
       nextButton('Try another pair',()=>play(11),back);
       $('#return').onclick=()=>play(10);note(392,.02,1.5);note(587.33,.21,1.7);note(784,.48,2.1);
@@ -821,21 +911,22 @@
       const reply=Tides.reply(path);
       const returned=translated(path);
       for(const b of [$('#right'),$('#left'),$('#advance'),$('#erase')])b.disabled=true;
-      legend.textContent='Your journey from I';
+      legend.textContent=echo?'Arms start dark.':'Your journey from I';
       if(!await travel(0,path,70,path.map(own)))return;
       if(echo){compare(path);return}
       await delay(290);if(job!==id)return;
-      legend.textContent='The bells’ reply from I';
+      legend.textContent='The dome’s reply from I';
       board(0,returned);
       if(!await travel(0,reply,290))return;
-      legend.textContent=`Both paths end at bell ${numerals[goal]}.`;
-      verse.innerHTML=`<p>${goal===0?'The bells say “stay” in both our hands.':
-          path.length===1?'The bells translated your mark exactly. Try sending three identical marks.':
-          'The bells can fold the whole journey into a single flash.'}</p>
-          <p>Farther down, something else is answering.</p>`;
+      legend.textContent=`Both paths end at stop ${numerals[goal]}.`;
+      verse.innerHTML=`<p>${goal===0?'The dome uses both our signs for “stay”.':
+          path.length===1?'The dome answered with a single step.':
+          'The dome can fold the whole journey into a single flash.'}</p>
+          <p>Now try the trailing arms. Will they give the same reply?</p>`;
       sentence.innerHTML=signs(path.map(own))+`<span class="exchange">${u('arrow','arrow')}${signs(returned)}</span>`;
       nextButton('Another journey',()=>play(11),
-        '<button class="plain" id="deeper">Listen below</button>'+back);
+        '<button class="primary" id="deeper">Compare the arms</button>'+back);
+      $('#advance').className='plain';actions.prepend($('#deeper'));
       $('#deeper').onclick=()=>play(12,path);$('#return').onclick=()=>play(10);
       work.querySelector('.letters').remove();
       announce(verse.textContent);
@@ -858,29 +949,29 @@
     ].filter((_,i)=>level>=[1,2,5,6][i]);
     const current=step||state.step;
     const tips={
-      3:'Compare I → II with II → I. The spiral means one step clockwise. After III the next bell is I.',
-      4:'The crown means one step counterclockwise. Begin at the glowing pearl. Go back one bell, then go back one more.',
+      3:'Compare I → II with II → I. The spiral means one step clockwise. After III the next stop is I.',
+      4:'The crown means one step counterclockwise. Begin at the glowing pearl. Go back one stop, then go back one more.',
       5:'A good sign has a recognizable shape even when small. Try a peak or a loop. You can also choose a stencil.',
-      6:'Give the colony two shapes you can tell apart. It reads the geometry of a mark, so writing a line backwards looks almost the same.',
-      7:'Copy your clockwise sign from these notes. To send your exact original, choose “Recall my marks” and then “Clockwise”.',
-      8:'Move one bell clockwise for the surface, then one more clockwise for the spiral. If the colony misses, send your original clockwise mark.',
-      9:'Read the marks from left to right. Your first sign here moves back a bell. The colony’s spiral moves forward. Where does the pearl finish?',
+      6:'Give the jellyfish two shapes you can tell apart. It reads the geometry of a mark, so writing a line backwards looks almost the same.',
+      7:'Copy your clockwise sign from these notes. To send your exact original, choose “Clockwise” below the drawing pad.',
+      8:'Move one stop clockwise for the surface, then one more clockwise for the spiral. If the jellyfish misses, send your original clockwise mark.',
+      9:'Read the marks from left to right. Your first sign here moves back a stop. The jellyfish’s spiral moves forward. Where does the pearl finish?',
       11:'Try two clockwise signs, then three. Which different paths have the same destination?',
       12:'Begin at I. To reach II, try one step clockwise or two counterclockwise. To reach III reverse those directions. To reach I, compare one step out and back with three steps clockwise. Change the number of marks from odd to even or the reverse.'
     };
     const guide=`<h3>In these waters</h3>
-      <p>The three bells run clockwise from I to II to III, then back to I. The orange pearl travels one bell per tide. Watch two tides, predict a landing, then teach the colony your own signs.</p>
-      <p>Choose a bell by touch or press 1, 2 or 3. When your lamp appears, draw a stroke or choose a stencil. You can play the entire exchange with a keyboard.</p>`;
+      <p>The orange bead is the pearl. Each current moves it one stop. Clockwise goes from I to II to III and back to I. The jellyfish in the middle signals which way it will go.</p>
+      <p>Tap a numbered stop or press 1, 2 or 3 to predict where the pearl will land. Draw a stroke or choose a stencil to teach a sign. You can play the entire exchange with a keyboard.</p>`;
     pages.innerHTML=`${!level?guide:''}
       ${level?`<h3>Observed tides</h3>${observations.map(([m,s,ds,label])=>
         `<div class="record">${signs([m])}${course(s,ds)}<em>${label}</em></div>`).join('')}
         ${level>=9?`<div class="record">${signs([own(-1),native(1)])}<em>Stay</em></div>`:''}`:''}
       ${tips[current]?`<details ${hint?'open':''}><summary>A hint for this tide</summary><p>${tips[current]}</p></details>`:''}
       ${level?`<details><summary>How to play</summary>${guide}</details>`:''}
-      <details><summary>How the colony learns</summary>
+      <details><summary>How the jellyfish learns</summary>
         <p>This is a fictional species. Its small recognition system runs here in your browser. Each stroke becomes 48 equally spaced points. Size, position and speed fall away. Rotation still matters.</p>
-        <p>The colony keeps one sample for each direction. To read a new mark it compares the distance between the shapes in both directions, with a little extra weight on the order of the points. A close call leaves it silent.</p>
-        <p>The drawing on the plate comes from curved lines, branching ribbons and dots of ink drawn in code. A magnifying glass reveals the fine work. Move it with the arrow keys or tap the illustration.</p>
+        <p>The jellyfish keeps one sample for each direction. To read a new mark it compares the distance between the shapes in both directions, with a little extra weight on the order of the points. A close call leaves it silent.</p>
+        <p>The drawing comes from curved lines, branching ribbons and dots of ink. Tap the magnifying glass to see the fine work. Move it with the arrow keys or tap the illustration. Close the glass to ask the dome and arms for their routes.</p>
       </details>
       <details><summary>What stays here</summary>
         <p>Your progress and the shapes you teach are saved in this browser when local storage is available. Nothing you draw is sent away. Starting again clears the saved shapes and progress.</p>

@@ -31,6 +31,26 @@ const stroke = async (page, ...points) => {
 };
 
 const checks = {
+  async 'a missing square can be tested without editing the drawing'(open) {
+    const page=await open('umbra/',PHONE);
+    await page.click('#jump'); await page.press('#amount','End');
+    const y=await page.evaluate(()=>scrollY);
+    for(const [angle,id] of [[2,'#top'],[-1,'#free'],[0,'#front']]){
+      await page.tap('[data-angle="'+angle+'"]');
+      assert.equal(await pressed(page,id),'true');
+      assert.equal(await page.inputValue('#amount'),'100');
+      assert.equal(await page.evaluate(()=>scrollY),y);
+    }
+    await page.click('#testBlock');
+    const text=()=>page.innerText('#lost');
+    const result=await text();
+    assert.match(result,/1 → 0/);
+    await page.click('#testBlock');
+    assert.notEqual(await text(),result);
+    assert.deepEqual(await drawing(page),start);
+    await page.click('#restoreBlock');
+    assert(await page.isHidden('#evidence'));
+  },
   async steady(open) {
     for (const [width, height] of [[1440, 789], [1920, 1080]]) {
       const page = await open('umbra/', {viewport: {width, height}});

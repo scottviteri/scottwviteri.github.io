@@ -64,6 +64,16 @@
     return forms.find(answer=>next(0,answer)===end&&
       (!arms||answer.length%2===path.length%2)).slice();
   }
+  function thirdRoute(first,second) {
+    // Reach the same stop with a previously unseen step count, using a detour.
+    const end=next(0,first);
+    for(let length=4;length<=6;length++){
+      if(length===first.length||length===second.length)continue;
+      const path=Array(length).fill(1);
+      for(let i=0;next(0,path)!==end;i++)path[i]=-1;
+      return path;
+    }
+  }
   const examples = [
     ['Peak', [[0,1],[.5,0],[1,1]]],
     ['Loop',Array.from({length:55},(_,i)=>[Math.cos(i*Math.PI/27),Math.sin(i*Math.PI/27)])],
@@ -72,5 +82,5 @@
     ['Ray',[[0,1],[1,0]]],
     ['Hook',[[0,0],[.7,0],[.9,.07],[1,.28],[.98,.5],[.79,.64],[.45,.68],[.45,1]]]
   ].map(([name,raw])=>({name,points:trace(raw)}));
-  globalThis.Tides=Object.freeze({trace,distance,read,next,reply,examples});
+  globalThis.Tides=Object.freeze({trace,distance,read,next,reply,thirdRoute,examples});
 })();

@@ -7,6 +7,7 @@
     <meta name="description" content="A pan-and-zoom field of image studies generated from the Learning Atlas.">
     <title>Learning Atlas · Image Field</title>
     <link rel="stylesheet" href="atlas.css">
+    <link rel="stylesheet" href="guess.css">
 </head>
 <body>
     <main id="viewport" tabindex="0" aria-label="Pan and zoom through the generated image field">
@@ -21,21 +22,22 @@
     </main>
 
     <header class="topbar chrome" aria-label="Gallery navigation">
-        <a class="home-link" href="../" aria-label="Back to home">∴</a>
+        <a class="home-link" href="../" aria-label="Back to home">←</a>
         <div class="identity">
             <h1>Learning Atlas</h1>
             <p id="atlas-instructions"><span id="study-count">310</span> artworks · click an image for its prompt · drag to travel</p>
         </div>
         <div class="mode-actions">
-            <button class="mode-link" id="curation-toggle" type="button" aria-pressed="false">curate</button>
-            <a class="mode-link" href="../atlas-torus/">torus</a>
+            <button class="mode-link" id="guess-toggle" type="button" aria-pressed="false" title="Guess before revealing each prompt">guess</button>
+            <button class="mode-link" id="curation-toggle" type="button" aria-pressed="false">flag<span class="long-label">&nbsp;images</span></button>
+            <a class="mode-link" id="swap-view" href="../atlas-torus/"><span class="long-label">inside&nbsp;</span>torus</a>
         </div>
     </header>
 
     <div class="zoom-controls chrome" aria-label="Map controls">
         <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" id="fit-world" aria-label="Fit all images in view" title="Fit all images">⌗</button>
+        <button type="button" id="fit-world" aria-label="Fit all images in view" title="Fit all images">All</button>
     </div>
 
     <p class="gesture-hint chrome" id="gesture-hint">
@@ -46,7 +48,7 @@
     <section class="curation-panel chrome" id="curation-panel" aria-hidden="true" aria-label="Curation controls">
         <div class="curation-summary">
             <strong id="curation-count">0 marked for removal</strong>
-            <span>Click images to mark or unmark them. Your choices stay in this browser.</span>
+            <span>Choose images for a removal list in this browser. You can unmark them here. The gallery stays intact.</span>
         </div>
         <div class="curation-actions">
             <button type="button" id="curation-prompt" disabled>view last prompt</button>
@@ -68,6 +70,7 @@
             </div>
             <p id="detail-source"></p>
             <h2 id="detail-title"></h2>
+            <p class="arrangement">The map mixes artwork numbers in a fixed order. Nearby pictures can come from unrelated studies.</p>
             <div class="prompt-heading">
                 <h3>Exact generation prompt</h3>
                 <button type="button" id="copy-prompt">copy</button>
@@ -76,6 +79,7 @@
         </div>
     </aside>
 
+    <script src="guess.js"></script>
     <script src="atlas.js"></script>
 </body>
 </html>

@@ -38,6 +38,22 @@ async function draw(page, points, down) {
 }
 
 run({
+  'the picture answers through the dome and arms before route planning': async open => {
+    const p=await at(open,10,PHONE);
+    const b=await p.locator('#water').boundingBox();
+    await p.touchscreen.tap(b.x+b.width*.5,b.y+b.height*.36);
+    assert.equal(await p.locator('#answers .shown .glyph').count(),1);
+    await p.touchscreen.tap(b.x+b.width*.5,b.y+b.height*.72);
+    assert.equal(await p.locator('#answers .shown .glyph').count(),3);
+    assert.deepEqual(await p.locator('#answers .trajectory').evaluateAll(all=>all.map(n=>n.getAttribute('aria-label'))),
+      ['Stop I to Stop III','Stop I to Stop II to Stop III']);
+    assert.equal(await lens(p),'closed');
+    await p.tap('#zoom');assert.equal(await lens(p),'50,35');
+    await p.tap('#zoom');await p.tap('#swim');
+    assert.equal(await p.locator('#askParts').count(),0);
+    await p.tap('#return');await p.focus('[data-part="arms"]');await p.keyboard.press('Enter');
+    assert.equal(await p.locator('#answers .shown .glyph').count(),2);
+  },
   'two taps in one place add two marks after a miss': async open => {
     const page = await at(open, 10, {...PHONE, viewport: {width: 390, height: 664}});
     for (const id of ['#swim', '#right', '#advance', '#deeper', '#left', '#advance']) await page.tap(id);
@@ -50,7 +66,9 @@ run({
     await page.touchscreen.tap(...spot);
     await page.waitForFunction(() => document.querySelectorAll('#sentence .glyph').length === 2);
     assert.equal(await page.getAttribute('body', 'data-scene'), 'echo');
-    await page.tap('#advance'); await page.waitForSelector('.reflection');
+    await page.tap('#advance'); await page.waitForSelector('#probe');
+    assert.equal(await page.locator('.reflection').count(), 0);
+    await page.tap('[data-guess="0"]'); await page.waitForSelector('.reflection');
     const end = await page.$eval('#advance', e => e.getBoundingClientRect().bottom + scrollY);
     assert.ok(end <= 664, 'The last button is below the screen: ' + end);
   },
@@ -134,7 +152,7 @@ run({
     for (const damaged of [5, 'x', true, []]) {
       const arg = {step: 5, marks: damaged, sent: null, trial: 0, attempts: 0, achieved: 4};
       const page = await open('estuary/', {init: save, arg});
-      assert.match(await page.textContent('#advance'), /Observe the first tide/);
+      assert.match(await page.textContent('#advance'), /Find the pearl/);
     }
   },
   'the saved plate prints the whole crown': async open => {

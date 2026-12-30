@@ -102,7 +102,11 @@
         '0' : String(Math.round(100 * (1 - Math.max(0,remaining)))));
     }
     const typing = fine.matches && !$('keyboard').hidden && [...fingers.values()].some(p => p.stroke && p.keyboard);
-    const hint = diving ? 'Slide to explore. Tap to return.' :
+    const touch = [...fingers.values()].find(p => p.stroke && !p.keyboard);
+    const replaying = strokes.findLast(s => s.replay && !s.missed && s.start <= now);
+    const phrase = memory.find(s => !s.line.piano);
+    const flowerName = voice => voice ? 'Gold lantana' : 'Violet daisy';
+    const hint = diving ? 'Zoom ↑ in ↓ out · Tap to play again' :
       ready ? 'First note starts the loop' :
       rolling && pos.pass < 0 ? 'Count in · ' + (-pos.beat) :
       firstPass ? 'Recording' : layer ? 'Layering' :
@@ -110,12 +114,19 @@
       listening || (partner && !loop) ? (handoff?.manual && !handoff.passed ? 'Your turn' : 'Listening…') :
       player.pending('invite') ? 'Listening…' :
       rolling ? (yourTurn ? 'Your turn' : 'Play along') :
+      touch ? flowerName(touch.stroke.voice) + ' · Slide to bend' :
+      replaying ? (replaying.line.piano ? 'Replaying your last phrase' : 'Replay · ' + flowerName(replaying.voice)) :
       keys.midi && !$('keyboard').hidden ? (yourTurn ? 'Your turn' : 'C4 is middle C · Green dots mark ' + SkyMusic.scale.names[0]) :
       writing() ? (typing ? 'Left Shift ↓ octave · Right Shift ↑ octave' : 'Hold to sustain. Slide to bend.') :
       yourTurn ? 'Your turn' :
+      handoff ? 'Tap a note or pause for a reply' :
+      phrase && phrase.direction && phrase.direction !== direction() ? 'Replay · Same notes, other flower' :
+      phrase ? 'Turn, then Replay to swap flowers' :
       !$('keyboard').hidden ? (fine.matches ? 'Hold Space + 1–8 for chords' : 'Tap Chords, then 1–8') :
       duet && !memory.length ? 'Tap a note or let Duet choose who starts.' :
-      'Tap a note. Slide up or down to bend it.';
+      reversed ? 'Flowers swapped · Pitch still follows height' :
+      memory.length ? 'Replay your phrase or try Duet for a reply' :
+      'Tap to play. Slide up or down to bend.';
     text($('hint'), hint);
     const accent = partner ? String(partner.voice) : '';
     if ($('hint').dataset.voice !== accent) $('hint').dataset.voice = accent;
@@ -410,7 +421,7 @@
     }
     wake();
     const now = performance.now();
-    for (const {line,offset} of memory) strokeAt(line, now + offset);
+    for (const {line,offset} of memory) strokeAt(line, now + offset).replay = true;
     yourTurn = false;
   }
 
@@ -507,7 +518,7 @@
         replies.push({line,offset:elapsed,pass,start:now});
       }
     } else {
-      memory.push({line, offset: now-phraseStart, start:now});
+      memory.push({line, offset: now-phraseStart, start:now, direction: direction()});
       // Bound one-shot replay separately from the partner's longer score.
       while (memory.length > 64 || now-phraseStart > 16000) {
         memory.shift();

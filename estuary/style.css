@@ -116,6 +116,33 @@ body[data-scene="welcome"] .anatomy{opacity:1}
   border:1.7px solid var(--ink);background-color:var(--paper);background-image:var(--fiber);
   box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink),2px 4px 24px #172e3733}
 #water.magnifying{cursor:none}
+body[data-scene="end"] #water{cursor:default}
+#askParts{position:absolute;inset:9% 8% 7%;display:grid;grid-template-rows:47% 53%}
+#askParts button{display:flex;align-items:center;justify-content:flex-start;border-radius:28%;cursor:pointer}
+#askParts [data-part="arms"]{justify-content:flex-end}
+#askParts span{background:var(--paper);color:var(--ink);border:1px solid var(--fern);border-radius:30px;
+  padding:.22em .67em;font:italic 17px Georgia,serif;transform:translateX(-27%)}
+#askParts [data-part="arms"] span{transform:translateX(27%)}
+#askParts button:is(:hover,:focus-visible,[data-answered]) span{color:var(--paper);background:var(--ink)}
+#water.magnifying #askParts{visibility:hidden}
+#answers{display:flex;border-block:1px solid var(--rule);padding:.3em 0;font-size:clamp(15px,1.3vw,19px)}
+#answers>div{width:50%;text-align:center}
+#answers>div+div{border-left:1px solid var(--rule)}
+#answers .answer{display:flex;align-items:center;justify-content:center;min-height:2em;font-style:italic;gap:.16em}
+#answers .glyph{height:1.52em;width:1.52em;color:var(--petrol);stroke-width:6.5}
+#answers .glyph.human{color:var(--rust)}
+#answers .trajectory{gap:.19em}
+#answers .trajectory .arrow{width:.9em}
+@media(max-width:820px){
+  body[data-scene="end"] #water{width:min(90%,36svh,365px)}
+  body[data-scene="end"] #verse{min-height:3.85em}
+  body[data-scene="end"] #actions{margin-top:.5em}
+}
+@media(max-width:370px){
+  #answers .answer{font-size:14px}
+  body[data-scene="end"] #actions{gap:.28em}
+  body[data-scene="end"] #swim{font-size:16px;padding-inline:.6em}
+}
 figcaption{
   min-height:2em;text-align:center;display:flex;align-items:center;justify-content:center;
   gap:.8em;font-size:clamp(15px,1.13vw,19px);flex-wrap:wrap;
@@ -489,7 +516,73 @@ body[data-scene="free"] #sentence>span:not(.exchange){padding-left:0}
 .echoes .listen{display:grid;place-items:center;width:2.15em;height:2.15em;color:var(--rust)}
 .echoes .listen:hover{color:var(--petrol)}
 .echoes .listen svg{width:1.16em;height:1.16em}
+.echoes small{font:12px Plex,monospace;white-space:nowrap}
+.predict{border:1px solid var(--petrol);border-radius:2em;display:flex;align-items:center;padding:.5em .7em;gap:.16em;min-height:44px;font-size:16px}
+.predict .glyph{width:1.2em;height:1.2em;color:var(--petrol);stroke-width:6}
+.predict:hover{background:var(--rule)}
+#probe{font-size:.93em}
 @media(max-width:375px){
  .echoes td div{gap:.08em}
  .echoes td .glyph{width:1.08em;height:1.08em}
+}
+
+/* The first view remains still until the visitor releases the orange bead. */
+#labels{position:absolute;inset:0;z-index:4;pointer-events:none;font-size:clamp(15px,1.35vw,23px);font-style:italic}
+#labels span{position:absolute;display:flex;align-items:center;gap:.38em;text-shadow:0 1px 4px var(--paper);white-space:nowrap}
+#labels .bead{left:60%;top:3%;transform:translateY(-50%);color:var(--rust)}
+#labels .flash{left:64%;top:40%;transform:translateY(-50%)}
+#labels .body{right:68%;top:49%;transform:translateY(-50%)}
+#labels span:before,#labels .body:after{content:"";width:min(6vw,2.45em);border-top:1px solid currentColor}
+#labels .body:before{display:none}
+#labels .body:after{width:min(3vw,1.5em)}
+body[data-scene="observe"] #gates button.live:not(:disabled){background:var(--light);color:var(--ink);box-shadow:0 0 0 3px var(--light),0 0 0 4px var(--ink)}
+body[data-scene="observe"] #gates button.live:before{cursor:pointer}
+#work .row>svg:not(.glyph){color:var(--rust)}
+#actions #advance.plain{display:flex;align-items:center;gap:.45em}
+#work .summary{flex-wrap:wrap}
+#work .summary i:first-child:not(.diamond){background:transparent;border:2px solid var(--rust);width:.83em;height:.83em}
+#work .summary i.diamond{background:var(--petrol)}
+body[data-scene="result"] #water{width:min(100%,64svh)}
+@media(max-width:820px){
+  body[data-scene="result"] #water{width:min(100%,36svh,395px)}
+  body[data-scene="result"]:has(#swap) #water{width:min(96%,30svh,370px)}
+  body[data-scene="echo"]:has(#probe,.reflection) #water{width:min(70%,23svh,250px)}
+  body[data-scene="echo"]:has(.reflection) #work{margin-top:.3em}
+  body[data-scene="echo"]:has(.reflection) #actions{margin-top:.35em}
+  body[data-scene="echo"]:has(.reflection) #chapter .kicker{display:none}
+  body[data-scene="echo"]:has(.reflection) .echoes td{padding-block:.12em}
+  body[data-scene="write"]:has(.saved) #water{width:min(70%,23svh,250px)}
+  body[data-scene="write"]:has(.saved) .ink{height:clamp(85px,13svh,145px)}
+  #labels span{background:color-mix(in srgb,var(--paper) 75%,transparent);border-radius:.24em;padding:0 .12em}
+}
+@media(max-height:595px) and (max-width:820px){
+  #labels{font-size:14px}
+  #labels span:before,#labels .body:after{width:.75em}
+}
+@media(max-width:365px){
+  main{width:93%}
+  #extras button.saved{padding:0 .32em;font-size:15px;gap:.22em}
+  .letters{justify-content:space-between;gap:3px;margin-top:.2em}
+  .letters button:not(.plain){font-size:15px;gap:.2em}
+  .letters button .glyph{width:1.38em}
+  #actions{gap:.25em .68em}
+  #actions .primary{font-size:17px;gap:.35em;padding-inline:.7em}
+  .predict{padding-inline:.45em;gap:.05em}
+}
+@media(max-height:620px) and (max-width:500px){
+  body:not([data-scene="welcome"]) .kicker{display:none}
+  body:not([data-scene="welcome"]) #chapter h1{font-size:32px}
+  body[data-scene="welcome"] #water{width:min(83%,33svh)}
+  body[data-scene="free"] #water{width:min(90%,30svh)}
+  body[data-scene="echo"] #water{width:min(72%,24svh)}
+  body[data-scene="result"]:has(#swap) #water{width:min(80%,26svh)}
+  body[data-scene="write"]:has(.saved) #water{width:min(70%,20svh)}
+  body[data-scene="write"]:has(.saved) .padControls{min-height:36px}
+  body[data-scene="write"]:has(.saved) .padControls button{min-height:36px}
+  body[data-scene="echo"]:has(.reflection) #legend{display:none}
+  body[data-scene="echo"]:has(.reflection) #water{width:min(70%,18svh)}
+  body[data-scene="echo"]:has(.reflection) .reflection summary{padding-block:.14em}
+  #verse{font-size:17px;line-height:1.18}
+  #actions{margin-top:.36em}
+  .echoes{margin-bottom:.3em}
 }

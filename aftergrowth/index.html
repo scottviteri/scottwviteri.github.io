@@ -37,7 +37,7 @@
     <div class="generation"><i></i> Generation <span id="generation">00</span></div>
     <h2 id="name">Velvet<br>Signal</h2>
     <div id="metrics"><output id="cells"></output> cells <span>/</span> <output id="seeds"></output></div>
-    <p id="brief">Tap the glass to plant a seed. Pick an offspring to grow the next generation.</p>
+    <p id="brief">Tap to add a seed. All seeds grow again together. Pick an offspring to change how they branch.</p>
     <div class="actions">
       <button id="new" class="solid"><svg><use href="#dice"/></svg>New strain</button>
       <button id="edit" aria-haspopup="dialog"><svg><use href="#sliders"/></svg>Edit rule</button>
@@ -51,6 +51,11 @@
       <div id="measure"></div>
       <div id="target" hidden></div>
       <output id="hint" hidden></output>
+    </div>
+    <div id="key" hidden>
+      <span id="baseline"></span>
+      <div><span id="gained"></span> <span id="lost"></span></div>
+      <button id="fork">First difference</button>
     </div>
     <div class="transport">
       <button id="run" aria-label="Replay growth"><svg><use href="#circle"/></svg></button>
@@ -74,8 +79,7 @@
     <button aria-label="Amber" style="--dye:#ff7c40" aria-pressed="false"></button>
     <button aria-label="Glacier" style="--dye:#65e4f8" aria-pressed="false"></button>
   </div>
-  <button id="compare" hidden aria-pressed="false"><svg><use href="#split"/></svg>Compare changes</button>
-  <div id="key" hidden><span>Gained</span> <span>Lost</span></div>
+  <button id="compare" hidden aria-pressed="false"><svg><use href="#split"/></svg>Compare with previous</button>
   <span id="sig" aria-label="Growth instructions"></span>
 </footer>
 <div class="sr" id="status" role="status"></div>
@@ -84,7 +88,7 @@
   <h3>Field guide</h3>
   <h2 id="guideTitle">A garden of rules</h2>
   <p>One spot on a hexagonal grid wakes up. On the next beat it has six neighbours. A few beats later, something like a spine appears. There is no drawing of the adult hidden in the seed.</p>
-  <p>Drag the time slider back. Find the first fork. With <b>Edit rule</b>, switch a single branch on or off. <b>Compare</b> reveals what that switch did to the fully grown colony. Lime cells appeared and pink cells disappeared.</p>
+  <p>In <b>Edit rule</b>, flip one switch and grow the new rule. Choose <b>Compare with previous</b> and drag the slider to see both at the same age. Lime cells grew only in this specimen, pink only in the previous one. Gray cells grew in both.</p>
   <p><b>Plant</b> more seeds by tapping the glass. They all start at the same instant. Where two growing fronts meet, the cells see different neighbours. Tap near an added seed to remove it.</p>
   <p>Each <b>offspring</b> is a variation of the current rule, grown from the same seed positions. The three portraits are simulations. Choose one and the next three grow from it. You supply the selection.</p>
   <details><summary>How a step works</summary>
@@ -98,10 +102,10 @@
   <form method="dialog"><button aria-label="Close"><svg><use href="#cross"/></svg></button></form>
   <h3>12 beats · 8 switches</h3>
   <h2 id="geneTitle">Growth rule</h2>
-  <p>Light a switch to let a cell grow in that situation. The twelve columns repeat. Try changing a turn.</p>
+  <p>Tap a row name to see when a cell can grow. A lit square allows growth on that beat. The twelve beats repeat.</p>
   <div id="matrix" role="group" aria-label="Growth switches. Use the arrow keys to move and Space to toggle."></div>
   <div class="outcome"><canvas id="trial" width="284" height="284"></canvas>
-    <div><strong id="count"></strong><p id="detail">A fresh colony grows after each change.</p></div>
+    <div><strong id="count"></strong><p id="detail">A fresh colony grows after each change.</p><p id="stopped" role="status"></p></div>
   </div>
   <div class="line"><button id="restore">Restore rule</button><button class="solid" id="plant">Grow this rule</button></div>
 </dialog>

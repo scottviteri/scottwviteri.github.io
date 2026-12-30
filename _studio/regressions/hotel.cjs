@@ -19,6 +19,14 @@ async function tip(page) {
 }
 
 run({
+  async 'the first five minutes and their signals fit a phone'(open) {
+    const page=await open('hotel/',{...PHONE,viewport:{width:390,height:760}});
+    for(const moves of [[],FIRST,['again']]){
+      await act(page,...moves);
+      const bottom=await page.locator('#score').evaluate(e=>e.getBoundingClientRect().bottom);
+      assert.ok(bottom<=760,'register ends at '+bottom);
+    }
+  },
   // The browser can scroll the focused button into view a moment after the script's own scroll.
   async 'another visit shows the question'(open) {
     for (const options of [{}, PHONE]) for (const ending of ['aboard', 'keeper']) {

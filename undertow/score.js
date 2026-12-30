@@ -79,6 +79,19 @@
     });
   });
   const empty=()=>study.loops.every(row=>row.every(s=>!s.on));
+  let written=null,writeTimer;
+  function clearWritten(){
+    clearTimeout(writeTimer);
+    written?.classList.remove('written');written=null;
+    $('number').textContent='Study '+roman[current];
+  }
+  function showWritten(i,j){
+    clearWritten();
+    written=ui[i][j];written.classList.add('written');
+    const note=study.loops[i][j];
+    $('number').textContent=(note.on?noteName(note.note):'Muted')+' · dot '+(j+1)+' of '+ui[i].length;
+    writeTimer=setTimeout(clearWritten,2200);
+  }
   const noteName=n=>Strings.name(study.notes[n]);
   const label=n=>noteName(n)+' · '+keys[n].toUpperCase();
   let noticeTimeout=0;
@@ -89,6 +102,7 @@
     noticeTimeout=setTimeout(()=>$('notice').classList.remove('visible'),2500);
   }
   function refresh() {
+    clearWritten();
     $('pearl').setAttribute('aria-pressed',String(study.pearl));
     $('pearl').title=study.pearl?'Silence shared harmonics (O)':'Listen for shared harmonics (O)';
     $('track').textContent=study.title;
@@ -260,10 +274,12 @@
   }
   function changeStudy(i) {
     const restart=running;
+    const edited=histories[current].length>0;
     pause(true);
     current=(i+studies.length)%studies.length; study=studies[current];
     art.focus(-1);
     refresh();
+    if(edited)notify('Your edits will be here when you switch back.');
     if(restart) start();
   }
   function tempo(n) {
@@ -366,6 +382,7 @@
     }
     art.light(note,1.18);
     refresh();
+    showWritten(rowIndex,pulse%row.length);
   }
   const harp=$('shell');
   const fingers=new Map();
@@ -431,10 +448,14 @@
       e.preventDefault(); checkpoint(); play(selected,e.shiftKey?.94:.6);
     }
   });
-  function editStep(i,j) {
+  function editStep(i,j,from) {
     const slot=study.loops[i][j];
     if(slot.on) preview(slot);
     refresh(); reschedule();
+    showWritten(i,j);
+    if(from!==undefined&&from!==slot.note)
+      $('number').textContent=noteName(from)+' → '+noteName(slot.note)+' · dot '+(j+1);
+    else if(!running)$('number').textContent=(slot.on?noteName(slot.note):'Muted')+' · drag ↕ to tune';
   }
   function slotName(i,j,button) {
     const rect=button.getBoundingClientRect(), tip=$('slot-preview');
@@ -454,10 +475,11 @@
       if(['ArrowUp','ArrowDown'].includes(e.key)) {
         e.preventDefault();
         const slot=study.loops[i][j];
+        const from=slot.on?slot.note:undefined;
         checkpoint();
         slot.note=i*6+clamp(slot.note%6+(e.key==='ArrowUp'?1:-1),0,5);
         slot.on=true;
-        editStep(i,j);
+        editStep(i,j,from);
         slotName(i,j,button);
       }
     });
@@ -465,7 +487,7 @@
     button.addEventListener('pointerdown',e=>{
       if(e.button!==0) return;
       button.setPointerCapture(e.pointerId);
-      drag={start:e.clientY,initial:study.loops[i][j].note,moved:false};
+      drag={start:e.clientY,initial:study.loops[i][j].note,on:study.loops[i][j].on,moved:false};
       slotName(i,j,button);
     });
     button.addEventListener('pointermove',e=>{
@@ -479,7 +501,7 @@
       if(nextNote===slot.note&&slot.on) return;
       slot.note=nextNote;
       slot.on=true;
-      editStep(i,j);
+      editStep(i,j,drag.on?drag.initial:undefined);
       slotName(i,j,button);
     });
     for (const event of ['pointerup','pointercancel','lostpointercapture']) {

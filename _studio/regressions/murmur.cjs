@@ -24,6 +24,26 @@ const edge = page => page.$eval('#day .sky', sky => {
 });
 
 run({
+  async 'either window can slow the shared flock without resuming it'(open) {
+    const page=await open('murmur/'),night=await pair(page);
+    await night.click('#freeze');
+    await until(page,'still moving',()=>document.getElementById('freeze').title==='Resume flight');
+    await page.click('#speed');
+    await until(night,'speed differs',()=>document.getElementById('speed').textContent==='¼×');
+    assert.equal(await label(night),'Resume flight');
+    await night.click('#speed');
+    await until(page,'still slow',()=>document.getElementById('speed').textContent==='1×');
+    assert.equal(await label(page),'Resume flight');
+  },
+  async 'a single drag can cross the divider in either direction'(open) {
+    const page = await open('murmur/', {viewport:{width:390,height:760}});
+    await page.click('#split');
+    for (const [from,to,id] of [[210,545,'moonCount'],[545,210,'sunCount']]) {
+      await page.mouse.move(150,from); await page.mouse.down();
+      await page.mouse.move(150,to,{steps:10}); await page.mouse.up();
+      await birds(page,id,347,12000);
+    }
+  },
   async 'night closes when daylight goes away'(open) {
     const page = await open('murmur/');
     let night = await pair(page);

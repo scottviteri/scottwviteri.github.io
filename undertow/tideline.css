@@ -198,7 +198,7 @@ h1{
   font:normal clamp(14px,3.6cqw,28px)/1.2 var(--italic);
   letter-spacing:-.04em;
 }
-#pair{display:block;font:normal clamp(8px,1.65cqw,15px)/1.4 var(--mono)}
+#pair{display:block;font:normal clamp(11px,1.85cqw,15px)/1.4 var(--mono);white-space:nowrap;width:max-content;position:relative;left:50%;transform:translateX(-50%)}
 #pitch {
   position:absolute;
   transform:translate(-50%,calc(-100% - 19px));
@@ -271,6 +271,7 @@ h1{
 }
 .slots button[aria-pressed=true]:before{background:currentColor}
 .slots button.on:after{width:clamp(20px,1.5vw,26px);aspect-ratio:1;border:1.2px solid currentColor}
+.slots button.written:before{outline:2px solid currentColor;outline-offset:3px;border-radius:1px}
 @media(hover:hover){.slots button:not(:disabled):hover:before{transform:scale(1.45)}}
 #actions{display:flex;align-items:center;gap:clamp(12px,1.35vw,27px);font-size:clamp(13px,1vw,16px);padding-top:.15em}
 #actions button{height:42px;gap:.4em}

@@ -297,7 +297,7 @@ async function aftergrowth(browser){
   await p.keyboard.press('Space');await p.keyboard.press('Tab');await p.keyboard.press('Tab');
   assert.equal(await active(),'plant');
   await p.keyboard.press('Enter');await check(p,'#generation','01');
-  await click(p,'#compare');assert.ok(await p.isDisabled('#time'));
+  await click(p,'#compare');assert.ok(await p.isEnabled('#time'));assert.ok(await p.isVisible('#key'));
   await click(p,'#compare');await click(p,'#undoBtn');await check(p,'#generation','00');
   const plot=p.locator('#bloom');await plot.press('ArrowRight');await plot.press('Enter');
   await check(p,'#seeds','2 seeds');

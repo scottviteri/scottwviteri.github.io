@@ -143,16 +143,16 @@ details p{margin:10px 0}
  nav{gap:10px}
  nav button{width:30px}
  #exit svg{width:22px}
- figure{height:clamp(205px,32svh,317px)}
+ figure{height:clamp(126px,100svh - 594px,317px)}
  figure .rule{inset:9px}
  #desk{object-position:46% 66%}
  #clock{font-size:37px}#night{margin-bottom:3px}
  figcaption{left:21px;bottom:19px}
- .script{padding:24px 23px 30px;gap:16px}
+ .script{padding:16px 23px 24px;gap:12px}
  #location,#when{font-size:11px}
- #room{font-size:clamp(39px,10vw,50px);margin:12px 0}
+ #room{font-size:clamp(36px,10vw,50px);margin:8px 0}
  #prose{font-size:17px;line-height:1.43}
- #choices{margin-top:20px}
+ #choices{margin-top:14px}
  #choices .primary{min-height:49px;font-size:18px;padding:8px 14px}
  .primary svg:first-child{width:25px;height:25px}
  .transit{margin-top:3px;gap:10px}

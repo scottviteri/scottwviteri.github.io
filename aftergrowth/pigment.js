@@ -60,11 +60,21 @@
       }
     }
   }
-  function preview(c,crystal,limit,scheme) {
+  function preview(c,crystal,limit,scheme,magnify=false) {
     const g=c.getContext('2d');
     g.clearRect(0,0,c.width,c.height);
     g.save();g.translate(c.width/2,c.height/2);g.rotate(-Math.PI/6);g.translate(-c.width/2,-c.height/2);
-    paint(g,crystal,crystal.total,limit,scheme);
+    if(magnify){
+      // Keep sparse cells visible even when two seeds are far apart.
+      let radius=5;
+      for(let j=0;j<crystal.total;j++)radius=Math.max(radius,Math.hypot(...coords(crystal.order[j]))+1);
+      const full=c.width/(radius*2.12);
+      for(let j=0;j<crystal.total;j++){
+        const i=crystal.order[j],[x,y]=coords(i);
+        g.fillStyle=crystal.when[i]===0?'#fff':palettes[scheme][4];
+        g.beginPath();g.arc(c.width/2+x*full,c.height/2+y*full,Math.max(3,.42*full),0,Math.PI*2);g.fill();
+      }
+    }else paint(g,crystal,crystal.total,limit,scheme);
     g.restore();
   }
   // Safari has no canvas filter. There, shrink the image until a pixel is about the size of the blur.
@@ -104,18 +114,29 @@
       glow.clearRect(0,0,s,s);
       glow.drawImage(this.source,0,0,s,s);
     }
-    difference(baseline){
+    difference(baseline,age){
       const c=this.diff.getContext('2d'),w=this.diff.width,h=w*.5,z=w/(this.limit*2.12);
       c.clearRect(0,0,w,w);
-      if(!baseline)return;
       const live=this.crystal.when;
+      let gained=0,lost=0;
+      // Batch dots by color so the time slider can scrub dense specimens.
+      const dots=[new Path2D(),new Path2D(),new Path2D()];
       for(let i=0;i<live.length;i++) {
-        if(live[i]===-1&&baseline[i]===-1)continue;
+        const now=live[i]>=0&&live[i]<=age, before=baseline[i]>=0&&baseline[i]<=age;
+        if(!now&&!before)continue;
         const [x,y]=coords(i);
-        const both=live[i]!==-1 && baseline[i]!==-1;
-        c.fillStyle=both?'#414b45':live[i]!==-1?'#d3ff5b':'#fb6a93';
-        c.beginPath();c.arc(h+x*z,h+y*z,both?.33*z:.55*z,0,Math.PI*2);c.fill();
+        const both=now&&before, r=both?.33*z:.55*z;
+        const path=dots[both?0:now?1:2];
+        if(!before)gained++;
+        if(!now)lost++;
+        path.moveTo(h+x*z+r,h+y*z);
+        path.arc(h+x*z,h+y*z,r,0,Math.PI*2);
       }
+      ['#53605a','#d3ff5b','#fb6a93'].forEach((color,i)=>{c.fillStyle=color;c.fill(dots[i]);});
+      if(gained+lost<=12)for(const i of [1,2]){
+        c.strokeStyle=i===1?'#d3ff5b99':'#fb6a9399';c.lineWidth=2*z;c.stroke(dots[i]);
+      }
+      return {gained,lost};
     }
     draw(c=this.c,compare=false,forPrint=false){
       const g=c.getContext('2d'),w=c.width,h=w/2;

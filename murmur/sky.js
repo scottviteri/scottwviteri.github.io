@@ -15,6 +15,7 @@
     } catch {}
   }
   let paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let slow=false;
   let last=0,heartbeat=0,remoteTime=0,resizeFrame,deadline,noticeTimer,peerFrame=0;
   let audio,master,audible=false,reloading=false;
   let draw=[], calls=[null,null], positions=flight.pack();
@@ -77,8 +78,16 @@
     resize();
   }
   function push(){
-    if(linked&&!child&&!reloading)send('frame',{positions,calls,time:flight.time,paused});
+    if(linked&&!child&&!reloading)send('frame',{positions,calls,time:flight.time,paused,slow});
   }
+  function speed(state){
+    slow=state;
+    $('speed').setAttribute('aria-pressed',String(slow));
+    $('speed').textContent=slow?'¼×':'1×';
+    $('speed').title=slow?'Return to normal speed':'Slow flight to quarter speed';
+    push();
+  }
+  $('speed').onclick=()=>child?send('speed',{slow:!slow}):speed(!slow);
   function toggle(state){
     if(child){send('pause',{paused:state});return;}
     paused=state;pauseLabel();push();
@@ -120,9 +129,18 @@
   }
   rooms.forEach((section,i)=>{
     const sky=section.querySelector('.sky');
+    let side=i;
     const aim=e=>{
-      const r=sky.getBoundingClientRect();
-      call(i,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.type==='pointermove');
+      // The original canvas still owns the pointer after the finger crosses over.
+      const other=split && rooms[1-i].querySelector('.sky').getBoundingClientRect();
+      const across=other && e.clientX>=other.left && e.clientX<other.right
+        && e.clientY>=other.top && e.clientY<other.bottom;
+      const r=across?other:sky.getBoundingClientRect();
+      const next=across?1-i:i;
+      const unit=x=>Math.max(0,Math.min(1,x));
+      call(next,unit((e.clientX-r.left)/r.width),unit((e.clientY-r.top)/r.height),
+        e.type==='pointermove' && side===next);
+      side=next;
     };
     sky.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return;
@@ -192,7 +210,7 @@
       last=now;
       if(!paused){
         direction();
-        flight.step(elapsed);positions=flight.pack();display();push();
+        flight.step(slow?elapsed/4:elapsed);positions=flight.pack();display();push();
       }
     }
   }
@@ -209,6 +227,7 @@
       if(m.kind!=='frame')return;
       if(!linked){linked=true;clearTimeout(deadline);}
       if(paused!==m.paused){paused=m.paused;pauseLabel();}
+      if(slow!==m.slow)speed(m.slow);
       positions=m.positions;remoteTime=m.time;calls=m.calls;peerFrame++;
       return;
     }
@@ -227,6 +246,7 @@
     }
     if(m.kind==='call')call(m.side,m.x,m.y,m.drag,m.heard);
     if(m.kind==='pause')toggle(m.paused);
+    if(m.kind==='speed')speed(m.slow);
     if(m.kind==='sleep'){
       // Keep bird identities through a refresh of the night window.
       reloading=true;

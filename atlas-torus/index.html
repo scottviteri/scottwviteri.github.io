@@ -7,6 +7,7 @@
     <meta name="description" content="Travel inside a torus tiled with 310 generated artworks and inspect the exact prompt behind each image.">
     <title>Learning Atlas · Inside the Torus</title>
     <link rel="stylesheet" href="torus.css">
+    <link rel="stylesheet" href="../atlas/guess.css">
 </head>
 <body>
     <main id="viewport" aria-label="Travel inside a torus tiled with 310 generated artworks">
@@ -18,14 +19,15 @@
     </main>
 
     <header class="topbar chrome" aria-label="Gallery navigation">
-        <a class="icon-link" href="../" aria-label="Back to home">∴</a>
+        <a class="icon-link" href="../" aria-label="Back to home">←</a>
         <div class="identity">
             <h1>Inside the Torus</h1>
-            <p><span id="artwork-count">310</span> artworks · a closed image world</p>
+            <p><span id="artwork-count">310</span> artworks</p>
         </div>
         <div class="mode-actions">
-            <a class="mode-link curate-link" href="../atlas/?curate=1">curate</a>
-            <a class="mode-link" href="../atlas/">flat map</a>
+            <button class="mode-link" id="guess-toggle" type="button" aria-pressed="false" title="Guess before revealing each prompt">guess</button>
+            <a class="mode-link curate-link" href="../atlas/?curate=1">flag<span class="long-label">&nbsp;images</span></a>
+            <a class="mode-link" id="swap-view" href="../atlas/"><span class="long-label">flat&nbsp;</span>map</a>
         </div>
     </header>
 
@@ -70,6 +72,7 @@
             </div>
             <p id="detail-source"></p>
             <h2 id="detail-title"></h2>
+            <p class="arrangement">The same pictures wrap around this tube in a different order. Each step along a row advances 13 artwork positions, wrapping at the end.</p>
             <div class="prompt-heading">
                 <h3>Exact generation prompt</h3>
                 <button type="button" id="copy-prompt">copy</button>
@@ -79,6 +82,7 @@
     </aside>
 
     <noscript>This view requires JavaScript and WebGL. The <a href="../atlas/">flat image field</a> remains available.</noscript>
+    <script src="../atlas/guess.js"></script>
     <script src="torus.js"></script>
 </body>
 </html>

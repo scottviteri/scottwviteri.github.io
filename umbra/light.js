@@ -85,7 +85,55 @@
       'How much can disappear before a shadow changes?':
       total(removed)+' of '+total(result.total)+' blocks are gone. All three shadows stayed the same.';
     if(amount===1&&count) $('insight').textContent='The same shadows. Take away any one of the last '+total(count)+' blocks and a shadow changes.';
+    $('trial').hidden=!count || amount!==1;
+    $('evidence').hidden=$('restoreBlock').hidden=true;
+    $('testBlock').textContent='Try removing one more';
+    $('lost').textContent='';
   }
+  $('jump').onclick=()=>{
+    $('amount').scrollIntoView({block:'center'});
+    $('amount').focus({preventScroll:true});
+  };
+  // An experiment on a copy. Editing, undo and export still refer to the drawing.
+  let trialIndex=0;
+  $('testBlock').onclick=()=>{
+    const {volume,count}=carve(result,amount);
+    if(!count || amount!==1)return;
+    const remaining=[];
+    volume.forEach((v,i)=>{if(v)remaining.push(i);});
+    // Step across the model rather than picking adjacent cubes on the same edge.
+    const index=trialIndex++%count;
+    const offsets=[0,Math.ceil(count/3),count-Math.floor(count/3)];
+    const block=remaining[offsets[index%3]+Math.floor(index/3)];
+    volume[block]=0;
+    const after=Shadows.measure(volume);
+    const lost=[];
+    $('evidence').hidden=$('restoreBlock').hidden=false;
+    $('testBlock').textContent='Try a different block';
+    $('evidence').querySelectorAll('canvas').forEach((canvas,side)=>{
+      const unit=10;
+      canvas.width=canvas.height=n*unit;
+      const c=canvas.getContext('2d');
+      for(let i=0;i<area;i++){
+        const key=side*area+i;
+        if(!result.seen[key])continue;
+        const x=(i%n)*unit,y=Math.floor(i/n)*unit;
+        if(after[key]){
+          c.fillStyle='#2740c8';c.fillRect(x,y,unit,unit);
+          if(key===Shadows.keys[block][side]){
+            c.fillStyle='#fff';c.fillRect(x+2,y+2,unit-4,unit-4);
+          }
+        }else{
+          lost.push(labels[side]);
+          c.strokeStyle='#ed4b10';c.lineWidth=4;c.strokeRect(x-1,y-1,unit+2,unit+2);
+        }
+      }
+    });
+    const views=Shadows.keys[block].map((key,i)=>labels[i]+' '+(after[key]+1)+' → '+after[key]);
+    $('lost').textContent='Preview · '+(count-1)+' blocks. '+views.join(', ')+'. Only one block cast the square outlined in '+lost.join(' and ')+'.';
+    $('trial').scrollIntoView({block:'nearest'});
+  };
+  $('restoreBlock').onclick=()=>{renderSculpture();$('testBlock').focus({preventScroll:true});};
   function refresh(){
     result=solve(mask);
     $('subject').textContent=custom?'Your sculpture':presets[study][0];
@@ -178,10 +226,12 @@
   };
   new ResizeObserver(()=>drawMask(grid,active,true)).observe(grid);
   const views=[$('front'),$('right'),$('top'),$('free')];
+  const inspection=document.querySelectorAll('#inspect button');
   const angles=[[0,0],[Math.PI/2,0],[0,Math.PI/2],[.68,.405]];
   function indicate(which){
     fixed=which;
     views.forEach((b,i)=>b.setAttribute('aria-pressed',which===(i===3?-1:i)));
+    inspection.forEach(b=>b.setAttribute('aria-pressed',which===Number(b.dataset.angle)));
     $('spin').setAttribute('aria-pressed',gliding);
   }
   function stop() {
@@ -203,6 +253,7 @@
     move(start);
   }
   views.forEach((b,i)=>b.onclick=()=>aim(i===3?-1:i));
+  inspection.forEach(b=>b.onclick=()=>aim(Number(b.dataset.angle)));
   $('spin').onclick=()=>{
     if(gliding){stop();return;}
     stop();gliding=true;indicate(-2);
