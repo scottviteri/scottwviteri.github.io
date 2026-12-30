@@ -6,6 +6,8 @@ const SkyPlayer = (() => {
   const {flatten} = SkyHistory;
   function player(button, changed) {
     let sequence = 0, waiting = null, streaming = null, last = [];
+    // Whether each of the last three turns went unanswered.
+    let late = [], offered = false;
     const history = SkyHistory.session(sync => {
       // Sending an edit while the decoder is still completing a reply
       // rewinds its draft. Commit the audible prefix together at the end.
@@ -123,7 +125,7 @@ const SkyPlayer = (() => {
         seed: Math.floor(Math.random() * 4294967296),
       };
       const id = ++sequence;
-      waiting = {id, label, callback, turn};
+      waiting = {id, label, callback, turn, loop: !!loop};
       if (callback) waiting.timer = setTimeout(finish, 4000);
       // Feed the history immediately but avoid drafting between fast taps.
       input.response = $('response').value;
@@ -136,16 +138,31 @@ const SkyPlayer = (() => {
       }
       const delay = label === 'invite' || label === 'loop' ? 0 : 145;
       waiting.launch = setTimeout(() => {
-        if (waiting?.id === id) choice.send({input, id});
+        if (waiting?.id !== id) return;
+        waiting.asked = performance.now();
+        choice.send({input, id});
       }, delay);
+    }
+    // A missed turn counts against the device when the decoder had time
+    // for it and no backlog of earlier notes to read first. One miss can
+    // be a hasty pass. Two of the last three turns is a pattern.
+    function missed(plan) {
+      const fair = performance.now() - plan.asked >= 600 && !(Number(button.dataset.pending) > 12);
+      if (fair) late = [...late.slice(-2), true];
+      choice.say(!fair || late.filter(Boolean).length < 2 ? 'MusicAr-L missed this turn. Keep playing.' :
+        plan.loop ? 'This device is too slow for replies in Loop. Try a duet without Loop.' :
+        plan.label !== 'invite' && $('timing').value === 'cue' ?
+          'This device is too slow for live replies. Wait a few seconds before you pass.' :
+        'This device is too slow for live replies. In Duet, set Reply timing to On cue.');
     }
     function take(label, extend) {
       const plan = enabled() && waiting?.label === label ? waiting : null;
       if (!plan?.proposal?.length) {
         cancel();
-        if (plan) choice.say('MusicAr-L missed this turn. Keep playing.');
+        if (plan) missed(plan);
         return null;
       }
+      late = [...late.slice(-2), false];
       const notes = plan.proposal;
       last = [];
       // Let a slow device finish the same phrase as it plays. Only notes
@@ -172,15 +189,24 @@ const SkyPlayer = (() => {
       },
       choose() {
         cancel();
+        offered = true;
         choice.choose();
+      },
+      // Nothing answers until the model is loaded. Say so once.
+      offer() {
+        if (offered || button.dataset.state !== 'idle') return;
+        offered = true;
+        choice.say('The other flower can answer. Choose Duet to load it.');
       },
       reset() {
         cancel();
         last = [];
+        late = [];
       },
       forget() {
         cancel();
         last = [];
+        late = [];
         history.clear();
         choice.send({reset: true, sync: history.delta()});
         delete button.dataset.last;

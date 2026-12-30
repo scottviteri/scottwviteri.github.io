@@ -84,6 +84,46 @@ run({
       assert.deepEqual(await inside(page), ['cancel-model', 'hide-model', 'model-progress', 'model-amount'], viewport.width);
     }
   },
+  async 'a first phrase points to Duet'(open) {
+    const shown = () => {
+      const notice = document.querySelector('#model-notice');
+      return notice.hidden ? '' : notice.textContent;
+    };
+    // A finished phrase takes a second to fade.
+    const after = async page => {
+      await page.waitForTimeout(1800);
+      return page.evaluate(shown);
+    };
+    const pointer = (page, where) => page.waitForFunction(shown, null, {timeout: 5000})
+      .then(async () => assert.match(await page.evaluate(shown), /Choose Duet/, where), () => { throw Error('Nothing pointed to Duet ' + where); });
+    let page = await garden(open);
+    assert.equal(await page.evaluate(shown), '');
+    await page.keyboard.press('q');
+    await pointer(page, 'after a first phrase');
+    // Once is enough.
+    await page.waitForFunction(() => document.querySelector('#model-notice').hidden, null, {timeout: 9000});
+    await page.keyboard.press('e');
+    assert.equal(await after(page), '', 'twice');
+    page = await garden(open, PHONE);
+    await page.tap('#garden');
+    await pointer(page, 'after a touch');
+    // Not after seeing the offer, inside a loop or with the model ready.
+    page = await garden(open);
+    await ask(page);
+    await page.click('#cancel-model');
+    await page.keyboard.press('q');
+    assert.equal(await after(page), '', 'after choosing to play solo');
+    page = await garden(open);
+    await page.click('#loop');
+    await page.keyboard.press('q');
+    assert.equal(await after(page), '', 'in a loop');
+    page = await garden(open);
+    await load(page);
+    await page.click('#duet');
+    await page.click('#solo');
+    await page.keyboard.press('q');
+    assert.doesNotMatch(await after(page), /Choose Duet/);
+  },
   async 'the button says how much is left to load'(open) {
     const page = await garden(open);
     const text = () => page.textContent('#load-model');

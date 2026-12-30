@@ -333,4 +333,72 @@ run({
     assert(await page.isVisible('#pass'), 'The turn was dropped');
     await page.keyboard.press('Escape');
   },
+  async 'a flower that keeps missing its turn'(open) {
+    const notice = page => page.textContent('#model-notice');
+    const quiet = page => page.evaluate(() => { window.silent = true; });
+    const reading = (page, pending) => page.evaluate(pending => model.onmessage({data: {status: {context: 0, pending}}}), pending);
+    // The request leaves 145 ms after the last note. Then pass every deadline.
+    const turn = async (page, pass) => {
+      await play(page, 'qe');
+      await page.waitForTimeout(250);
+      if (pass) await page.keyboard.press('Enter');
+      await go(page, 5200);
+      return notice(page);
+    };
+    let page = await duet(open);
+    await quiet(page);
+    assert.match(await turn(page), /missed this turn/, 'first miss');
+    assert.match(await turn(page), /too slow.* On cue/, 'second miss');
+    await page.click('#duet');
+    await page.selectOption('#timing', 'cue');
+    await page.click('#cancel-duet');
+    assert.match(await turn(page, true), /too slow.* before you pass/, 'on cue');
+    // Two answers later, one miss is only a miss again.
+    await page.evaluate(() => { window.silent = false; });
+    for (let i = 0; i < 2; i++) {
+      await play(page, 'qe');
+      await page.keyboard.press('Enter');
+      await wait(page, 'answers|leads');
+      await wait(page, 'Your turn');
+    }
+    await quiet(page);
+    assert.match(await turn(page, true), /missed this turn/, 'after two answers');
+
+    // Reading a long history first is not a slow device.
+    page = await duet(open);
+    await quiet(page);
+    await reading(page, 40);
+    assert.match(await turn(page), /missed this turn/, 'while catching up');
+    await reading(page, 0);
+    assert.match(await turn(page), /missed this turn/, 'Catching up counted against the device');
+    assert.match(await turn(page), /too slow/, 'after catching up');
+
+    // A loop has no cue to wait for.
+    // Draw a frame so the check holds the loop that is now running.
+    const begin = async page => {
+      await loop(page, '4', '144');
+      await page.keyboard.press('f');
+      await go(page, 25);
+    };
+    const before = (page, pass, ms) => page.evaluate(([pass, ms]) => go(loop.origin + pass * loop.period - ms - performance.now()), [pass, ms]);
+    page = await garden(open);
+    await quiet(page);
+    await begin(page);
+    await before(page, 1, -100);
+    assert.match(await notice(page), /missed this turn/, 'first loop');
+    await before(page, 3, -100);
+    assert.match(await notice(page), /too slow.* Loop/, 'second loop');
+    // A note held until just before the flower's pass leaves it no time.
+    page = await garden(open);
+    await quiet(page);
+    await begin(page);
+    for (const pass of [1, 3]) {
+      await before(page, pass, 1000);
+      await page.keyboard.down('q');
+      await go(page, 800);
+      await page.keyboard.up('q');
+      await go(page, 400);
+      assert.match(await notice(page), /missed this turn/, 'A late release counted against the device');
+    }
+  },
 });

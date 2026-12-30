@@ -68,7 +68,10 @@ const checks = {
     const before=await view(page);
     const panel=page.locator('.detail-scroll');
     assert(await panel.evaluate(p=>p.scrollHeight>p.clientHeight),'The fixture needs a scrollable prompt');
-    await page.mouse.move(170,90); await page.mouse.wheel(0,180);
+    // The test driver has no mouse wheel for a WebKit phone. Send the page the same event.
+    if (engine==='webkit') await page.evaluate(()=>document.elementFromPoint(170,90).dispatchEvent(
+      new WheelEvent('wheel',{deltaY:180,clientX:170,clientY:90,bubbles:true,cancelable:true})));
+    else { await page.mouse.move(170,90); await page.mouse.wheel(0,180); }
     await page.waitForTimeout(300);
     assert.deepEqual(await view(page),before);
     assert.ok((await scroller(page))[1]>0);
